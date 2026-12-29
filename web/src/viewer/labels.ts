@@ -12,11 +12,11 @@ import { fullUrl } from './monitor.ts';
 /** Narrower frames than this on screen have no room for a title. */
 const TINY_PX = 56;
 /** Further out, titles would cover the section headings. */
-const MIN_ZOOM_WITH_TITLES = 0.25;
+export const MIN_ZOOM_WITH_TITLES = 0.25;
 const PARKED = 'translate3d(-30000px, 0, 0)';
 
 export class Labels {
-  private readonly labels = new Map<string, HTMLDivElement>();
+  private readonly labels = new Map<string, Label>();
   private placedAt: Camera | null = null;
   private hot: string | null = null;
 
@@ -33,7 +33,7 @@ export class Labels {
     const ids = new Set(frames.map((frame) => frame.id));
     for (const [id, label] of this.labels) {
       if (ids.has(id)) continue;
-      label.remove();
+      label.root.remove();
       this.labels.delete(id);
     }
     frames.forEach((frame, index) => {
@@ -41,7 +41,7 @@ export class Labels {
       describe(label, frame, choices.get(frame.id));
       // Only out-of-place labels move: moving one would take its focus away.
       const current = this.root.children[index];
-      if (current !== label) this.root.insertBefore(label, current ?? null);
+      if (current !== label.root) this.root.insertBefore(label.root, current ?? null);
     });
     this.invalidate();
   }
@@ -67,7 +67,7 @@ export class Labels {
     for (const frame of frames) {
       const screen = near.has(frame.id) ? toScreen(camera, frame) : null;
       const bare = screen === null || !titled || screen.width < TINY_PX;
-      this.labels.get(frame.id)?.classList.toggle('bare', bare);
+      this.labels.get(frame.id)?.root.classList.toggle('bare', bare);
       this.move(frame.id, bare && frame.id !== this.hot ? null : screen);
     }
   }
@@ -76,7 +76,7 @@ export class Labels {
     for (const frame of frames) {
       const label = this.labels.get(frame.id);
       if (label !== undefined && near.has(frame.id)) {
-        label.style.width = `${String(Math.round(frame.width * camera.zoom))}px`;
+        label.root.style.width = `${String(Math.round(frame.width * camera.zoom))}px`;
       }
     }
   }
@@ -90,16 +90,16 @@ export class Labels {
   }
 
   private move(id: string, screen: Rect | null): void {
-    const style = this.labels.get(id)?.style;
+    const style = this.labels.get(id)?.root.style;
     if (style === undefined) return;
     const transform =
       screen === null ? PARKED : `translate3d(${String(screen.x)}px, ${String(screen.y)}px, 0)`;
     if (style.transform !== transform) style.transform = transform;
   }
 
-  private add(id: string): HTMLDivElement {
-    const label = create('div', 'label');
-    label.dataset.id = id;
+  private add(id: string): Label {
+    const root = create('div', 'label');
+    root.dataset.id = id;
     const name = create('button', 'name');
     name.type = 'button';
     const pick = create('button', 'choose');
@@ -113,32 +113,51 @@ export class Labels {
     monitor.href = fullUrl(id);
     const past = create('a', 'past');
     past.href = `/history/${encodeURIComponent(id)}`;
-    label.append(play, monitor, name, pick, past, create('span'));
-    label.style.transform = PARKED;
+    const size = create('span');
+    root.append(play, monitor, name, pick, past, size);
+    root.style.transform = PARKED;
+    const label = { root, parts: { play, monitor, name, pick, past, size } };
     this.labels.set(id, label);
     return label;
   }
 }
 
-function describe(label: HTMLDivElement, frame: Frame, isChosen: boolean | undefined): void {
-  const [play, monitor, name, pick, past, size] = label.children;
-  if (!(pick instanceof HTMLButtonElement) || name === undefined || size === undefined) return;
+interface Parts {
+  play: HTMLAnchorElement;
+  monitor: HTMLAnchorElement;
+  name: HTMLButtonElement;
+  pick: HTMLButtonElement;
+  past: HTMLAnchorElement;
+  size: HTMLSpanElement;
+}
+
+interface Label {
+  root: HTMLDivElement;
+  parts: Parts;
+}
+
+function describe(
+  { root: label, parts }: Label,
+  frame: Frame,
+  isChosen: boolean | undefined,
+): void {
+  const { play, monitor, name, pick, past, size } = parts;
   label.classList.toggle('offered', isChosen !== undefined);
+  // Among variants the name matters more than the full screen, which gives way when there is no room.
+  const before = isChosen === undefined ? play : pick;
+  if (before.nextElementSibling !== monitor) before.after(monitor);
   pick.hidden = isChosen === undefined;
   pick.disabled = isChosen === true;
-  pick.textContent = isChosen ? 'Chosen' : 'Choose';
   name.textContent = frame.title || frame.id;
-  pick.setAttribute(
-    'aria-label',
-    isChosen ? `Chosen: ${name.textContent}` : `Choose ${name.textContent}`,
-  );
+  name.title = name.textContent;
+  pick.textContent = isChosen ? 'Chosen' : 'Choose';
+  pick.setAttribute('aria-label', `${pick.textContent} ${name.textContent}`);
   size.textContent = `${String(frame.width)} × ${String(frame.height)}`;
   for (const [link, title] of [
     [play, `Play ${name.textContent}`],
     [monitor, `Play ${name.textContent} on the full screen`],
     [past, `How ${name.textContent} was before`],
   ] as const) {
-    if (!(link instanceof HTMLAnchorElement)) continue;
     link.title = title;
     link.setAttribute('aria-label', title);
     // A frame that could not be built has nothing to play.

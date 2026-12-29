@@ -1,4 +1,4 @@
-// What GET /view/canvas and GET /view/events carry (docs/architecture.md, "Browser endpoints").
+// What GET /view/canvas and GET /view/events carry (docs/protocol.md, "Browser endpoints").
 
 export interface Frame {
   id: string;

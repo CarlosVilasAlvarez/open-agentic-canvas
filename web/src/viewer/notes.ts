@@ -14,7 +14,7 @@ export interface NotesHost extends PointingHost {
   exists(frame: string): boolean;
   /** Goes to a frame, on whatever page it is. */
   show(frame: string): void;
-  /** Other notes: what is drawn from them is out of date. */
+  /** Called with the new notes, to draw again what depends on them. */
   noted(notes: readonly Note[]): void;
 }
 
@@ -148,6 +148,7 @@ export class Notes {
   private set(notes: readonly Note[]): void {
     this.notes = notes;
     this.pins.set(notes);
+    this.card.follow(notes);
     this.host.noted(notes);
     this.paint();
   }

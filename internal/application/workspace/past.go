@@ -19,7 +19,6 @@ func (w *Workspace) At(ctx context.Context, rev int) (*Snapshot, error) {
 	state := w.stateAt(rev)
 	w.writing.Unlock()
 	// Reading the past makes no revision, which is when room is otherwise made.
-	now.memo.age()
 	files := make(map[string]File, len(state))
 	for path, hash := range state {
 		file, err := w.version(ctx, now, path, hash)

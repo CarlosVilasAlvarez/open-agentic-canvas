@@ -2,7 +2,7 @@
 // then waits for `boot`, which the document calls when its body is complete and before the scripts
 // of the design run.
 import type { Value } from '../expression/values.ts';
-import { PLAYER_KEYS } from '../shared/messages.ts';
+import { keyOf, PLAYER_KEYS } from '../shared/messages.ts';
 import type { BoardEvent, FlowStep, HostCommand, HostMessage, Place } from '../shared/messages.ts';
 import { Board } from './board.ts';
 import type { Boot } from './board.ts';
@@ -79,6 +79,8 @@ function start(): void {
   }
   if (isHosted) {
     connect(board);
+  } else {
+    board.motion.appeared();
   }
 }
 
@@ -117,6 +119,7 @@ function expose(board: Board): void {
       settle: () => {
         board.motion.settle();
       },
+      movements: () => board.motion.all(),
       advance: (milliseconds: number) => {
         board.motion.advance(milliseconds);
       },
@@ -140,10 +143,10 @@ function notice(event: Event): void {
   if (!event.isTrusted) {
     return;
   }
-  if (isDriven && event instanceof KeyboardEvent && PLAYER_KEYS.includes(event.key)) {
+  if (isDriven && event instanceof KeyboardEvent && PLAYER_KEYS.includes(keyOf(event))) {
     event.preventDefault();
     event.stopImmediatePropagation();
-    tell({ type: 'key', key: event.key });
+    tell({ type: 'key', key: keyOf(event) });
     return;
   }
   isDriven = false;

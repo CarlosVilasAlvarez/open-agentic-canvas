@@ -57,7 +57,7 @@ func Strict(data []byte, target any) error {
 	if wrong := whole.check(); wrong != nil {
 		return wrong
 	}
-	d := json.NewDecoder(bytes.NewReader(data))
+	d := json.NewDecoder(bytes.NewReader(withoutMark(data)))
 	d.UseNumber()
 	if err := d.Decode(target); err != nil {
 		return &ShapeError{Reason: err.Error()}

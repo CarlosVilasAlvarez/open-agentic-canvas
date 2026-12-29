@@ -40,7 +40,7 @@ func TestExport_writesEveryFormat(t *testing.T) {
 		t.Fatal(err)
 	}
 	page := h.read("exports/cart.html")
-	for _, want := range []string{"data:image/svg+xml;base64,", "const known=[\"cart\",\"done\"]", "oacBoot"} {
+	for _, want := range []string{"data:image/svg+xml;base64,", "const files={\"cart\":\"cart\",\"done\":\"done\"}", "oacBoot"} {
 		if !strings.Contains(page, want) {
 			t.Errorf("%v misses %q (%v)", out.Files, want, out.Notes)
 		}

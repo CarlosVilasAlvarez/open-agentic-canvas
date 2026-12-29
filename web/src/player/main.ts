@@ -1,7 +1,7 @@
 // The player: runs a flow by itself, and gives it to the person as soon as they touch it.
 import { Clock } from '../shared/clock.ts';
 import { byId, create } from '../shared/dom.ts';
-import { PLAYER_KEYS } from '../shared/messages.ts';
+import { keyOf, PLAYER_KEYS } from '../shared/messages.ts';
 import type { FlowStep } from '../shared/messages.ts';
 import { Curtain } from './curtain.ts';
 import { Director } from './director.ts';
@@ -77,6 +77,12 @@ function leave(): void {
   if (source.hasCanvas) {
     location.href = '/';
   }
+}
+
+/** Whether the control that has the focus answers to the key itself. */
+function answers({ key, target }: KeyboardEvent): boolean {
+  if (target instanceof HTMLSelectElement) return key !== 'Escape';
+  return target instanceof HTMLButtonElement && key === ' ';
 }
 
 async function open(): Promise<void> {
@@ -172,11 +178,10 @@ async function open(): Promise<void> {
     }
   };
   window.addEventListener('keydown', (event) => {
-    const isButton = event.key === ' ' && event.target instanceof HTMLButtonElement;
     const isForBrowser = event.ctrlKey || event.metaKey || event.altKey;
-    if (PLAYER_KEYS.includes(event.key) && !isButton && !isForBrowser) {
+    if (PLAYER_KEYS.includes(keyOf(event)) && !isForBrowser && !answers(event)) {
       event.preventDefault();
-      press(event.key);
+      press(keyOf(event));
     }
   });
   const buttons = { restart: 'r', previous: 'ArrowLeft', play: ' ', next: 'ArrowRight' };

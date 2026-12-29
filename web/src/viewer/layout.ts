@@ -15,7 +15,7 @@ const NOTE_MIN_WIDTH = 600;
 const NOTE_MAX_WIDTH = 1200;
 const NOTE_CHAR_WIDTH = 14;
 const HEADING_CHAR_WIDTH = 30;
-/** Room for the link next to the title of a section to choose in. */
+/** Room for the Compare link next to the title of a section. */
 const COMPARE_WIDTH = 360;
 /** The shape of the screen that a page should fill. */
 const SCREEN_ASPECT = 1.6;

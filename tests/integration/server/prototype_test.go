@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
 )
 
@@ -28,4 +29,22 @@ func TestExport_ofAPrototypeCarriesThePlayerOfTheBinary(t *testing.T) {
 			t.Errorf("the file asks the server for something: %s", unwanted)
 		}
 	}
+}
+
+func TestPlay_flowsAtTheSameTimeDoNotWaitForEachOtherForever(t *testing.T) {
+	p := newProject(t)
+	for _, name := range []string{"one", "two", "three"} {
+		p.file("boards/"+name+".html", "<main>"+name+"</main>")
+	}
+	p.file("flows/f.json", `{"start":"one","steps":[{"wait":200},{"go":"two"},{"wait":200},{"go":"three"},{"expect":"three"}]}`)
+	p.url()
+	var all sync.WaitGroup
+	for range 5 {
+		all.Go(func() {
+			if out, errs, exit := p.run("", "play", "f"); exit != 0 {
+				t.Errorf("exit %d: %s%s", exit, out, errs)
+			}
+		})
+	}
+	all.Wait()
 }

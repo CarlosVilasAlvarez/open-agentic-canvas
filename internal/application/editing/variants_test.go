@@ -105,3 +105,15 @@ func TestVariants_needsTheBoardThatTheWinnerBecomes(t *testing.T) {
 	f.fails(err, "variants.input", "")
 	f.file("boards/a.html", page)
 }
+
+func TestVariants_leavesABoardThatIsNoVariantAlone(t *testing.T) {
+	f := withVariants(t)
+	f.disk.Put("boards/promo.html", []byte(page))
+	text := f.disk.Text("canvas.json")
+	f.disk.Put("canvas.json", []byte(strings.Replace(text, `"id": "cart-b"`, `"id": "promo", "board": "promo", "size": "phone" }, { "id": "cart-b"`, 1)))
+	f.ok(f.workspace.CatchUp(ctx))
+	_, err := f.service.Variants(ctx, editing.VariantsInput{Keep: "cart-b"})
+	f.ok(err)
+	f.file("boards/promo.html", page)
+	f.file("boards/cart-c.html", "")
+}

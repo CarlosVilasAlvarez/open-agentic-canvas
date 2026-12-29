@@ -10,6 +10,12 @@ import { Screen } from './screen.ts';
 /** On a narrower window two designs beside each other are too small to see. */
 const ROOM_FOR_TWO = 720;
 
+/** What stays when the page starts again because the agent changed something. */
+interface Kept {
+  picked: number;
+  isSide: boolean;
+}
+
 class Comparison {
   private readonly stage = byId('stage', HTMLElement);
   private readonly shown = byId('shown', HTMLDivElement);
@@ -26,7 +32,9 @@ class Comparison {
   private picked: number;
 
   constructor(private readonly subject: Subject) {
-    this.picked = subject.picked;
+    const kept = window.history.state as Kept | null;
+    this.picked = Math.min(kept?.picked ?? subject.picked, subject.designs.length - 1);
+    this.isSide = kept?.isSide ?? this.isSide;
     document.title = subject.title;
     byId('title', HTMLHeadingElement).textContent = subject.title;
     byId('canvas', HTMLAnchorElement).href = subject.back;
@@ -60,7 +68,25 @@ class Comparison {
       if (event.ctrlKey || event.metaKey || event.altKey) return;
       this.press(event.key);
     });
-    new EventSource('/view/events').addEventListener('notes', () => void this.refetchNotes());
+    const events = new EventSource('/view/events');
+    events.addEventListener('notes', () => void this.refetchNotes());
+    for (const kind of ['frames', 'canvas'] as const) {
+      events.addEventListener(kind, () => void this.followChanges());
+    }
+  }
+
+  /** Starts again when the designs are others, with the same one picked. */
+  private async followChanges(): Promise<void> {
+    const pictures = ({ designs }: Subject): string => designs.map(({ thumb }) => thumb).join(' ');
+    try {
+      const now = await fetchSubject(window.location.pathname);
+      if (pictures(now) === pictures(this.subject)) return;
+    } catch (error) {
+      if (!(error instanceof NothingError)) throw error;
+    }
+    const kept: Kept = { picked: this.picked, isSide: this.isSide };
+    window.history.replaceState(kept, '');
+    window.location.reload();
   }
 
   private press(key: string): void {

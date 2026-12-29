@@ -50,7 +50,7 @@ func Find(binary string) (string, error) {
 		}
 	}
 	return "", fault.New(fault.Unavailable, "browser.missing", "no Chromium or Chrome was found, and oac draws and checks with it",
-		"Install one on the computer where oac runs, or set OAC_CHROMIUM to its executable")
+		"Install one on the computer where oac runs, or set OAC_CHROMIUM to its executable. A server that is running needs `oac stop` to see the change")
 }
 
 // tail keeps the last bytes written to it.

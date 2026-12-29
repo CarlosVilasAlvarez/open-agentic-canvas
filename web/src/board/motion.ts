@@ -12,6 +12,9 @@ export class Motion {
   /** When each animation started, while the board is stepped by hand. */
   readonly #started = new Map<Animation, number>();
 
+  /** What moved when the board appeared. On a busy computer some end before anybody can ask. */
+  #entrances: Animation[] = [];
+
   constructor(clock: Clock) {
     this.#clock = clock;
     for (const start of ['animationstart', 'transitionrun']) {
@@ -19,6 +22,17 @@ export class Motion {
         this.#applyRate();
       });
     }
+  }
+
+  /** Remembers what moves now that the board has appeared. */
+  appeared(): void {
+    this.#entrances = document.getAnimations();
+  }
+
+  /** Everything that moves, with the entrances that are over. */
+  all(): Animation[] {
+    const there = this.#entrances.filter(({ playState }) => playState !== 'idle');
+    return [...new Set([...there, ...document.getAnimations()])];
   }
 
   pause(): void {
@@ -113,7 +127,7 @@ export class Motion {
   /** Puts every animation at the time of the clock. A new one starts now. */
   #hold(): void {
     const now = this.#clock.now();
-    for (const animation of document.getAnimations()) {
+    for (const animation of this.all()) {
       const started = this.#started.get(animation) ?? now;
       this.#started.set(animation, started);
       const end = Number(animation.effect?.getComputedTiming().endTime ?? 0);

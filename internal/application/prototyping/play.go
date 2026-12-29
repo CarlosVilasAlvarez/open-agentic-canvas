@@ -76,6 +76,12 @@ func (s *Service) Play(ctx context.Context, in PlayInput) (PlayOutput, error) {
 	if err != nil {
 		return PlayOutput{}, err
 	}
+	select {
+	case s.turn <- struct{}{}:
+		defer func() { <-s.turn }()
+	case <-ctx.Done():
+		return PlayOutput{}, context.Cause(ctx)
+	}
 	run := &run{service: s, playable: p}
 	defer run.close()
 	if err := run.open(ctx, p.Start, p.Board, p.State); err != nil {

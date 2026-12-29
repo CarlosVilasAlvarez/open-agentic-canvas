@@ -3,7 +3,12 @@
 import { create } from '../shared/dom.ts';
 import type { Note } from '../shared/notes.ts';
 import type { Camera, Rect } from './camera.ts';
+import { toScreen } from './camera.ts';
+import { MIN_ZOOM_WITH_TITLES } from './labels.ts';
 import { moveTo, onScreen } from './placing.ts';
+
+/** The height of a pin. */
+const PIN_PX = 28;
 
 export class Pins {
   private readonly pins = new Map<number, HTMLButtonElement>();
@@ -33,10 +38,15 @@ export class Pins {
   paint(camera: Camera, placed: (frame: string) => Rect | undefined): void {
     for (const note of this.notes) {
       const pin = this.pins.get(note.id);
-      const at = onScreen(note, camera, placed(note.frame));
+      const frame = placed(note.frame);
+      const at = onScreen(note, camera, frame);
       if (pin === undefined) continue;
       pin.hidden = at === null;
-      if (at !== null) moveTo(pin, at);
+      if (at === null || frame === undefined) continue;
+      // At the top of a frame it hangs, not to cover the title with its links to play.
+      const covers = at.y - PIN_PX < toScreen(camera, frame).y;
+      pin.classList.toggle('hanging', covers && camera.zoom >= MIN_ZOOM_WITH_TITLES);
+      moveTo(pin, at);
     }
   }
 

@@ -1,5 +1,5 @@
 // Messages between a host page (viewer, player) and a board in a sandboxed iframe.
-// The contract is "Messages between host and board" in docs/architecture.md.
+// The contract is "Messages between host and board" in docs/protocol.md.
 
 /**
  * Where a board is shown, as the `name` of its iframe, because it changes the layout from the start:
@@ -41,6 +41,10 @@ export type HostCommand =
 
 /** The keys that drive the player while it drives the board. */
 export const PLAYER_KEYS: readonly string[] = [' ', 'ArrowLeft', 'ArrowRight', 'Escape', 'r', 'f'];
+
+/** The key of an event, ignoring Shift and Caps Lock. */
+export const keyOf = ({ key }: KeyboardEvent): string =>
+  key.length === 1 ? key.toLowerCase() : key;
 
 /** What the player tells the canvas that shows it on the whole monitor: the person is done. */
 export const LEFT_FULL = 'oac:left-full';

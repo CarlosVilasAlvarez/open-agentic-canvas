@@ -55,13 +55,13 @@ func (s *Service) free(ctx context.Context, at string, overwrite bool) error {
 	}
 	if !overwrite && s.isFile(ctx, at) {
 		return fault.Newf(fault.Conflict, codeExists, "%s already exists", at).
-			WithFix(`Send another out, or "overwrite": true to replace what is there`)
+			WithFix(`Send another out, or "overwrite": true (--overwrite) to replace what is there`)
 	}
 	return nil
 }
 
-// isFile says whether a file can be read there. What cannot be told apart from nothing is left to
-// the write to refuse.
+// isFile says whether a file can be read there. When the read fails for another reason, the
+// write that follows reports it.
 func (s *Service) isFile(ctx context.Context, at string) bool {
 	_, err := s.deps.Project.ReadProject(ctx, at)
 	return err == nil

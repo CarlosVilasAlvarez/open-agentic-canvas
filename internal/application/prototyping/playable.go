@@ -23,10 +23,15 @@ type Deps struct {
 }
 
 // Service is the feature.
-type Service struct{ deps Deps }
+type Service struct {
+	deps Deps
+	// turn is held by the flow that plays. Each needs several pages of the few there are: two flows could
+	// take some each and wait for the other for ever.
+	turn chan struct{}
+}
 
 // New returns the service.
-func New(deps Deps) *Service { return &Service{deps: deps} }
+func New(deps Deps) *Service { return &Service{deps: deps, turn: make(chan struct{}, 1)} }
 
 // Playable describes a flow, a frame or a board. A flow wins when names are the same.
 func (s *Service) Playable(id string) (*flow.Playable, error) {

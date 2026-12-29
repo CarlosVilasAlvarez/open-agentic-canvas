@@ -53,3 +53,12 @@ func TestPlain_keepsOnlyHugeIntegersAsWritten(t *testing.T) {
 		t.Errorf("got %#v", got)
 	}
 }
+
+func TestStrict_readsAFileWithAByteOrderMark(t *testing.T) {
+	var got struct {
+		A int `json:"a"`
+	}
+	if err := jsonfile.Strict([]byte("\xef\xbb\xbf{\"a\":1}"), &got); err != nil || got.A != 1 {
+		t.Error(got, err)
+	}
+}

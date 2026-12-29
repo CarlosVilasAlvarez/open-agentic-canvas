@@ -3,6 +3,7 @@ package editing
 import (
 	"cmp"
 	"context"
+	"regexp"
 	"slices"
 	"strings"
 
@@ -14,6 +15,9 @@ import (
 const codeVariants = "variants.input"
 
 const letters = "abcdefghijklmnopqrstuvwxyz"
+
+// copied is the name of a variant: that of its board, which may have been renamed since, and a letter.
+var copied = regexp.MustCompile(`-[a-z]$`)
 
 // VariantsInput makes variants of a board, or ends the choice between them.
 type VariantsInput struct {
@@ -164,11 +168,11 @@ func choiceOf(c *canvas.Canvas, chosen string) (choice, error) {
 		WithFix("status lists the sections that end in %s, with their frames", canvas.VariantsSuffix)
 }
 
-// copies are the boards that were made to choose from.
+// copies are the boards that were made to choose from. Another one may be shown among them, and stays.
 func (c choice) copies() []string {
 	var names []string
 	for _, frame := range c.section.Frames {
-		if frame.Board != c.board && !slices.Contains(names, frame.Board) {
+		if frame.Board != c.board && copied.MatchString(frame.Board) && !slices.Contains(names, frame.Board) {
 			names = append(names, frame.Board)
 		}
 	}

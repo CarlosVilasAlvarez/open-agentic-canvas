@@ -309,3 +309,13 @@ func TestAt_forgetsWhatWasNotAskedForInALongTime(t *testing.T) {
 		t.Error("nothing is forgotten while the past is read")
 	}
 }
+
+func TestProblems_aBrokenFileIsToldOnce(t *testing.T) {
+	files := shop()
+	files["tokens.json"] = "{"
+	files["boards/two.html"], files["boards/three.html"] = "<p>2</p>", "<p>3</p>"
+	w, _ := open(t, files)
+	if problems := w.Snapshot().Problems(); len(problems) != 1 || problems[0].Path != "tokens.json" {
+		t.Errorf("problems = %+v", problems)
+	}
+}

@@ -36,20 +36,16 @@ func (m *memo) entry(key string) *entry {
 	if !ok {
 		e = &entry{}
 	}
+	if len(m.recent) >= memoLimit {
+		m.old, m.recent = m.recent, map[string]*entry{}
+	}
 	m.recent[key] = e
 	return e
 }
 
+// memoLimit is how many results are kept. When there are as many again, those that nobody has asked for
+// meanwhile are forgotten.
 const memoLimit = 4000
-
-// age makes room: what nobody asks for again before the next time is forgotten.
-func (m *memo) age() {
-	m.mutex.Lock()
-	defer m.mutex.Unlock()
-	if len(m.recent) > memoLimit {
-		m.old, m.recent = m.recent, map[string]*entry{}
-	}
-}
 
 // Remember keeps something a feature computes from one file until the file changes. The name
 // tells what it is.

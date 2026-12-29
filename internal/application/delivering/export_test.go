@@ -17,7 +17,7 @@ func TestExport_writesSelfContainedPages(t *testing.T) {
 		t.Fatal(err)
 	}
 	page := f.project.files["exports/cart.html"]
-	for _, want := range []string{"<script>runtime</script>", "data:image/svg+xml;base64,", "@font-face{src:url(data:text/css;base64,", `const known=["cart","done"]`} {
+	for _, want := range []string{"<script>runtime</script>", "data:image/svg+xml;base64,", "@font-face{src:url(data:text/css;base64,", `const files={"cart":"cart","done":"done"}`, "connect-src 'none'"} {
 		if !strings.Contains(page, want) {
 			t.Errorf("misses %s in\n%s", want, page)
 		}
@@ -111,4 +111,39 @@ func TestExport_neverWritesOverWhatIsThereOrInsideTheDesign(t *testing.T) {
 	}
 	_, err = f.service.Handoff(t.Context(), delivering.HandoffInput{Out: "h"})
 	wantFault(t, err, "deliver.exists")
+}
+
+func TestExport_copiesTheFilesThatAPageNamesAndNoOtherText(t *testing.T) {
+	f := open(t, map[string]string{
+		"assets/dot.svg": "<svg/>", "assets/my dot.svg": "<svg/>",
+		"boards/all.html": `<main><style>.a{background:url(/assets/dot.svg)}</style><p>Kept in assets/dot.svg</p>
+<img alt="1" src="/assets/dot.svg?v=2"><img alt="2" src="https://a.test/assets/dot.svg"><img alt="3" src="assets/my%20dot.svg"><img alt="4" srcset="assets/dot.svg 1x, assets/my%20dot.svg 2x"></main>`,
+		"canvas.json": `{"pages":[{"id":"main","sections":[{"id":"s","frames":[{"id":"all","board":"all","size":"phone"}]}]}]}`,
+	})
+	if _, err := f.service.Export(t.Context(), delivering.ExportInput{Format: "html"}); err != nil {
+		t.Fatal(err)
+	}
+	const data = "data:image/svg+xml;base64,PHN2Zy8+"
+	page := f.project.files["exports/all.html"]
+	for _, want := range []string{
+		"url(" + data + ")", "Kept in assets/dot.svg<", `alt="1" src="` + data + `"`, `src="https://a.test/assets/dot.svg"`,
+		`alt="3" src="` + data + `"`, `srcset="` + data + " 1x, " + data + ` 2x"`,
+	} {
+		if !strings.Contains(page, want) {
+			t.Errorf("misses %s in\n%s", want, page)
+		}
+	}
+}
+
+func TestExport_linksOpenTheFileOfAFrame(t *testing.T) {
+	f := open(t, map[string]string{
+		"boards/cart.html": "<main>a</main>", "boards/done.html": `<a href="board:cart">Back</a>`,
+		"canvas.json": `{"pages":[{"id":"main","sections":[{"id":"s","frames":[{"id":"cart-empty","board":"cart","size":"phone"},{"id":"done","board":"done","size":"phone"}]}]}]}`,
+	})
+	if _, err := f.service.Export(t.Context(), delivering.ExportInput{Format: "html", Targets: []string{"cart-empty", "done"}}); err != nil {
+		t.Fatal(err)
+	}
+	if page := f.project.files["exports/done.html"]; !strings.Contains(page, `"cart":"cart-empty"`) {
+		t.Error(page)
+	}
 }

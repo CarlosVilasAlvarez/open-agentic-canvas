@@ -201,7 +201,7 @@ const reach = (fact: Fact): Box =>
 
 const isTarget = (fact: Fact): boolean => fact.visible && fact.interactive && !fact.disabled;
 
-/** WCAG lets a small target be when a 24 px circle around it touches no other one. */
+/** WCAG accepts a small target if a 24 px circle around it touches no other target. */
 const hasRoom = (fact: Fact, targets: readonly Fact[]): boolean =>
   targets.every((other) => other === fact || !circleMeets(reach(fact), 24, reach(other)));
 

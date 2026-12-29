@@ -11,6 +11,8 @@ const WRITING_ROOM = 0.32;
 export class NoteCard {
   /** What the card is about, or null while it is closed. */
   place: Place | null = null;
+  /** The note it shows, or 0. */
+  private reading = 0;
   private readonly box = create('div', 'card');
   private readonly isTouch = window.matchMedia('(hover: none)');
   private size: Size = { width: 0, height: 0 };
@@ -62,12 +64,20 @@ export class NoteCard {
       create('h3', '', place.element || place.frame),
       field,
       trouble,
-      this.actions(send, button('Cancel')),
+      actions(send, this.closing('Cancel')),
     ]);
     field.focus({ preventScroll: true });
   }
 
+  /** Shows again a note that changed while it is being read. */
+  follow(notes: readonly Note[]): void {
+    const note = notes.find(({ id }) => id === this.reading);
+    if (note !== undefined) this.read(note);
+    else if (this.reading !== 0) this.close();
+  }
+
   read(note: Note): void {
+    const hadFocus = this.reading !== note.id || this.box.contains(document.activeElement);
     const remove = button('Remove');
     const trouble = create('p', 'trouble');
     trouble.setAttribute('role', 'alert');
@@ -82,20 +92,22 @@ export class NoteCard {
       }
     };
     remove.addEventListener('click', () => void forget());
-    const close = button('Close');
+    const close = this.closing('Close');
     this.open(note, `Note ${String(note.id)}`, [
       create('h3', '', note.element ?? note.frame),
       create('p', 'said', note.text),
       create('p', note.done ? 'progress done' : 'progress', progress(note)),
       trouble,
-      this.actions(close, remove),
+      actions(close, remove),
     ]);
-    close.focus({ preventScroll: true });
+    this.reading = note.id;
+    if (hadFocus) close.focus({ preventScroll: true });
   }
 
   close(): void {
     if (this.place === null) return;
     this.place = null;
+    this.reading = 0;
     this.box.hidden = true;
     this.closed();
     // Back to the pin it was opened from, when it is still there.
@@ -119,6 +131,7 @@ export class NoteCard {
   private open(place: Place, name: string, content: HTMLElement[]): void {
     if (!this.box.contains(document.activeElement)) this.opener = document.activeElement;
     this.place = place;
+    this.reading = 0;
     this.box.setAttribute('aria-label', name);
     this.box.replaceChildren(...content);
     this.box.hidden = false;
@@ -129,18 +142,20 @@ export class NoteCard {
     this.size = { width: this.box.offsetWidth, height: this.box.offsetHeight };
   }
 
-  private actions(...buttons: HTMLButtonElement[]): HTMLElement {
-    const row = create('div', 'actions');
-    for (const one of buttons) {
-      if (['Cancel', 'Close'].includes(one.textContent)) {
-        one.addEventListener('click', () => {
-          this.close();
-        });
-      }
-    }
-    row.append(...buttons);
-    return row;
+  /** A button that closes the card. */
+  private closing(text: string): HTMLButtonElement {
+    const made = button(text);
+    made.addEventListener('click', () => {
+      this.close();
+    });
+    return made;
   }
+}
+
+function actions(...buttons: HTMLButtonElement[]): HTMLElement {
+  const row = create('div', 'actions');
+  row.append(...buttons);
+  return row;
 }
 
 function button(text: string, className = ''): HTMLButtonElement {

@@ -307,11 +307,20 @@ func (s *Snapshot) Problems() []Problem {
 		if err == nil {
 			_, err = s.Build(frame)
 		}
-		note(Boards.Path(name), err)
+		// A board that cannot be built because of another file has nothing of its own to correct.
+		if err != nil && !slices.ContainsFunc(slices.Collect(maps.Keys(found)), sameAs(err)) {
+			note(Boards.Path(name), err)
+		}
 	}
 	return slices.SortedFunc(maps.Keys(found), func(a, b Problem) int {
 		return cmp.Or(strings.Compare(a.Path, b.Path), strings.Compare(a.Message, b.Message))
 	})
+}
+
+// sameAs says whether a problem tells the same as an error.
+func sameAs(err error) func(Problem) bool {
+	f := new(fault.Error)
+	return func(p Problem) bool { return errors.As(err, &f) && p.Code == f.Code && p.Message == f.Message }
 }
 
 // read parses a file and returns what is wrong with it.

@@ -23,7 +23,7 @@ type Workspace struct {
 	writing   sync.Mutex
 	revisions []Revision
 
-	// catching makes whoever catches up wait for who is already doing it.
+	// catching lets one caller at a time take in what changed on disk.
 	catching sync.Mutex
 	// turn is held by the one operation that is changing the design.
 	turn   chan struct{}
@@ -39,7 +39,7 @@ type Deps struct {
 	Disk    Disk
 	Journal Journal
 	Clock   Clock
-	// Report is told what failed without stopping anything; nil when nobody listens.
+	// Report receives the errors that do not stop an operation. It may be nil.
 	Report func(error)
 }
 
@@ -275,7 +275,6 @@ func (w *Workspace) record(ctx context.Context, revision Revision, files map[str
 func (w *Workspace) show(revision Revision, files map[string]File) *Snapshot {
 	before := w.Snapshot()
 	after := newSnapshot(revision.Rev, files, before.memo)
-	after.memo.age()
 	w.current.Store(after)
 	w.publish(Event{Before: before, After: after, Revision: revision})
 	return after
@@ -315,7 +314,7 @@ func (w *Workspace) Follow(ctx context.Context) error {
 }
 
 // CatchUp takes in what is on disk now. Follow notices the same changes a moment later, which is
-// too late for whoever saves a file and asks about it at once.
+// too late for a caller that saves a file and asks about it at once.
 func (w *Workspace) CatchUp(ctx context.Context) error {
 	w.catching.Lock()
 	defer w.catching.Unlock()

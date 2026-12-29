@@ -13,6 +13,10 @@ import (
 // replace changes the raw text of the file.
 func (d *draft) replace(c Change) error {
 	find, with := c.Find, *c.Replace
+	// Lines are sent as they are read, without what a Windows editor ends them with.
+	if strings.Contains(d.src, "\r\n") && !strings.Contains(find, "\r") {
+		find, with = strings.ReplaceAll(find, "\n", "\r\n"), strings.ReplaceAll(with, "\n", "\r\n")
+	}
 	var found []int
 	for from := 0; ; {
 		at := strings.Index(d.src[from:], find)

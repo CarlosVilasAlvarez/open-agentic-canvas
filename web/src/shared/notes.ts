@@ -1,4 +1,4 @@
-// What the person says to the agent (docs/architecture.md, "Browser endpoints").
+// What the person says to the agent (docs/protocol.md, "Browser endpoints").
 
 export interface Note {
   readonly id: number;
@@ -38,7 +38,7 @@ async function ask(address: string, request?: RequestInit): Promise<Response> {
   return response;
 }
 
-/** What the server says of a refusal; whatever stands before it may not answer in JSON. */
+/** The message of an error response. A proxy in front of the server may not answer in JSON. */
 async function whyNot(response: Response): Promise<string> {
   try {
     const { message = response.statusText } = (await response.json()) as { message?: string };

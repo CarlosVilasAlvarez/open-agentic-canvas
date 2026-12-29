@@ -21,6 +21,7 @@ func (e *SyntaxError) Error() string {
 
 // Decode reads one JSON value: objects as *Object and numbers as json.Number.
 func Decode(data []byte) (any, error) {
+	data = withoutMark(data)
 	var whole json.RawMessage
 	if err := json.Unmarshal(data, &whole); err != nil {
 		return nil, syntaxError(data, err)
@@ -89,3 +90,6 @@ func array(d *json.Decoder) (any, error) {
 	_, err := value(d)
 	return list, err
 }
+
+// withoutMark drops the byte order mark that some Windows editors put first.
+func withoutMark(data []byte) []byte { return bytes.TrimPrefix(data, []byte("\xef\xbb\xbf")) }

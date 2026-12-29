@@ -2,6 +2,9 @@
 import { ADDRESS } from './dom.ts';
 import type { Moving } from './types.ts';
 
+/** The runtime of the board, which knows the entrances that are over. */
+type Runtime = Window & { __oac?: { movements(): Animation[] } };
+
 const owner = (element: Element | null | undefined): string =>
   element?.closest(`[${ADDRESS}]`)?.getAttribute(ADDRESS) ?? '';
 
@@ -77,7 +80,9 @@ function fromSvg(element: Element): Moving {
 
 export function movements(): Moving[] {
   const drawn = document.querySelectorAll('animate, animateTransform, animateMotion');
-  return [...document.getAnimations().flatMap(fromAnimation), ...[...drawn].map(fromSvg)].filter(
+  const { __oac: board } = window as Runtime;
+  const moving = board?.movements() ?? document.getAnimations();
+  return [...moving.flatMap(fromAnimation), ...[...drawn].map(fromSvg)].filter(
     (moving) => moving.id !== '',
   );
 }

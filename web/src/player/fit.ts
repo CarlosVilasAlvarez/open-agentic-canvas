@@ -11,9 +11,9 @@ export interface Fit extends Box {
   readonly scale: number;
 }
 
-/** From this width on, a design is for a window and a mouse. Below, for a hand. */
+/** Designs this wide are used with a mouse in a window; narrower ones, by touch. */
 const WINDOW_WIDTH = 1024;
-/** Sizes of pictures, not of windows: they are shown whole. */
+/** Sizes of pictures rather than windows. They are always shown whole. */
 const PICTURES = ['wide', '1920x1080', 'social', '1200x630'];
 const MARGIN = 24;
 /** Room for the edge that changes the width, in the windows that have it. */

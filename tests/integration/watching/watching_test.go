@@ -226,8 +226,8 @@ func TestCanvas_keepsTheFocusOfAPerson(t *testing.T) {
 func TestCanvas_neverOpensOnNothing(t *testing.T) {
 	s := start(t).look("/", 1280, 800)
 	s.becomes("the frames", "document.querySelectorAll('.frame').length", "2")
-	s.do(`addEventListener('pagehide', () => sessionStorage.setItem('oac:Test:one', '{"x":90000,"y":0,"zoom":1}')); setTimeout(() => location.reload(), 50);`)
-	time.Sleep(time.Second)
+	s.do(`window.before = true; addEventListener('pagehide', () => sessionStorage.setItem('oac:Test:one', '{"x":90000,"y":0,"zoom":1}')); setTimeout(() => location.reload(), 50);`)
+	s.becomes("the page after it loads again", "window.before === undefined && document.querySelectorAll('.frame').length", "2")
 	s.becomes("the frames in sight", `[...document.querySelectorAll('.frame')].some((frame) => {
 const { left, right } = frame.getBoundingClientRect(); return right > 0 && left < innerWidth })`, "true")
 }
