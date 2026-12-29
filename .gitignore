@@ -1,0 +1,23 @@
+node_modules/
+bin/
+/dist/
+coverage/
+*.log
+.DS_Store
+
+# Bundles built from web/src by `make web`, embedded in the binary.
+internal/infrastructure/webassets/dist/*
+!internal/infrastructure/webassets/dist/.gitkeep
+
+# Private state of a design folder: history, caches, server info.
+.oac/
+
+# What the sample apps build.
+examples/*/web/dist/
+
+# Notes for the agents that work on this copy.
+/AGENTS.md
+/CONVENTIONS.md
+/CLAUDE.md
+/.agents/
+/.claude/

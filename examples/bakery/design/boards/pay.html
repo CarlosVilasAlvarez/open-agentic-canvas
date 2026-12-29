@@ -1,0 +1,48 @@
+<script type="application/json" data-state>
+  { "email": "",
+    "status": { "values": ["idle", "sending", "declined"], "default": "idle" },
+    "card": { "values": ["good", "bad"], "default": "good" },
+    "total": { "is": "app.items[0].qty * app.items[0].price + app.items[1].qty * app.items[1].price + app.items[2].qty * app.items[2].price" } }
+</script>
+<style>
+  .page { max-width: 520px; margin: 0 auto; padding: var(--space-4) var(--space-4) var(--space-8); display: grid; gap: var(--space-6) }
+  .back { justify-self: start; min-height: 44px; display: inline-flex; align-items: center; color: var(--color-accent); text-decoration: none; font: var(--text-strong) }
+  .lines { display: grid; gap: var(--space-2); list-style: none; padding: var(--space-4); border-radius: var(--radius-card); background: var(--color-paper) }
+  .lines li { display: flex; justify-content: space-between; font-variant-numeric: tabular-nums }
+  .lines .sum { padding-top: var(--space-3); border-top: 1px solid var(--color-line); font: var(--text-strong) }
+  form { display: grid; gap: var(--space-4) }
+  .field { display: grid; gap: var(--space-1); font: var(--text-strong) }
+  .field input {
+    height: 52px; padding: 0 var(--space-4); border: 1px solid var(--color-quiet); border-radius: var(--radius-control);
+    background: var(--color-paper); color: var(--color-ink); font: var(--text-body); box-sizing: border-box; width: 100%;
+  }
+  .alert { padding: var(--space-3) var(--space-4); border-radius: var(--radius-control); background: var(--color-bad-soft); color: var(--color-bad); animation: shake 320ms ease-out }
+  .busy { display: flex; justify-content: center; align-items: center; gap: var(--space-3); min-height: 52px; color: var(--color-quiet) }
+  .busy svg { width: 22px; height: 22px }
+  @keyframes shake { 20% { transform: translateX(-6px) } 60% { transform: translateX(4px) } }
+  @media (prefers-reduced-motion: reduce) { .alert { animation: none } }
+</style>
+<main class="page">
+  <a data-id="back" class="back" href="#" data-on-click="back()">Change the order</a>
+  <h1 data-id="title" class="text-title">Pay and collect tomorrow</h1>
+  <ul data-id="lines" class="lines">
+    <li data-id="line" data-each="item in app.items" data-if="item.qty &gt; 0"><span>{{item.qty}} × {{item.name}}</span><span>{{money(item.qty * item.price, 'EUR')}}</span></li>
+    <li class="sum"><span>Total</span><span data-id="total">{{money(total, 'EUR')}}</span></li>
+  </ul>
+  <form data-id="form" data-on-submit="status = 'sending'; wait(900); status = card == 'bad' ? 'declined' : 'idle'; stop(card == 'bad'); go('ready')">
+    <label class="field">Email for the receipt
+      <input data-id="email" type="email" autocomplete="email" data-model="email" placeholder="name@example.com" />
+    </label>
+    <p data-id="alert" data-if="status == 'declined'" class="alert" role="alert">The card was declined. Nothing was charged: try another card.</p>
+    <c-button data-id="pay" type="submit" data-if="status != 'sending'" label="Pay" disabled="{{!includes(email, '@')}}"></c-button>
+    <p data-id="busy" data-if="status == 'sending'" class="busy" role="status">
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <circle cx="12" cy="12" r="9" fill="none" stroke="var(--color-line)" stroke-width="3" />
+        <path d="M12 3a9 9 0 0 1 9 9" fill="none" stroke="var(--color-accent)" stroke-width="3" stroke-linecap="round">
+          <animateTransform attributeName="transform" type="rotate" from="0 12 12" to="360 12 12" dur="0.8s" repeatCount="indefinite" />
+        </path>
+      </svg>
+      Paying
+    </p>
+  </form>
+</main>

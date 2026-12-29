@@ -1,0 +1,20 @@
+<style>
+  .sheet { box-sizing: border-box; min-height: 100vh; align-content: start; padding: 72px 80px; display: grid; gap: var(--space-8); background: var(--color-paper) }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums }
+  caption { text-align: left; padding-bottom: var(--space-3); font: var(--text-strong) }
+  th, td { padding: var(--space-3) 0; border-bottom: 1px solid var(--color-line); text-align: left; font-weight: 400 }
+  td { text-align: right }
+</style>
+<main class="sheet">
+  <header>
+    <h1 data-id="title" class="text-title">Price list, January</h1>
+    <p>Prices include VAT. Orders close at 22:00 the day before.</p>
+  </header>
+  <table data-id="prices">
+    <caption>Breads and pastry</caption>
+    <tbody>
+      <tr data-id="row" data-each="item in app.items"><th scope="row">{{item.name}}, {{item.detail}}</th><td>{{money(item.price, 'EUR')}}</td></tr>
+    </tbody>
+  </table>
+  <p data-id="allergens" class="text-small">All breads contain gluten. Croissants contain milk. The bakery also works with nuts and sesame.</p>
+</main>

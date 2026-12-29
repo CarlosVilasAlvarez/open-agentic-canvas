@@ -1,0 +1,45 @@
+{
+  "title": "Bakery",
+  "pages": [
+    {
+      "id": "order",
+      "title": "Order",
+      "sections": [
+        {
+          "id": "breads",
+          "title": "Choose",
+          "note": "The basket is always in sight. Nothing to pay yet.",
+          "frames": [
+            { "id": "breads", "board": "breads", "size": "phone", "title": "Breads" },
+            { "id": "breads-desktop", "board": "breads", "size": "laptop", "title": "Breads, desktop" },
+            { "id": "breads-dark", "board": "breads", "size": "phone", "theme": "dark", "title": "Breads, dark" }
+          ]
+        },
+        {
+          "id": "pay",
+          "title": "Pay",
+          "frames": [
+            { "id": "pay", "board": "pay", "size": "phone", "title": "Pay" },
+            { "id": "pay-sending", "board": "pay", "size": "phone", "state": { "email": "ana@example.com", "status": "sending" }, "title": "Paying" },
+            { "id": "pay-declined", "board": "pay", "size": "phone", "state": { "email": "ana@example.com", "status": "declined" }, "title": "Card declined" },
+            { "id": "ready", "board": "ready", "size": "phone", "title": "Ready" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "print",
+      "title": "Print",
+      "sections": [
+        {
+          "id": "print",
+          "title": "In the shop",
+          "frames": [
+            { "id": "poster", "board": "poster", "size": "1080x1350", "title": "Window poster" },
+            { "id": "prices", "board": "prices", "size": "a4", "title": "Price list" }
+          ]
+        }
+      ]
+    }
+  ]
+}

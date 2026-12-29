@@ -1,0 +1,20 @@
+<style>
+  .poster { box-sizing: border-box; width: 100%; height: 100vh; padding: 72px; display: grid; grid-template-rows: auto 1fr auto; background: var(--color-crust); color: var(--color-ink) }
+  .poster h1 { font: 800 148px/0.9 var(--font-ui); letter-spacing: -0.04em }
+  .poster svg { width: 100%; height: 100%; min-height: 0 }
+  .poster p { font: 600 34px/1.25 var(--font-ui) }
+  .steam path { fill: none; stroke: var(--color-paper); stroke-width: 14; stroke-linecap: round; animation: rise 2400ms ease-in-out infinite alternate }
+  .steam path:nth-child(2) { animation-delay: -800ms }
+  .steam path:nth-child(3) { animation-delay: -1600ms }
+  @keyframes rise { from { transform: translateY(18px); opacity: 0.35 } to { transform: translateY(-14px); opacity: 1 } }
+  @media (prefers-reduced-motion: reduce) { .steam path { animation: none } }
+</style>
+<main class="poster">
+  <h1 data-id="title">Warm<br>at eight.</h1>
+  <svg data-id="loaf" viewBox="0 0 900 460" role="img" aria-label="A loaf of bread, steaming">
+    <g class="steam"><path d="M330 150c-30-40 30-60 0-110" /><path d="M450 130c-30-40 30-60 0-110" /><path d="M570 150c-30-40 30-60 0-110" /></g>
+    <ellipse cx="450" cy="310" rx="330" ry="130" fill="var(--color-ink)" />
+    <path d="M280 260l80 90M400 235l90 110M530 235l80 90" stroke="var(--color-crust)" stroke-width="22" stroke-linecap="round" />
+  </svg>
+  <p data-id="how">Order tonight, before ten.<br>Collect it in the morning.</p>
+</main>

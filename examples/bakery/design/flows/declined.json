@@ -1,0 +1,9 @@
+{
+  "title": "The card is declined",
+  "start": "pay",
+  "state": { "card": "bad", "email": "ana@example.com" },
+  "steps": [
+    { "tap": "pay", "note": "The bank says no." },
+    { "expect": "alert", "text": "declined", "note": "The order is still there, and nothing was charged." }
+  ]
+}

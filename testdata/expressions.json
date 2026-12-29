@@ -1,0 +1,44 @@
+{
+  "env": {
+    "qty": 3, "price": 2.5, "name": "Ana", "empty": "", "on": true, "off": false, "nothing": null,
+    "items": [{ "name": "Mug", "price": 12 }, { "name": "Pen", "price": 3 }],
+    "tags": ["new", "sale"], "user": { "address": { "city": "Vigo" } }, "code": "3", "año": 2026
+  },
+  "values": [
+    ["1", 1], ["1.50", 1.5], ["'a'", "a"], ["\"b\"", "b"], ["'it\\'s'", "it's"], ["true", true], ["null", null],
+    ["qty * price", 7.5], ["1 + 2 * 3", 7], ["(1 + 2) * 3", 9], ["7 % 4", 3], ["-qty + 1", -2], ["10 - 3 - 2", 5], ["8 / 2 / 2", 2], ["1 / 0", null],
+    ["'x' + qty", "x3"], ["qty + 'x'", "3x"], ["name + ' ' + 7.5", "Ana 7.5"], ["'a' + nothing", "a"], ["nothing + 1", 1], ["on + 1", 2],
+    ["qty == 3", true], ["qty != 3", false], ["code == 3", true], ["qty == '3'", true], ["name == 'Ana'", true], ["nothing == null", true], ["empty == null", false], ["off == 0", false],
+    ["qty > 2", true], ["qty <= 2", false], ["'a' < 'b'", true], ["'10' > 9", true],
+    ["!on", false], ["!empty", true], ["!!name", true], ["!items", false],
+    ["on && name", "Ana"], ["off && name", false], ["off || 'x'", "x"], ["name || 'x'", "Ana"], ["on || missing.deep", true],
+    ["qty > 1 ? 'many' : 'one'", "many"], ["off ? 1 : on ? 2 : 3", 2],
+    ["items[1].name", "Pen"], ["items[qty - 3].price", 12], ["items[9].name", null], ["user.address.city", "Vigo"], ["user.nope.city", null], ["missing", null], ["name.length", null],
+    ["len(items)", 2], ["len(name)", 3], ["len(missing)", 0], ["round(2.345, 2)", 2.35], ["round(2.5)", 3], ["round(-2.5)", -2], ["money(1234.5, 'EUR')", "€1,234.50"], ["money(3, 'USD')", "$3.00"], ["money(-3, 'GBP')", "-£3.00"], ["money(3, 'SEK')", "SEK 3.00"],
+    ["upper(name)", "ANA"], ["lower(name)", "ana"], ["includes(tags, 'sale')", true], ["includes(tags, 'old')", false], ["includes(name, 'na')", true], ["min(qty, 2)", 2], ["max(qty, 2)", 3],
+    ["0.1 + 0.2", 0.3], ["  qty  ", 3],
+    ["año + 1", 2027], ["1e3", 1000], ["2.5E-1", 0.25], ["1e+21 > 1e-7", true],
+    ["'a\\nb'", "a\nb"], ["'a\\tb'", "a\tb"], ["'a\\qb'", "a\\qb"],
+    ["money(3, nothing)", " 3.00"], ["money(3, 'JPY')", "JPY 3.00"], ["money(3, 'no such')", "NO SUCH 3.00"], ["money('abc', 'EUR')", null],
+    ["'3.0' == 3", false], ["items['1']", null], ["items[nothing]", null], ["items[0.5]", null], ["len(user)", 1], ["'0x10' * 1", null]
+  ],
+  "invalid": ["", "1 +", "(1", "a..b", "a[", "nope(1)", "'open", "a b", "1 ? 2", "=", "a = 1", "@", "len()", "min(1)"],
+  "holes": [
+    ["plain", [["text", "plain"]]],
+    ["Total {{qty * 2}} €", [["text", "Total "], ["expr", "qty * 2"], ["text", " €"]]],
+    ["{{name}}{{qty}}", [["expr", "name"], ["expr", "qty"]]],
+    ["{{ '}}' }}", [["expr", "'}}'"]]]
+  ],
+  "actions": [
+    ["qty = qty + 1", [{ "do": "set", "path": "qty" }]],
+    ["user.address.city = 'Lugo'; wait(300); go('receipt', 'push')", [{ "do": "set", "path": "user.address.city" }, { "do": "wait", "args": 1 }, { "do": "go", "args": 2 }]],
+    ["items[0].name = 'x';", [{ "do": "set", "path": "items[0].name" }]],
+    ["toggle(on); push(tags, name); remove(tags, 0); back()", [{ "do": "toggle", "args": 1 }, { "do": "push", "args": 2 }, { "do": "remove", "args": 2 }, { "do": "back", "args": 0 }]],
+    ["stop(status == 'error'); go('home')", [{ "do": "stop", "args": 1 }, { "do": "go", "args": 1 }]]
+  ],
+  "repeats": [
+    ["row in rows", ["row", null, "rows"]], ["año, número in años", ["año", "número", "años"]], ["item,i in(list)", ["item", "i", "(list)"]],
+    ["rowin rows", null], ["in rows", null]
+  ],
+  "invalidActions": ["qty", "qty ==", "fly('x')", "go()", "qty = ", "toggle(1)", "wait(1) wait(2)"]
+}

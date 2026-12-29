@@ -1,0 +1,273 @@
+:root {
+  --ground: #e8e8e8;
+  --surface: #fafafa;
+  --ink: #1b1b1b;
+  --quiet: #5c5c5c;
+  --line: rgb(0 0 0 / 0.14);
+  --focus: #2f6fdb;
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ground: #1a1a1a;
+    --surface: #262626;
+    --ink: #ececec;
+    --quiet: #a3a3a3;
+    --line: rgb(255 255 255 / 0.16);
+    --focus: #6ea1ff;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+body {
+  display: grid;
+  grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr);
+  height: 100dvh;
+  margin: 0;
+  background: var(--ground);
+  color: var(--ink);
+  font:
+    13px/1.4 system-ui,
+    sans-serif;
+}
+
+header {
+  display: flex;
+  align-items: center;
+  gap: 4px 12px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--line);
+  background: var(--surface);
+}
+
+h1 {
+  flex: 1;
+  overflow: hidden;
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:is(header, footer div) :is(a, button) {
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 5px;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+header :is(a, button):is(:hover, [aria-pressed='true']) {
+  background: var(--ground);
+}
+
+#modes {
+  display: flex;
+  gap: 2px;
+}
+
+#stage {
+  overflow: auto;
+}
+
+#stage:focus-visible {
+  outline-offset: -2px;
+}
+
+#shown {
+  display: flex;
+  justify-content: safe center;
+  align-items: flex-start;
+  gap: 24px;
+  width: max-content;
+  min-width: 100%;
+  padding: 0 24px 24px;
+}
+
+figure {
+  flex: none;
+  margin: 0;
+}
+
+/* Kept as it was left, for when it comes back. */
+figure.away {
+  display: none;
+}
+
+figcaption {
+  height: 28px;
+  line-height: 28px;
+  color: var(--quiet);
+}
+
+figure.picked figcaption {
+  color: var(--ink);
+  font-weight: 600;
+}
+
+.paper {
+  overflow: clip;
+  background: var(--surface);
+  box-shadow: 0 0 0 1px var(--line);
+}
+
+figure.picked .paper {
+  box-shadow: 0 0 0 2px var(--focus);
+}
+
+iframe {
+  display: block;
+  border: 0;
+  opacity: 0;
+  color-scheme: normal;
+  transform-origin: 0 0;
+}
+
+.ready iframe {
+  opacity: 1;
+}
+
+#message {
+  margin: 20vh auto;
+  color: var(--quiet);
+  font-size: 15px;
+  text-align: center;
+}
+
+footer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px 20px;
+  padding: 10px 12px;
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+}
+
+footer:not(:has(> :not([hidden]))) {
+  display: none;
+}
+
+#strip {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  margin: 0;
+  /* Room for the focus ring, which the scrolling would cut. */
+  padding: 4px;
+  list-style: none;
+}
+
+#strip button {
+  display: grid;
+  width: 124px;
+  padding: 4px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+#strip button:hover {
+  background: var(--ground);
+}
+
+#strip button[aria-current='true'] {
+  box-shadow: 0 0 0 2px var(--focus);
+}
+
+#strip img {
+  width: 100%;
+  height: 64px;
+  object-fit: cover;
+  object-position: top;
+  border-radius: 3px;
+  background: var(--ground);
+}
+
+#strip :is(strong, span) {
+  overflow: hidden;
+  font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#strip strong {
+  margin-top: 4px;
+  font-weight: 600;
+}
+
+#strip span {
+  color: var(--quiet);
+}
+
+#act {
+  display: grid;
+  justify-items: end;
+  gap: 6px;
+  max-width: 320px;
+}
+
+#told {
+  margin: 0;
+  color: var(--quiet);
+  text-align: right;
+}
+
+#act button {
+  min-height: 36px;
+  padding-inline: 16px;
+  background: var(--focus);
+  color: var(--surface);
+  font-weight: 600;
+}
+
+#act button:disabled {
+  background: var(--ground);
+  color: var(--quiet);
+  cursor: default;
+}
+
+@media (max-width: 720px) {
+  footer {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  #act {
+    justify-items: stretch;
+    max-width: none;
+  }
+
+  #told {
+    text-align: left;
+  }
+
+  #act button {
+    min-height: 44px;
+  }
+
+  #modes button {
+    padding-inline: 6px;
+  }
+}

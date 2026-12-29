@@ -1,0 +1,11 @@
+packages:
+  - examples/bakery/web
+allowBuilds:
+  '@parcel/watcher': false
+  esbuild: true
+  lefthook: true
+trustPolicy: no-downgrade
+minimumReleaseAge: 10080
+trustPolicyExclude:
+  - semver@6.3.1
+blockExoticSubdeps: true

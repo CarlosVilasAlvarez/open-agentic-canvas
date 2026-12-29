@@ -1,0 +1,20 @@
+{
+  "name": "bakery-web",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild react/main.tsx --bundle --minify --jsx=automatic --outfile=dist/react/main.js && tailwindcss -i react/styles.css -o dist/react/styles.css --minify && node copy.mjs"
+  },
+  "dependencies": {
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/cli": "4.3.5",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "esbuild": "0.28.2",
+    "tailwindcss": "4.3.5"
+  }
+}

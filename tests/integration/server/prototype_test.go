@@ -1,0 +1,31 @@
+//go:build integration
+
+package server_test
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+func TestExport_ofAPrototypeCarriesThePlayerOfTheBinary(t *testing.T) {
+	p := newProject(t)
+	p.ok("write", "cart", "<main><h1>Your basket</h1><p>Pictures go in assets/... and never in assets/a//b</p></main>", "--size", "phone")
+	out := p.ok("export", "prototype", "cart")
+	data, err := os.ReadFile(filepath.Join(p.root, "exports", "cart.html"))
+	if err != nil {
+		t.Fatalf("%v\n%s", err, out)
+	}
+	page := string(data)
+	for _, want := range []string{"Your basket", `id="stage"`, `id="oac-shared"`, "#device"} {
+		if !strings.Contains(page, want) {
+			t.Errorf("the file has no %s", want)
+		}
+	}
+	for _, unwanted := range []string{`src="/_oac/`, `href="/_oac/`} {
+		if strings.Contains(page, unwanted) {
+			t.Errorf("the file asks the server for something: %s", unwanted)
+		}
+	}
+}

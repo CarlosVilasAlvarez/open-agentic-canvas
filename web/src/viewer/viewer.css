@@ -1,0 +1,639 @@
+:root {
+  --ground: #e8e8e8;
+  --surface: #fafafa;
+  --ink: #1b1b1b;
+  --quiet: #636363;
+  --line: rgb(0 0 0 / 0.12);
+  --focus: #2f6fdb;
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --ground: #1a1a1a;
+    --surface: #262626;
+    --ink: #ececec;
+    --quiet: #9a9a9a;
+    --line: rgb(255 255 255 / 0.14);
+    --focus: #6ea1ff;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  overflow: hidden;
+  background: var(--ground);
+  color: var(--ink);
+  font:
+    13px/1.4 system-ui,
+    sans-serif;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+
+#stage {
+  position: fixed;
+  inset: 0;
+  /* clip, not hidden: focusing an off-screen title must never scroll the stage. */
+  overflow: clip;
+  touch-action: none;
+  user-select: none;
+  outline: none;
+}
+
+#stage.grab,
+#stage.grab * {
+  cursor: grab;
+}
+
+#stage.dragging,
+#stage.dragging * {
+  cursor: grabbing;
+}
+
+#stage.grab iframe,
+#stage.dragging iframe {
+  pointer-events: none !important;
+}
+
+#world,
+#labels,
+#notes-layer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  transform-origin: 0 0;
+}
+
+#world.moving {
+  will-change: transform;
+}
+
+.heading {
+  position: absolute;
+  left: 0;
+}
+
+.heading h2 {
+  margin: 0;
+  font-size: 56px;
+  line-height: 80px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.heading p {
+  margin: 0;
+  color: var(--quiet);
+  font-size: 28px;
+  line-height: 40px;
+}
+
+.heading a {
+  margin-left: 40px;
+  color: var(--focus);
+  font-weight: 500;
+}
+
+.frame {
+  position: absolute;
+  background: var(--surface);
+  box-shadow:
+    0 0 0 1px var(--line),
+    0 2px 12px rgb(0 0 0 / 0.06);
+}
+
+.frame > img,
+.frame > iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  display: block;
+}
+
+.frame > img {
+  object-fit: cover;
+  object-position: top;
+  /* Over the board: this leaves, and the board never changes once drawn. */
+  z-index: 1;
+  pointer-events: none;
+}
+
+.frame > iframe {
+  opacity: 0;
+  pointer-events: none;
+  color-scheme: normal;
+}
+
+.frame.ready > iframe {
+  opacity: 1;
+}
+
+/* Waits a little, for the board to be drawn underneath. */
+.frame.ready > img {
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 140ms ease-out 80ms,
+    visibility 0s 220ms;
+}
+
+/* Light passes over the picture while the board gets ready, unless that takes no time. */
+.frame.loading::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: linear-gradient(105deg, transparent 30%, rgb(255 255 255 / 0.32) 50%, transparent 70%)
+    no-repeat;
+  background-size: 200% 100%;
+  animation: pass 1.4s ease-in-out 250ms infinite backwards;
+  pointer-events: none;
+}
+
+@keyframes pass {
+  from {
+    background-position: 200% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .frame.loading::after {
+    display: none;
+  }
+}
+
+.frame.active {
+  outline: calc(2px / var(--zoom, 1)) solid var(--focus);
+  outline-offset: calc(3px / var(--zoom, 1));
+}
+
+.frame.active > iframe {
+  pointer-events: auto;
+}
+
+/* One line: what does not fit wraps out of sight. The size goes first, then the clock, and only then
+   is the title cut. */
+.label {
+  position: absolute;
+  bottom: 6px;
+  left: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  /* Below the margin that is left for the focus ring. */
+  gap: 4px 8px;
+  height: 1.4em;
+  overflow: clip;
+  overflow-clip-margin: 3px;
+  white-space: nowrap;
+  contain: layout style;
+}
+
+.label button {
+  /* The links to play always keep their place. */
+  max-width: calc(100% - 44px);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+.label span {
+  color: var(--quiet);
+  font-size: 11px;
+}
+
+/* Among variants the title says which one it is, so it keeps at least its letter. */
+.label.offered .name {
+  max-width: calc(100% - 108px);
+}
+
+/* In use, the title gives way so that the clock can be reached at any size. Among variants only for
+   the keyboard: the button to choose must not move under the pointer. */
+.label:not(.bare, .offered):is(:hover, :focus-within),
+.label.offered:not(.bare):has(.past:focus-visible) {
+  flex-wrap: nowrap;
+}
+
+.label:is(:hover, :focus-within) span {
+  flex-shrink: 1000;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.label a {
+  align-self: stretch;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 18px;
+  /* The triangle lines up with the edge of the frame. */
+  margin-left: -4px;
+  color: var(--focus);
+}
+
+.label a::before {
+  content: '';
+  width: 10px;
+  height: 12px;
+  background: currentcolor;
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+}
+
+/* Four corners: the whole monitor. */
+.label .monitor::before {
+  width: 12px;
+  background:
+    linear-gradient(currentcolor 0 0) 0 0 / 5px 2px,
+    linear-gradient(currentcolor 0 0) 0 0 / 2px 5px,
+    linear-gradient(currentcolor 0 0) 100% 0 / 5px 2px,
+    linear-gradient(currentcolor 0 0) 100% 0 / 2px 5px,
+    linear-gradient(currentcolor 0 0) 0 100% / 5px 2px,
+    linear-gradient(currentcolor 0 0) 0 100% / 2px 5px,
+    linear-gradient(currentcolor 0 0) 100% 100% / 5px 2px,
+    linear-gradient(currentcolor 0 0) 100% 100% / 2px 5px;
+  background-repeat: no-repeat;
+  clip-path: none;
+}
+
+/* A clock: how it was before. */
+.label .past::before {
+  height: 12px;
+  width: 12px;
+  background:
+    linear-gradient(currentcolor 0 0) 5px 3px / 2px 4px,
+    linear-gradient(currentcolor 0 0) 5px 6px / 4px 2px;
+  background-repeat: no-repeat;
+  border: 1.5px solid currentcolor;
+  border-radius: 50%;
+  background-origin: border-box;
+  clip-path: none;
+}
+
+.label .choose {
+  flex: none;
+  padding: 0 8px;
+  border-radius: 4px;
+  background: var(--focus);
+  color: var(--surface);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.label .choose:disabled {
+  padding: 0 4px;
+  background: none;
+  color: var(--focus);
+  cursor: default;
+}
+
+.label a:hover {
+  color: var(--ink);
+}
+
+/* No room for a title: only a Play button, on the corner of the frame under the pointer. */
+.label.bare {
+  top: 4px;
+  bottom: auto;
+  left: 4px;
+  height: auto;
+}
+
+.label.bare :is(button, span) {
+  display: none;
+}
+
+.label.bare a {
+  width: 28px;
+  height: 28px;
+  margin: 0;
+  padding-left: 2px;
+  border-radius: 50%;
+  background: var(--focus);
+  color: var(--surface);
+}
+
+.label.bare :is(.monitor, .past) {
+  padding: 0;
+}
+
+#monitor {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: var(--ground);
+}
+
+/* Every part of the canvas can be pointed at, and nothing in it reacts. */
+#stage.noting,
+#stage.noting * {
+  cursor: crosshair;
+}
+
+#stage.noting iframe {
+  pointer-events: none !important;
+}
+
+#notes-layer {
+  z-index: 3;
+}
+
+.outline {
+  position: absolute;
+  top: 0;
+  left: 0;
+  border-radius: 2px;
+  box-shadow: 0 0 0 2px var(--focus);
+  pointer-events: none;
+}
+
+.outline span {
+  position: absolute;
+  bottom: calc(100% + 4px);
+  left: -2px;
+  padding: 1px 6px;
+  border-radius: 3px;
+  background: var(--focus);
+  color: var(--surface);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+/* The tip of the drop is the place. */
+.pin {
+  position: absolute;
+  top: -28px;
+  left: 0;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 6px;
+  border: 2px solid var(--surface);
+  border-radius: 14px 14px 14px 0;
+  background: var(--focus);
+  color: var(--surface);
+  font:
+    600 12px/1 system-ui,
+    sans-serif;
+  box-shadow: 0 1px 6px rgb(0 0 0 / 0.3);
+  cursor: pointer;
+}
+
+.pin.done {
+  background: var(--quiet);
+}
+
+.card {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: grid;
+  gap: 8px;
+  width: min(300px, calc(100vw - 20px));
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  box-shadow: 0 6px 28px rgb(0 0 0 / 0.18);
+  user-select: text;
+}
+
+.card.away {
+  visibility: hidden;
+}
+
+.card h3 {
+  overflow: hidden;
+  margin: 0;
+  color: var(--quiet);
+  font-size: 11px;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.card p {
+  margin: 0;
+}
+
+.card .said {
+  max-height: 30vh;
+  overflow-y: auto;
+  font-size: 14px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.card .progress {
+  color: var(--quiet);
+}
+
+.card .trouble:empty {
+  display: none;
+}
+
+.card textarea {
+  width: 100%;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--ground);
+  color: var(--ink);
+  /* Below 16 px a phone zooms the page in. */
+  font:
+    16px/1.4 system-ui,
+    sans-serif;
+  resize: none;
+}
+
+.card .actions {
+  display: flex;
+  flex-direction: row-reverse;
+  gap: 6px;
+}
+
+.card .actions button {
+  min-height: 34px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--ground);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+.card .actions .main {
+  background: var(--focus);
+  color: var(--surface);
+  font-weight: 600;
+}
+
+.card .actions button:disabled {
+  opacity: 0.5;
+}
+
+#empty,
+#told,
+#offline {
+  position: absolute;
+  left: 50%;
+  margin: 0;
+  transform: translate(-50%, -50%);
+  color: var(--quiet);
+  text-align: center;
+}
+
+#empty {
+  top: 50%;
+  font-size: 15px;
+}
+
+#told,
+#offline {
+  bottom: 12px;
+  width: max-content;
+  max-width: calc(100vw - 20px);
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--ink);
+  transform: translateX(-50%);
+}
+
+#bar {
+  position: fixed;
+  z-index: 1;
+  top: 10px;
+  left: 50%;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  max-width: calc(100vw - 20px);
+  padding: 4px 6px 4px 12px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+
+#title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin: 0 8px 0 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+#tabs {
+  display: flex;
+  overflow-x: auto;
+  scrollbar-width: none;
+  gap: 2px;
+}
+
+#bar button,
+#bar summary,
+.menu ul :is(a, button) {
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 5px;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+}
+
+#bar button:hover,
+#bar button[aria-pressed='true'],
+#bar summary:hover,
+.menu ul a:hover,
+#bar button[aria-current='page'] {
+  background: var(--ground);
+}
+
+#zoom {
+  min-width: 52px;
+  font-variant-numeric: tabular-nums;
+}
+
+#bar summary::after {
+  content: ' ▾';
+  color: var(--quiet);
+}
+
+.menu summary {
+  list-style: none;
+}
+
+.menu ul {
+  position: absolute;
+  top: calc(100% + 4px);
+  right: 0;
+  min-width: 180px;
+  max-height: 60vh;
+  overflow-y: auto;
+  margin: 0;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--surface);
+  list-style: none;
+}
+
+.menu ul :is(a, button) {
+  display: block;
+  width: 100%;
+  text-align: left;
+  text-decoration: none;
+}
+
+#notes ul {
+  width: min(320px, calc(100vw - 20px));
+}
+
+#notes ul button {
+  display: grid;
+}
+
+#notes ul :is(strong, span) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#notes ul strong {
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--quiet);
+}
+
+#notes ul .done {
+  color: var(--quiet);
+}

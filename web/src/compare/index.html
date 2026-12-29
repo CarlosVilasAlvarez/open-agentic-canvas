@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Compare</title>
+    <link rel="icon" href="/_oac/compare.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/_oac/compare.css" />
+  </head>
+  <body>
+    <header>
+      <a id="canvas" href="/" title="Back to the canvas (Esc)">Canvas</a>
+      <h1 id="title"></h1>
+      <div id="modes" role="group" aria-label="How to compare" hidden>
+        <button id="side" type="button" title="Side by side (S)">Side by side</button>
+        <button id="one" type="button" title="One at a time, in the same place (S)">
+          One at a time
+        </button>
+      </div>
+    </header>
+    <main id="stage" aria-label="Designs" tabindex="0">
+      <div id="shown"></div>
+      <p id="message" role="status" hidden></p>
+    </main>
+    <footer>
+      <ol id="strip" aria-label="All of them"></ol>
+      <div id="act" hidden>
+        <p id="told" role="status"></p>
+        <button id="ask" type="button"></button>
+      </div>
+    </footer>
+    <script src="/_oac/compare.js"></script>
+  </body>
+</html>

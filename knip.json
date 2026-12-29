@@ -1,0 +1,15 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "workspaces": {
+    ".": {
+      "entry": ["web/src/*/main.ts!", "scripts/*.mjs"],
+      "project": ["web/src/**/*.ts!", "!web/src/**/*.test.ts!", "scripts/*.mjs"]
+    },
+    "examples/bakery/web": {
+      "entry": ["react/main.tsx!", "html/main.js!", "copy.mjs"],
+      "project": ["react/**/*.{ts,tsx}!", "html/*.js!"],
+      "ignoreDependencies": ["tailwindcss"]
+    }
+  },
+  "ignoreExportsUsedInFile": true
+}

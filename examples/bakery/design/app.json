@@ -1,0 +1,7 @@
+{
+  "items": [
+    { "name": "Country loaf", "detail": "1 kg, 24 h rise", "price": 4.8, "qty": 1 },
+    { "name": "Rye with seeds", "detail": "700 g", "price": 5.2, "qty": 0 },
+    { "name": "Butter croissant", "detail": "Baked at 7:00", "price": 1.9, "qty": 2 }
+  ]
+}

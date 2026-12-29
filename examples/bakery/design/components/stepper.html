@@ -1,0 +1,13 @@
+<script type="application/json" data-props>
+  { "value": 0, "name": "item" }
+</script>
+<style>
+  .stepper { display: inline-grid; grid-template-columns: 44px 28px 44px; align-items: center; text-align: center }
+  .stepper button {
+    width: 44px; height: 44px; border: 1px solid var(--color-line); border-radius: var(--radius-control);
+    background: var(--color-paper); color: var(--color-ink); font: var(--text-strong); cursor: pointer;
+  }
+  .stepper button:disabled { color: var(--color-quiet); cursor: default }
+  .stepper output { font: var(--text-strong); font-variant-numeric: tabular-nums }
+</style>
+<div class="stepper" role="group" aria-label="{{name}}"><slot></slot></div>

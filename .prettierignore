@@ -1,0 +1,8 @@
+pnpm-lock.yaml
+bin
+internal/infrastructure/webassets/dist
+**/testdata/
+examples/*/design/
+examples/*/web/dist/
+examples/*/web/tokens.css
+examples/*/web/theme.css

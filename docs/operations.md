@@ -1,0 +1,153 @@
+# Operations
+
+This is the reference for everything an agent can do. The same 27 operations are available from the command line, over HTTP and as MCP tools, with the same input and output.
+
+```console
+$ oac find --role button --in pay
+pay/pay  button "Pay"
+```
+
+```bash
+curl -s "$URL/api/find" -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+  -H 'Accept: text/plain' -d '{"role": "button", "in": "pay"}'
+```
+
+- **Command line.** `oac <operation> [positional] --field value`. It prints compact text, or JSON with `--json`. A value of `-` reads standard input and `@file` reads a file. `oac help <operation>` lists the fields.
+- **HTTP.** `POST /api/<operation>` with a JSON body. It returns JSON, or the compact text with `Accept: text/plain`. Operations that only read also accept `GET`, with the fields in the query. `GET /api?full=1` returns the JSON schema of every input.
+- **MCP.** Each operation is a tool of the server `oac mcp`. It returns the compact text, and pictures as images.
+
+HTTP requests need the token of the running server, which changes on every start. It is in `design/.oac/server.json` together with the port, and only the owner of the project can read that file. The command line and `oac mcp` do this for you.
+
+## Targets
+
+Most operations take a `target`:
+
+| Target                          | Meaning                           |
+| ------------------------------- | --------------------------------- |
+| `cart`                          | A frame, or a board               |
+| `cart/pay`                      | An element of that frame or board |
+| `c-button`                      | A component                       |
+| `c-button/label`                | An element of the component       |
+| `flows/buy.json`, `tokens.json` | A file, by its path in `design/`  |
+
+`outline` lists the names of the elements. If a name is wrong, the error suggests the closest ones.
+
+## All the operations
+
+Fields with `?` are optional and `[]` marks a list.
+
+| Operation    | Input                                                                               | What it does                                                                                                                                                                              |
+| ------------ | ----------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `status`     | `page?`                                                                             | Lists pages, frames, boards, components, flows, problems and the number of open notes. With more than 60 frames it only counts them, and `page` lists one page                            |
+| `guide`      | `topic?`                                                                            | Prints a guide: start, format, design, prototypes, review or handoff                                                                                                                      |
+| `outline`    | `target`, `depth?`                                                                  | Prints the tree of a board or component, with one line per element: name, tag, text and bindings                                                                                          |
+| `read`       | `target`                                                                            | Returns the source of a file or of one element                                                                                                                                            |
+| `find`       | `text?`, `role?`, `tag?`, `component?`, `token?`, `area?`, `in?`                    | Lists the elements that match every condition. `area` is a part of the frame, such as `top right`                                                                                         |
+| `history`    | `rev?`, `target?`, `limit?`                                                         | Lists the latest revisions, or shows the diff of one                                                                                                                                      |
+| `adopt`      | `from?[]`, `replace?`                                                               | Turns the colors, fonts and sizes of your project into tokens, and lists its components                                                                                                   |
+| `write`      | `target`, `content`, or `files[]`; `size?`, `section?`, `page?`, `title?`, `place?` | Creates or replaces files. A new board also gets a frame, unless `place` is false                                                                                                         |
+| `edit`       | `target`, `changes[]`                                                               | Changes elements or text in one file. If one change fails, none is applied                                                                                                                |
+| `canvas`     | `changes[]`                                                                         | Adds, moves and removes frames, sections and pages. `matrix` shows a board in several states and sizes. `choose` on a section lets the person pick one of its frames                      |
+| `tokens`     | `set?`, `rename?`, `import?`                                                        | Reads or changes tokens. Renaming one updates every use                                                                                                                                   |
+| `rename`     | `target`, `to`                                                                      | Renames a board, component, flow or element, and every reference to it                                                                                                                    |
+| `copy`       | `target`, `to`, `size?`, `section?`                                                 | Copies a board, component or flow                                                                                                                                                         |
+| `variants`   | `target` and `labels[]`, or `keep` (with `target?`)                                 | Makes copies of a board for the person to choose from, or keeps the chosen one                                                                                                            |
+| `delete`     | `targets[]`                                                                         | Deletes files, and the frames of deleted boards                                                                                                                                           |
+| `undo`       |                                                                                     | Undoes the last change                                                                                                                                                                    |
+| `restore`    | `rev`, `targets?`                                                                   | Brings the whole design, or some files, back to a revision                                                                                                                                |
+| `screenshot` | `target`, `scale?`, `size?`, `theme?`, `state?`, `rev?`, `at?[]`, `out?`            | Takes a picture of a frame or element. `rev` draws it as it was after a revision, and `at` at given moments of its animations                                                             |
+| `inspect`    | `target`, `size?`, `theme?`, `state?`, `depth?`                                     | Returns the measured layout and styles, with the tokens they come from                                                                                                                    |
+| `check`      | `target?`                                                                           | Reports problems a person would notice: overflow, overlaps, contrast, touch targets, missing names, broken links, raw values that should be tokens, and pages too wide on a large monitor |
+| `play`       | `flow?` or `start` and `steps[]`, `pictures?`                                       | Runs a flow in Chromium and reports the step that fails                                                                                                                                   |
+| `export`     | `format`, `targets?`, `out?`, `scale?`, `overwrite?`                                | Writes HTML, PDF, PNG, WebP, JPEG or ZIP, or a `prototype` in one HTML file                                                                                                               |
+| `handoff`    | `targets?`, `out?`, `format?`, `overwrite?`                                         | Writes what a developer needs to build the design: layout, tokens, states, flows and pictures                                                                                             |
+| `import`     | `from`, `as`, `width?`, `overwrite?`                                                | Turns a web page or an HTML file into a board                                                                                                                                             |
+| `compare`    | `target`, `with`, `mask?`, `size?`, `threshold?`                                    | Shows where a built page, or a picture, differs from a frame                                                                                                                              |
+| `notes`      | `done?[]`, `reply?`, `all?`, `wait?`                                                | Reads what the person left on the canvas, and marks notes as done                                                                                                                         |
+| `show`       | `target`                                                                            | Moves the person's view to a frame or section                                                                                                                                             |
+
+## Errors
+
+An error has a code that doesn't change between versions, a message, and usually a fix:
+
+```console
+$ oac edit pay --changes '[{"at": "pya", "text": "Pay now"}]'
+element.missing: there is no element "pya" in boards/pay.html
+fix: Closest names: pay, path, span
+```
+
+Over HTTP this is `{ "code", "message", "fix" }` with status 400, 401, 403, 404, 405, 409, 413, 415, 500 or 503. When an operation fails, nothing has been saved.
+
+Operations that change the design run one at a time, in the order they arrive. If a file was saved by hand while an operation was working on it, the operation answers `design.changed` (409) and leaves that file alone. Read it again and retry.
+
+## `edit`
+
+Each change names an element with `at` and says what to do with it. Several can go in the same change.
+
+| Field                                  | Effect                                                            |
+| -------------------------------------- | ----------------------------------------------------------------- |
+| `text`                                 | Replaces the text                                                 |
+| `attrs`, `style`                       | Sets attributes or CSS properties. `null` removes one             |
+| `class`                                | Replaces the classes, or adds and removes with `"+big -small"`    |
+| `html`                                 | Replaces the element                                              |
+| `before`, `after`, `prepend`, `append` | Inserts HTML next to the element or inside it                     |
+| `move`                                 | Moves it: `{"before": name}`, `{"after": name}`, `{"into": name}` |
+| `remove`                               | Deletes it when `true`                                            |
+
+To edit any text file without element names, use `find` and `replace`. The text must occur exactly once, unless you add `"all": true`.
+
+## `notes`
+
+The person clicks on an element and writes, picks a frame, or asks for an earlier version. `notes` returns all of it:
+
+```console
+$ oac notes
+what the person says on the canvas:
+1. cart/pay: "Larger"
+2. cart-b: chooses it among those of section cart-variants. Keep it with variants {"keep":"cart-b"}
+when each is dealt with: notes {"done":[1,2],"reply":"what you did"}
+```
+
+| Field   | Effect                                                                                                    |
+| ------- | --------------------------------------------------------------------------------------------------------- |
+| `done`  | Marks notes as done, by number. They must have been read before                                           |
+| `reply` | A short answer that the person sees next to the note. Needs `done`                                        |
+| `all`   | Includes the notes already done                                                                           |
+| `wait`  | If there are no open notes, waits up to this many seconds, 300 at most. Some MCP clients give up after 60 |
+
+Reading a note marks it as read, and the person can see that. A new choice in the same section replaces the previous one, and so does a new request to go back for the same frame. A note can have 2000 characters, and the canvas holds 500 notes.
+
+While a note is unread, the text output of the other operations ends with a reminder, so an agent in the middle of its work finds out. `undo` and `restore` don't affect notes. [Who can leave them](architecture.md#who-can-do-what) depends on where the person connects from.
+
+## `variants`
+
+`{"target": "cart", "labels": ["Calm", "Bold"]}` copies the board `cart` to `cart-b` and `cart-c`, and shows them next to the original in a new section, `cart-variants`. Edit each copy, then use `show cart-variants`. Calling it again adds more copies.
+
+When the person has chosen, `{"keep": "cart-b"}` gives `cart` the content of that variant and deletes the copies and the section. The board keeps its name, so links and flows still work. `undo` reverses it.
+
+## `check` on large monitors
+
+Pages 1024 px wide or more whose height is automatic are also laid out at 2560 px. The warning `too-wide` means that the text spreads over more than 1920 px, which usually happens when a section has no maximum width. Navigation bars are not counted.
+
+## `adopt`
+
+Without `from`, it searches the project for:
+
+- The CSS theme: the style sheet with `@theme`, `@tailwind` or `@import "tailwindcss"`, or otherwise the one with most variables, and the local style sheets it imports.
+- `tailwind.config.{js,cjs,mjs,ts}`. The file is parsed and never executed, so values computed in code are listed in a note instead. It is ignored in a Tailwind 4 project that doesn't load it with `@config`.
+- Design tokens in the W3C format, in `*.tokens.json` or `tokens*.json`.
+- Components under `components/` or `ui/`, which are listed with their variants and props.
+
+It skips `node_modules`, hidden folders, build output and `design/` itself, and it doesn't follow symbolic links. Tokens get the names of Tailwind 4, such as `--color-primary` or `--radius-lg`, with their value in each theme.
+
+## `export` with format `prototype`
+
+`oac export prototype order` writes `exports/order.html`, with the player and every board that can be reached from the start. The page works offline and its content security policy blocks the network. If a script decides at run time which board to open, the file includes all the boards on that canvas page and the output says so. The same happens with images whose name is computed at run time, which can't be included.
+
+## Overwriting files
+
+- `export` and `handoff` never write inside `design/`. They replace a file only with `overwrite: true`.
+- `import` replaces a board with the same name only with `overwrite: true`. From a local file, it copies only images, fonts, media and style sheets that are in the same folder or below.
+- `write` requires `content`, to avoid emptying a file by mistake. `canvas.json` must keep at least one page.
+- `rename` stops if it can't read a file that might contain the old name.
+- `tokens` doesn't replace a group with a single value unless the same call deletes the group with `null`.

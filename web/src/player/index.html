@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Play</title>
+    <link rel="icon" href="/_oac/player.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/_oac/player.css" />
+  </head>
+  <body data-mode="loading">
+    <main id="stage" aria-label="Prototype" tabindex="-1">
+      <div id="device">
+        <div id="pointer" hidden></div>
+        <div id="curtain" aria-hidden="true"></div>
+      </div>
+      <div
+        id="edge"
+        role="separator"
+        aria-orientation="vertical"
+        aria-label="Width of the design"
+        title="Drag to change the width. Double click for its own"
+        tabindex="0"
+      ></div>
+    </main>
+    <footer>
+      <p id="caption" role="status"></p>
+      <div id="controls">
+        <ol id="steps" aria-label="Steps"></ol>
+        <div id="bar">
+          <div>
+            <a id="canvas" href="/" title="Back to the canvas (Esc)">Canvas</a>
+            <h1 id="title"></h1>
+          </div>
+          <div>
+            <button id="restart" type="button" title="Restart (R)">Restart</button>
+            <button id="previous" type="button" title="Previous step (←)">Previous</button>
+            <button id="play" type="button" title="Play or pause (Space)">Pause</button>
+            <button id="next" type="button" title="Next step (→)">Next</button>
+            <button id="speed" type="button" title="Change the speed">1×</button>
+          </div>
+          <div id="view">
+            <select id="width" aria-label="Width of the design" title="Width of the design">
+              <option value="">Own width</option>
+              <option value="360">Small phone, 360</option>
+              <option value="390">Phone, 390</option>
+              <option value="820">Tablet, 820</option>
+              <option value="1280">Laptop, 1280</option>
+              <option value="1440">Desktop, 1440</option>
+              <option value="1920">Monitor, 1920</option>
+              <option value="2560">Large monitor, 2560</option>
+            </select>
+            <button
+              id="full"
+              type="button"
+              title="Use the whole monitor (F)"
+              aria-label="Full screen"
+            >
+              <svg viewBox="0 0 16 16" aria-hidden="true">
+                <path class="enter" d="M1 6V1h5M10 1h5v5M15 10v5h-5M6 15H1v-5" />
+                <path class="exit" d="M6 1v5H1M15 6h-5V1M10 15v-5h5M1 10h5v5" />
+              </svg>
+              <span>Full screen</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </footer>
+    <script src="/_oac/player.js"></script>
+  </body>
+</html>

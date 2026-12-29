@@ -1,0 +1,20 @@
+<script type="application/json" data-props>
+  { "label": "Button", "variant": { "values": ["primary", "quiet"], "default": "primary" }, "type": { "values": ["button", "submit"], "default": "button" }, "disabled": false }
+</script>
+<style>
+  .button {
+    min-height: 52px;
+    padding: 0 var(--space-6);
+    border: 0;
+    border-radius: var(--radius-control);
+    background: var(--color-accent);
+    color: var(--color-on-accent);
+    font: var(--text-strong);
+    cursor: pointer;
+    transition: transform 120ms ease-out, opacity 120ms;
+  }
+  .button:active { transform: scale(0.98) }
+  .button:disabled { opacity: 0.55; cursor: default }
+  .button.quiet { background: none; color: var(--color-accent) }
+</style>
+<button type="{{type}}" class="button {{variant}}" disabled="{{disabled}}"><span data-id="label">{{label}}</span></button>

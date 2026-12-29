@@ -1,0 +1,15 @@
+{
+  "title": "Order bread for tomorrow",
+  "start": "breads",
+  "steps": [
+    { "note": "Most people want one loaf and something sweet, so the basket starts there." },
+    { "tap": "more:1", "note": "One tap adds a rye loaf. The total follows." },
+    { "expect": "total", "text": "4 items" },
+    { "tap": "order" },
+    { "expect": "pay" },
+    { "type": "email", "text": "ana@example.com", "note": "Only an email is needed for the receipt." },
+    { "tap": "pay" },
+    { "expect": "ready" },
+    { "expect": "code", "text": "B47", "note": "A short code to say at the counter." }
+  ]
+}

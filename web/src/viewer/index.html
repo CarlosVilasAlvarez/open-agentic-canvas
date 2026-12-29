@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>Canvas</title>
+    <link rel="icon" href="/_oac/viewer.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/_oac/viewer.css" />
+  </head>
+  <body>
+    <header id="bar">
+      <h1 id="title"></h1>
+      <nav id="tabs" aria-label="Pages" hidden></nav>
+      <details id="pages" class="menu" title="Pages" hidden></details>
+      <details id="flows" class="menu" title="Flows" hidden></details>
+      <details id="notes" class="menu" title="Notes" hidden></details>
+      <button id="note" type="button" title="Leave a note for your agent (N)" aria-pressed="false">
+        + Note
+      </button>
+      <button id="zoom" type="button" title="Zoom to 100% (1)">100%</button>
+      <button id="fit" type="button" title="Fit all (0)">Fit</button>
+    </header>
+    <main id="stage" aria-label="Canvas" tabindex="-1">
+      <div id="world"></div>
+      <div id="labels"></div>
+      <div id="notes-layer"></div>
+      <p id="empty" hidden>Nothing here yet. Ask your agent to design something.</p>
+      <p id="told" role="status" hidden></p>
+      <p id="offline" role="status" hidden>
+        The canvas server has stopped. It is back when your agent next works on the canvas.
+      </p>
+    </main>
+    <script src="/_oac/viewer.js"></script>
+  </body>
+</html>
