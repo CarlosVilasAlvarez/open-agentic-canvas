@@ -45,7 +45,7 @@ A prototype exported as one file uses the same documents and the same player. Th
 | `GET /view/thumb/{frame}?w=<px>&v=<hash>`        | WebP picture of the frame; `&rev=` as it was                                                                                                 |
 | `GET /view/history/{frame}`                      | `{"frame", "looks": [{"rev","time","summary","hash","width","height"}]}`, newest first                                                       |
 | `GET /view/notes`                                | `{"notes": [...]}`, all of them                                                                                                              |
-| `POST /view/notes`                               | takes `{"kind": "comment"\|"choice"\|"return", "frame", "element", "x", "y", "text", "rev"}`, answers 201 with the note                      |
+| `POST /view/notes`                               | leaves a note (below), answers 201 with it                                                                                                   |
 | `DELETE /view/notes/{id}`                        | 204                                                                                                                                          |
 | `GET /health`                                    | `{ok, version, pid, project}`                                                                                                                |
 | `GET /view/events`                               | server-sent events: `canvas` (redraw from `/view/canvas`), `frames` `{"frames":[{"id","hash","height"}]}`, `show` `{"target"}`, `notes` `{}` |
@@ -57,7 +57,17 @@ A prototype exported as one file uses the same documents and the same player. Th
   "flows": [ { "id", "title", "start", "steps": 7 } ] }
 ```
 
-`/view/flow/{id}` returns `{ id, title, start, board, width, height, size, theme, state, steps, boards }`: `board` is the board of `start`, `size` goes back in `/render` addresses, and `boards` maps every board to its title. A frame or board has no steps.
+A note is sent as JSON, with an `Origin` that belongs to the server:
+
+| `kind`    | Fields                                                                                                                                           |
+| --------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `comment` | `frame`, `text`, `x` and `y` in pixels of the frame, `element?` as a full address such as `cart/pay`. Without it, the server looks what is there |
+| `choice`  | `frame`, `text?`. The section must have `choose`                                                                                                 |
+| `return`  | `frame`, `rev`, `text?`                                                                                                                          |
+
+It comes back with `id` and `time`, plus `section` in a choice, and `seen`, `done` and `reply` once the agent has dealt with it.
+
+`/view/flow/{id}` returns `{ id, title, start, board, width, height, size, theme, state, steps, boards }`: `board` is the board of `start`, `size` goes back in `/render` addresses, and `boards` maps every board to its title. For a frame or board, `steps` is empty.
 
 ## Messages between a page and its boards
 

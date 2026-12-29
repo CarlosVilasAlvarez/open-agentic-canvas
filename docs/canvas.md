@@ -43,13 +43,13 @@ Try the widths between a phone and a laptop too. The agent checks the sizes that
 
 ## Ask for a change
 
-Press `N`, click on the element, write, and press `Enter`. The note stays pinned there. You can see when the agent has read it, and its reply when it is done.
+Press `N`, or **+ Note** on a phone or tablet, then click on the element, write, and press `Enter`. The note stays pinned there. You can see when the agent has read it, and its reply when it is done.
 
 An agent that has finished its turn doesn't notice new notes. Tell it in the chat to read them.
 
 ## Choose between variants
 
-Ask the agent for alternatives, for example "give me two more versions of this page". They appear together in a section. **Compare** shows them side by side or one over another, at the same size: the arrow keys change design and `S` switches between both views. When you know which one you want, press **Choose**.
+Ask the agent for alternatives, for example "give me two more versions of this page". They appear together in a section. **Compare** shows them side by side or one over another, at the same size: the arrow keys change design and `S` switches between both views. When you know which one you want, press **Choose this one**.
 
 Your choice reaches the agent as a note. It keeps that version under the original name and removes the others.
 
@@ -59,17 +59,25 @@ The clock next to the name of a frame shows how it looked after each change. If 
 
 ## Send a prototype to someone
 
-Ask the agent to export the prototype, or do it yourself with the name of the flow:
+Ask the agent to export the prototype, or do it yourself with the name of the flow, which `oac status` lists:
 
 ```bash
 oac export prototype order
 ```
 
-This writes `exports/order.html`, a single file with the screens, fonts, pictures and player inside. It opens with a double click, offline, on a computer without `oac`. The order flow of the bakery takes 87 KB. We have tested it in Chromium only, and the preview of some mail apps may not run it, so ask people to open it in a browser.
+This writes `exports/order.html`, a single file with the screens, fonts, pictures and player inside. It opens with a double click, offline, on a computer without `oac`. The order flow of the bakery takes 87 KB. We have tested it in Chromium only, and the preview of some mail apps may not run it, so ask people to open it in a browser. To export again over the same file, add `--overwrite`.
 
 ## See it on your phone
 
-The server only answers on your own computer. To reach it from other devices of yours, share the port on your [Tailscale](https://tailscale.com) network. For a canvas on port 5599:
+The server only answers on your own computer. To reach it from other devices of yours, share the port on your [Tailscale](https://tailscale.com) network.
+
+First start the server on a port you choose. With `--idle 24h` it waits a day before it exits, instead of 30 minutes:
+
+```bash
+oac stop && oac serve --port 5599 --idle 24h
+```
+
+Leave it running, and share that port from another terminal:
 
 ```bash
 tailscale serve --bg --https=5599 http://127.0.0.1:5599
@@ -77,10 +85,10 @@ tailscale serve --bg --https=5599 http://127.0.0.1:5599
 
 Then open `https://<computer>.<tailnet>.ts.net:5599/`. The people signed in to your tailnet can look, play and leave notes, but not run operations. Don't use `tailscale funnel`, which would publish the canvas on the internet. [Security](../SECURITY.md#who-can-do-what) has the details.
 
-While you use it from another device, keep the server running for longer than 30 minutes:
+`tailscale serve` keeps sharing the port until you turn it off:
 
 ```bash
-oac serve --port 5599 --idle 24h
+tailscale serve --https=5599 off
 ```
 
 ## Settings

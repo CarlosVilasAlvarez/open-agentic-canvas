@@ -36,8 +36,13 @@ func overview(registry *operations.Registry) string {
 
 func usage(o operations.Operation) string {
 	words := []string{o.Name}
+	required, _ := o.Schema()["required"].([]string)
 	for _, name := range o.Positional {
-		words = append(words, "<"+name+">")
+		if slices.Contains(required, name) {
+			words = append(words, "<"+name+">")
+		} else {
+			words = append(words, "["+name+"]")
+		}
 	}
 	return strings.Join(words, " ")
 }

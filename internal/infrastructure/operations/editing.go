@@ -19,8 +19,8 @@ func Editing(s *editing.Service) []Operation {
 		}, s.Edit),
 		Define(Operation{
 			Name: "canvas", Summary: "Adds, arranges and removes frames, sections and pages", Writes: true, Edits: true,
-			Details: "matrix shows a board in many states and sizes at once.",
-			Example: `{"changes":[{"op":"matrix","board":"cart","sizes":["phone","desktop"]}]}`,
+			Details: "matrix shows a board in many states and sizes at once; a state is {name, state}, and {} is the board as it starts.",
+			Example: `{"changes":[{"op":"matrix","board":"cart","sizes":["phone","desktop"],"states":[{},{"name":"error","state":{"status":"error"}}]}]}`,
 		}, s.Canvas),
 		Define(Operation{
 			Name: "tokens", Summary: "Reads or changes design tokens", Writes: true, Edits: true,

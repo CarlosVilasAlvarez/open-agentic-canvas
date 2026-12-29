@@ -53,7 +53,7 @@ A board is an HTML fragment, not a document. The tool adds the head, tokens, sty
 
 - Markup is strict: every non-void element is closed, attributes are quoted (bare boolean attributes are fine), tags are lowercase. `<br>`, `<img ...>` and SVG `<path .../>` are fine.
 - What a browser would rearrange is refused: a `<div>` or text directly in a table (rows go in `<tbody>`, content in `<td>`), a cell or row outside its row or table, an `<li>`, `<option>` or heading directly inside another, and HTML inside `<svg>` without a `<foreignObject>`.
-- Plain `<script>` works for anything the attributes below cannot say. It runs in a sandbox without network. It can use `oac.state`, `oac.go(board, transition)`, `oac.on('change', fn)`.
+- Plain `<script>` works for anything the attributes below cannot say. It runs in a sandbox: `fetch` and WebSocket are blocked, while images, styles, fonts and media load from the design or from https. It can use `oac.state`, `oac.go(board, transition)`, `oac.on('change', fn)`.
 - Link assets by relative path: `assets/logo.svg`.
 
 ### Addresses

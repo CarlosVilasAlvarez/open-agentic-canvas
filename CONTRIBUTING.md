@@ -6,13 +6,15 @@ Pull requests are not accepted, because the [licence](LICENSE) doesn't allow mod
 
 ## Build and check
 
-You need Go, Node and pnpm at the versions in `mise.toml`, and Chromium or Chrome. If you use [mise](https://mise.jdx.dev), `mise install` brings the tools.
+You need Go, Node and pnpm at the versions in `mise.toml`, golangci-lint, and Chromium or Chrome. If you use [mise](https://mise.jdx.dev), `mise install` brings the tools.
 
 This builds `oac` and puts it in `~/.local/bin`:
 
 ```bash
 make setup && make install
 ```
+
+`make setup` also installs git hooks that format each commit and run `make check` before a push.
 
 This runs the linters and the unit tests, in about a minute:
 

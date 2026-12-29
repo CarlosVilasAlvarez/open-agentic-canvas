@@ -37,7 +37,10 @@ Reading the code in that order is a good introduction: `internal/infrastructure/
 ## Code map
 
 ```
-cmd/oac/                               entrypoint
+cmd/
+  oac/          entrypoint
+  tokens/       the Go tokens in which scripts/check-clones.mjs looks for copied code
+  complexity/   the cognitive complexity of the Go code, for scripts/check-complexity.mjs
 internal/domain/
   fault/        the one error type: Kind, Code, Message, Fix
   markup/       strict HTML fragments with source positions, and text edits on them

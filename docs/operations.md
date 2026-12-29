@@ -11,6 +11,8 @@ $ oac find --role button --in pay
 pay/pay  button "Pay"
 ```
 
+Over HTTP, the same request needs the address and the token of the running server, which changes on every start. Both are in `design/.oac/server.json`, a file that only the owner of the project can read. The command line and `oac mcp` read it for you.
+
 ```bash
 curl -s "$URL/api/find" -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
   -H 'Accept: text/plain' -d '{"role": "button", "in": "pay"}'
@@ -20,7 +22,13 @@ curl -s "$URL/api/find" -H "Authorization: Bearer $TOKEN" -H 'Content-Type: appl
 - **HTTP.** `POST /api/<operation>` with a JSON body. It returns JSON, or the compact text with `Accept: text/plain`. Operations that only read also accept `GET`, with the fields in the query. `GET /api?full=1` returns the JSON schema of every input.
 - **MCP.** Each operation is a tool of the server `oac mcp`. It returns the compact text, and pictures as images.
 
-HTTP requests need the token of the running server, which changes on every start. It is in `design/.oac/server.json` together with the port, and only the owner of the project can read that file. The command line and `oac mcp` do this for you.
+## Words used here
+
+- A **board** is one screen or document, an HTML file in `design/boards/`.
+- A **frame** shows a board on the canvas at one size and in one state. Several frames can show the same board.
+- A **component** is a piece that boards share, in `design/components/`. It is written `<c-button>`.
+- A **flow** is a list of steps through the boards, in `design/flows/`.
+- **Tokens** are the named colors, sizes and fonts of the design, in `design/tokens.json`.
 
 ## Targets
 
@@ -54,20 +62,20 @@ Operations that change the design run one at a time, in the order they arrive. I
 
 In all the tables, fields with `?` are optional and `[]` marks a list.
 
-| Operation | Input                                                            | What it does                                                                                                                                                   |
-| --------- | ---------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `guide`   | `topic?`                                                         | Prints a guide: start, format, design, prototypes, review or handoff                                                                                           |
-| `status`  | `page?`                                                          | Lists pages, frames, boards, components, flows, problems and the number of open notes. With more than 60 frames it only counts them, and `page` lists one page |
-| `outline` | `target`, `depth?`                                               | Prints the tree of a board or component, with one line per element: name, tag, text and bindings                                                               |
-| `read`    | `target`                                                         | Returns the source of a file or of one element                                                                                                                 |
-| `find`    | `text?`, `role?`, `tag?`, `component?`, `token?`, `area?`, `in?` | Lists the elements that match every condition. `area` is a part of the frame, such as `top right`                                                              |
+| Operation | Input                                                                      | What it does                                                                                                                                                   |
+| --------- | -------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `guide`   | `topic?`                                                                   | Prints a guide: start, format, design, prototypes, review or handoff                                                                                           |
+| `status`  | `page?`                                                                    | Lists pages, frames, boards, components, flows, problems and the number of open notes. With more than 60 frames it only counts them, and `page` lists one page |
+| `outline` | `target`, `depth?`                                                         | Prints the tree of a board or component, with one line per element: name, tag, text and bindings                                                               |
+| `read`    | `target`                                                                   | Returns the source of a file or of one element                                                                                                                 |
+| `find`    | `text?`, `role?`, `tag?`, `component?`, `token?`, `area?`, `in?`, `limit?` | Lists the elements that match every condition. `area` is a part of the frame, such as `top right`                                                              |
 
 ## Starting from something that exists
 
-| Operation | Input                                | What it does                                                                            |
-| --------- | ------------------------------------ | --------------------------------------------------------------------------------------- |
-| `adopt`   | `from?[]`, `replace?`                | Turns the colors, fonts and sizes of your project into tokens, and lists its components |
-| `import`  | `from`, `as`, `width?`, `overwrite?` | Turns a web page or an HTML file into a board                                           |
+| Operation | Input                                                                         | What it does                                                                            |
+| --------- | ----------------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| `adopt`   | `from?[]`, `replace?`                                                         | Turns the colors, fonts and sizes of your project into tokens, and lists its components |
+| `import`  | `from`, `as?`, `width?`, `size?`, `title?`, `section?`, `page?`, `overwrite?` | Turns a web page or an HTML file into a board                                           |
 
 ### What `adopt` looks for
 
@@ -94,7 +102,7 @@ It skips `node_modules`, hidden folders, build output and `design/` itself, and 
 | `tokens`  | `set?`, `rename?`, `import?`                                                        | Reads or changes tokens. Renaming one updates every use                                                                                                              |
 | `rename`  | `target`, `to`                                                                      | Renames a board, component, flow or element, and every reference to it                                                                                               |
 | `copy`    | `target`, `to`, `size?`, `section?`                                                 | Copies a board, component or flow                                                                                                                                    |
-| `delete`  | `targets[]`                                                                         | Deletes files, and the frames of deleted boards                                                                                                                      |
+| `delete`  | `targets[]`, `force?`                                                               | Deletes files, and the frames of deleted boards. `force` deletes a component that is still used                                                                      |
 
 ### The changes of `edit`
 
@@ -112,6 +120,29 @@ Each change names an element with `at` and says what to do with it. Several can 
 
 To edit any text file without element names, use `find` and `replace`. The text must occur exactly once, unless you add `"all": true`.
 
+### The changes of `canvas`
+
+Each change has an `op` and its fields:
+
+| `op`                                            | Fields                                                                                   |
+| ----------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `add-frame`                                     | `board`, `size`, `state?`, `theme?`, `title?`, `id?`, `section?`, `page?`, `after?`      |
+| `matrix`                                        | `board`, `sizes[]`, `states?[]` as `{"name", "state"}`, `themes?[]`, `section?`, `page?` |
+| `update-frame`                                  | `id`, `size?`, `state?`, `theme?`, `title?`                                              |
+| `move-frame`                                    | `id`, `section?`, `page?`, `after?`, `first?`                                            |
+| `add-section`                                   | `title`, `id?`, `note?`, `choose?`, `page?`, `after?`                                    |
+| `update-section`                                | `id`, `title?`, `note?`, `choose?`                                                       |
+| `move-section`                                  | `id`, `page?`, `after?`, `first?`                                                        |
+| `add-page`                                      | `title`, `id?`                                                                           |
+| `update-page`                                   | `id`, `title`                                                                            |
+| `remove-frame`, `remove-section`, `remove-page` | `id`                                                                                     |
+| `set-title`                                     | `title`, the one of the whole canvas                                                     |
+
+### The fields of `write` and `tokens`
+
+- `write` takes several files at once with `"files": [{"target": "cart", "content": "<main>…</main>"}]`.
+- `tokens` takes `"set": {"color.ink": "#111"}`, where `null` deletes, `"rename": {"from": "color.ink", "to": "color.text"}` and `"import": {"path": "theme.css"}`. Instead of `path`, an import can have the text itself in `css` or `json`. With `"merge": false` it replaces all the tokens.
+
 ### What the others refuse
 
 - `write` requires `content`, to avoid emptying a file by mistake. `canvas.json` must keep at least one page.
@@ -120,22 +151,37 @@ To edit any text file without element names, use `find` and `replace`. The text 
 
 ## Going back
 
-Every change is a numbered revision, whether an operation made it or someone edited a file by hand. Going back is a change too, so it can be undone.
+Every change is a numbered revision, whether an operation made it or someone edited a file by hand. Going back is a change too, so nothing is lost by it. The history of a frame starts again when its board is renamed.
 
-| Operation | Input                       | What it does                                               |
-| --------- | --------------------------- | ---------------------------------------------------------- |
-| `history` | `rev?`, `target?`, `limit?` | Lists the latest revisions, or shows the diff of one       |
-| `undo`    |                             | Undoes the last change                                     |
-| `restore` | `rev`, `targets?`           | Brings the whole design, or some files, back to a revision |
+| Operation | Input                       | What it does                                                                                            |
+| --------- | --------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `history` | `rev?`, `target?`, `limit?` | Lists the latest revisions, or shows the diff of one                                                    |
+| `undo`    |                             | Undoes the last change. A second `undo` goes one further back. To redo, `restore` the revision you want |
+| `restore` | `rev`, `targets?`           | Brings the whole design, or some files, back to a revision                                              |
 
 ## Looking and testing
 
-| Operation    | Input                                                                    | What it does                                                                                                                                                                              |
-| ------------ | ------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `screenshot` | `target`, `scale?`, `size?`, `theme?`, `state?`, `rev?`, `at?[]`, `out?` | Takes a picture of a frame or element. `rev` draws it as it was after a revision, and `at` at given moments of its animations                                                             |
-| `inspect`    | `target`, `size?`, `theme?`, `state?`, `depth?`                          | Returns the measured layout and styles, with the tokens they come from                                                                                                                    |
-| `check`      | `target?`                                                                | Reports problems a person would notice: overflow, overlaps, contrast, touch targets, missing names, broken links, raw values that should be tokens, and pages too wide on a large monitor |
-| `play`       | `flow?` or `start` and `steps[]`, `pictures?`                            | Runs a flow in Chromium and reports the step that fails                                                                                                                                   |
+| Operation    | Input                                                                                  | What it does                                                                                                                                                                              |
+| ------------ | -------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `screenshot` | `target`, `scale?`, `size?`, `theme?`, `state?`, `rev?`, `at?[]`, `out?`, `overwrite?` | Takes a picture of a frame or element. `rev` draws it as it was after a revision, and `at` at given moments of its animations                                                             |
+| `inspect`    | `target`, `size?`, `theme?`, `state?`, `depth?`                                        | Returns the measured layout and styles, with the tokens they come from                                                                                                                    |
+| `check`      | `target?`                                                                              | Reports problems a person would notice: overflow, overlaps, contrast, touch targets, missing names, broken links, raw values that should be tokens, and pages too wide on a large monitor |
+| `play`       | `flow?` or `start` and `steps[]`, `size?`, `pictures?`                                 | Runs a flow in Chromium and reports the step that fails                                                                                                                                   |
+
+### The steps of `play`
+
+A step has one action, a `note` that explains it, or both:
+
+| Step                                      | Effect                                                         |
+| ----------------------------------------- | -------------------------------------------------------------- |
+| `{"tap": "pay"}`                          | Taps an element                                                |
+| `{"type": "email", "text": "ana@a.test"}` | Writes in a field                                              |
+| `{"press": "Enter"}`                      | Presses a key                                                  |
+| `{"scroll": "total"}`                     | Scrolls until the element is in sight                          |
+| `{"expect": "receipt"}`                   | Fails unless that board or element shows, with `text` if given |
+| `{"go": "receipt"}`                       | Opens a board                                                  |
+| `{"wait": 300}`                           | Waits that many milliseconds                                   |
+| `{"set": {"status": "error"}}`            | Changes the declared state                                     |
 
 ### `check` on large monitors
 
@@ -176,7 +222,7 @@ While a note is unread, the text output of the other operations ends with a remi
 
 `{"target": "cart", "labels": ["Calm", "Bold"]}` copies the board `cart` to `cart-b` and `cart-c`, and shows them next to the original in a new section, `cart-variants`. Edit each copy, then use `show cart-variants`. Calling it again adds more copies.
 
-When the person has chosen, `{"keep": "cart-b"}` gives `cart` the content of that variant and deletes the copies and the section. The board keeps its name, so links and flows still work. `undo` reverses it.
+When the person has chosen, `{"keep": "cart-b"}` gives `cart` the content of that variant and deletes the copies and the section. Anything changed in `cart` after the copies were made is replaced too, so do this first. The board keeps its name, so links and flows still work. `undo` reverses it.
 
 ## Taking the design out
 

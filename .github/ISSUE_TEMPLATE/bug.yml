@@ -1,0 +1,27 @@
+name: Something doesn't work
+description: A bug, a wrong answer or a page that looks broken
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: For a security problem, don't open an issue. [SECURITY.md](https://github.com/NemetonCollective/open-agentic-canvas/blob/main/SECURITY.md) says how to report it in private.
+  - type: textarea
+    id: steps
+    attributes:
+      label: What did you do, and what happened?
+      description: The commands or the operation, and the whole answer. If a design causes it, add the smallest board that does.
+    validations:
+      required: true
+  - type: input
+    id: expected
+    attributes:
+      label: What did you expect?
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Version and system
+      description: What `oac version` prints, your operating system, and the version of Chromium or Chrome.
+    validations:
+      required: true

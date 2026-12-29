@@ -1,6 +1,6 @@
 # From design to code
 
-For React with Tailwind, or plain HTML and CSS. The design is already web: its layout, tokens and animations carry over as they are.
+For React with Tailwind, or plain HTML and CSS. The design is already HTML and CSS, so its layout, tokens and animations carry over as they are.
 
 1. `handoff cart` returns structure, tokens, states, links, animations and what changes between sizes. With `out` it writes a folder with `tokens.css`, a Tailwind theme, clean HTML, assets and a picture per frame. `out`, here and in `export`, is outside `design/`, and files that are there stay: name another path, or send `overwrite: true`.
 2. Copy the tokens first. Never write a raw color or size that has a token.

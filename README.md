@@ -7,7 +7,7 @@
 
 `oac` is a design canvas that your coding agent draws on and you watch in a browser. The agent writes screens, prototypes, documents and posters as HTML files in your repository. You see them side by side, play the prototypes, and leave notes on whatever should change.
 
-It is made for people who already build software with an agent such as Claude Code, Codex or Antigravity, and who want to see and correct a design before it becomes code. Everything runs on your computer, from a single binary.
+It is made for people who already build software with an agent such as Claude Code, Codex or Antigravity, and who want to see and correct a design before it becomes code. Everything runs on your computer (Linux, macOS or WSL), from a single binary.
 
 ![The canvas with the bakery example: seven frames in two sections](docs/canvas.webp)
 
@@ -42,7 +42,7 @@ Order bread for tomorrow: all 9 steps work, ends on ready
 watch: http://127.0.0.1:5378/play/order
 ```
 
-**3. You look, play and comment.** You open that address and watch the order being placed, or take over and place it yourself. If something should change, you click on it and write a note. The agent reads it together with the name of the element:
+**3. You look, play and comment.** You open that address and watch the order being placed, or take over and place it yourself. If something should change, press `N`, click on it and write a note. The agent reads it together with the name of the element:
 
 ```console
 $ oac notes
@@ -51,11 +51,9 @@ what the person says on the canvas:
 when each is dealt with: notes {"done":[2],"reply":"what you did"}
 ```
 
-**4. The design becomes code.** `oac handoff` gives the agent the layout, tokens, states and flows to build it in React with Tailwind or in plain HTML. `oac compare` then finds where the finished page differs from the design. The bakery is [built both ways](examples/bakery/web).
+**4. The design becomes code.** `oac handoff` gives the agent the layout, tokens (the named colors, sizes and fonts of the design), states and flows to build it in React with Tailwind or in plain HTML. `oac compare` then finds where the finished page differs from the design. The bakery is [built both ways](examples/bakery/web).
 
 ## Get started
-
-`oac` runs on Linux, macOS and WSL.
 
 **1. Install Chromium or Chrome**, if you don't have it. The agent needs it to take screenshots, measure pages and test prototypes. `oac` runs it in the background without a window, so a server without a screen works too.
 
@@ -92,23 +90,25 @@ It tells you if it can't find the browser.
 claude mcp add canvas -- oac mcp
 ```
 
-[Codex, Antigravity and other agents](docs/agents.md) take a similar line.
+[Codex, Antigravity and other agents](docs/agents.md) are set up in a similar way.
 
-**5. Open the canvas and ask for something.**
+**5. Open the canvas and ask for something.** This prints the address to open in your browser:
 
 ```bash
 oac open
 ```
 
+Then tell your agent what you want, for example:
+
 > Design a booking page for a hairdresser, on a phone and on a laptop, and a flow that plays the booking.
 
-If you would rather look around first, run `oac open` in `examples/bakery`.
+If you would rather look around first, clone this repository and run `oac open` in `examples/bakery`.
 
 ## When not to use it
 
 - You want to draw. There are no shapes or handles to drag, and Figma or [Penpot](https://penpot.app) will serve you better.
 - Your designs are in Figma. `oac import` reads web pages and HTML files, but not Figma files.
-- Several agents have to design at the same time. Their changes are applied one after another and never overwrite each other, but nothing helps them agree on a design.
+- Several agents have to design at the same time. Operations run one at a time, but an agent that rewrites a whole file from an old copy still loses what another one changed in it.
 - You need it at work. See the licence below.
 
 ## Where to go next

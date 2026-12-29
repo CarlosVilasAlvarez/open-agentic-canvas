@@ -9,7 +9,7 @@
       "op": "matrix",
       "board": "cart",
       "sizes": ["phone", "desktop"],
-      "states": [{}, { "status": "error" }]
+      "states": [{}, { "name": "error", "state": { "status": "error" } }]
     }
   ]
 }

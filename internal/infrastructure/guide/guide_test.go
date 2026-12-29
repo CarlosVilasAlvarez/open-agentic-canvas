@@ -1,6 +1,7 @@
 package guide_test
 
 import (
+	"encoding/json"
 	"errors"
 	"regexp"
 	"slices"
@@ -46,6 +47,28 @@ func TestInput_offersEveryTopic(t *testing.T) {
 }
 
 var fence = regexp.MustCompile("(?s)```(\\w+)\n(.*?)```")
+
+// A matrix with states in the wrong shape is refused, and agents copy the one they read.
+func TestGuides_theirChangesOfTheCanvasAreValid(t *testing.T) {
+	found := 0
+	for _, topic := range guide.Topics() {
+		for _, example := range fence.FindAllStringSubmatch(read(t, topic), -1) {
+			var in struct{ Changes []canvas.Change }
+			if !strings.Contains(example[2], `"op"`) {
+				continue
+			}
+			decoder := json.NewDecoder(strings.NewReader(example[2]))
+			decoder.DisallowUnknownFields()
+			if err := decoder.Decode(&in); err != nil {
+				t.Errorf("%s: %v in\n%s", topic, err, example[2])
+			}
+			found += len(in.Changes)
+		}
+	}
+	if found == 0 {
+		t.Error("no example has changes")
+	}
+}
 
 // The examples of the format must work: agents copy them.
 func TestFormat_examplesAreValid(t *testing.T) {

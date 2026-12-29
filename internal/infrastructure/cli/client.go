@@ -171,7 +171,7 @@ func lock(ctx context.Context, root string) (unlock func(), err error) {
 }
 
 // Claim makes the caller the one server of a project until release, whatever its record says. It
-// gives a server that is leaving the time to leave.
+// waits for a server that is stopping.
 func Claim(ctx context.Context, root string) (release func(), err error) {
 	ctx, cancel := context.WithTimeout(ctx, claimLimit)
 	defer cancel()
@@ -317,7 +317,7 @@ func terminate(ctx context.Context, root string, info ServerInfo) error {
 		message := fmt.Sprintf("the server (pid %d) did not stop", info.PID)
 		return fault.New(fault.Unavailable, codeStop, message, "End that process")
 	}
-	// A process that nobody collects never goes, so this does not insist.
+	// A zombie process never disappears, so this gives up after a while.
 	leaving, done := context.WithTimeout(ctx, leaveLimit)
 	defer done()
 	until(leaving, func() bool { return errors.Is(syscall.Kill(info.PID, 0), syscall.ESRCH) })

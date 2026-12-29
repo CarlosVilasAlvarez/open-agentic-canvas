@@ -84,7 +84,7 @@ dist-%: web
 	tar -czf dist/oac_$(VERSION)_$*.tar.gz LICENSE THIRD_PARTY_NOTICES.md README.md -C dist/$* oac
 
 install: build
-	install -D -m 755 bin/oac $(PREFIX)/bin/oac
+	mkdir -p $(PREFIX)/bin && install -m 755 bin/oac $(PREFIX)/bin/oac
 
 check: format-check lint typecheck arch test-unit build
 

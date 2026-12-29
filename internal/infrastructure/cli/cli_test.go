@@ -163,7 +163,7 @@ func TestRun_hasItsOwnCommands(t *testing.T) {
 		args   []string
 		stdout string
 	}{
-		{nil, "one <target> <to>"},
+		{nil, "one <target> [to]"},
 		{[]string{"help"}, "operations"},
 		{[]string{"help", "one"}, "--target string required: what"},
 		{[]string{"one", "--help"}, "--to string (a, b)"},
