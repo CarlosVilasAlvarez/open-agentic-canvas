@@ -7,8 +7,8 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/nemetoncollective/open-agentic-canvas/internal/application/noting"
-	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/fault"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/application/noting"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/domain/fault"
 )
 
 const codeNote = "note.syntax"

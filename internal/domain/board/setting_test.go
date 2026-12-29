@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"testing"
 
-	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/board"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/domain/board"
 )
 
 func TestBoard_refusesStateItDoesNotTake(t *testing.T) {

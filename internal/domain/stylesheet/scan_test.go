@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/stylesheet"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/domain/stylesheet"
 )
 
 type decl struct{ selector, atRule, property, value string }

@@ -8,8 +8,8 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/fault"
-	"github.com/nemetoncollective/open-agentic-canvas/internal/infrastructure/operations"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/domain/fault"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/infrastructure/operations"
 )
 
 const (

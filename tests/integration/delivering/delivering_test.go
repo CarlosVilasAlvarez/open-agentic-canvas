@@ -12,9 +12,9 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/nemetoncollective/open-agentic-canvas/internal/application/delivering"
-	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/fault"
-	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/pixels"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/application/delivering"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/domain/fault"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/domain/pixels"
 )
 
 const dot = `<svg xmlns="http://www.w3.org/2000/svg" width="10" height="10"><rect width="10" height="10" fill="red"/></svg>`

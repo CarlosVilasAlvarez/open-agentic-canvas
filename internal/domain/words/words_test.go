@@ -3,7 +3,7 @@ package words_test
 import (
 	"testing"
 
-	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/words"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/domain/words"
 )
 
 func TestDistance(t *testing.T) {

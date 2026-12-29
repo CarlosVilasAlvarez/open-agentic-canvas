@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"slices"
 
-	"github.com/nemetoncollective/open-agentic-canvas/internal/application/workspace"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/application/workspace"
 )
 
 // Height says false for a growing document that has not been measured yet.

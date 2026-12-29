@@ -5,8 +5,8 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/fault"
-	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/flow"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/domain/fault"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/domain/flow"
 )
 
 const sample = `{"title":"Buy","start":"cart","size":"phone","steps":[

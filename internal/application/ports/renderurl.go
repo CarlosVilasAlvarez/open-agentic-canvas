@@ -5,7 +5,7 @@ import (
 	"fmt"
 	"net/url"
 
-	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/canvas"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/domain/canvas"
 )
 
 // RenderURL is where the server shows a frame; rev 0 is the design as it is now.

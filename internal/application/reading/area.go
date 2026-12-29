@@ -5,10 +5,10 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/nemetoncollective/open-agentic-canvas/internal/application/ports"
-	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/board"
-	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/canvas"
-	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/fault"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/application/ports"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/domain/board"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/domain/canvas"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/domain/fault"
 )
 
 // region is in fractions of the width and height of the frame.

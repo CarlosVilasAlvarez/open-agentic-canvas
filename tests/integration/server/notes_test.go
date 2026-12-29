@@ -15,7 +15,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/nemetoncollective/open-agentic-canvas/internal/application/noting"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/application/noting"
 )
 
 // A button in the top left corner, so that a place of the frame is known to be on it.

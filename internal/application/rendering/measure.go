@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/nemetoncollective/open-agentic-canvas/internal/application/ports"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/application/ports"
 )
 
 type Measurement struct {

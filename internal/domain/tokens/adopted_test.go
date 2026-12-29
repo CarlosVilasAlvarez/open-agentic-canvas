@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/tokens"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/domain/tokens"
 )
 
 func encoded(t *testing.T, v any) string {

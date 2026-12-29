@@ -8,10 +8,10 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/nemetoncollective/open-agentic-canvas/internal/application/workspace"
-	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/canvas"
-	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/fault"
-	"github.com/nemetoncollective/open-agentic-canvas/internal/infrastructure/webfonts"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/application/workspace"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/domain/canvas"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/domain/fault"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/infrastructure/webfonts"
 )
 
 const codeState = "render.state"

@@ -6,9 +6,9 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/nemetoncollective/open-agentic-canvas/internal/application/workspace"
-	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/tokens"
-	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/uikit"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/application/workspace"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/domain/tokens"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/domain/uikit"
 )
 
 type Theme struct {

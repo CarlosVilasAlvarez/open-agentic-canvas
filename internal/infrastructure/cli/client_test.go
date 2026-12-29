@@ -8,7 +8,7 @@ import (
 	"syscall"
 	"testing"
 
-	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/fault"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/domain/fault"
 )
 
 func TestMayListen_tellsASandboxApart(t *testing.T) {

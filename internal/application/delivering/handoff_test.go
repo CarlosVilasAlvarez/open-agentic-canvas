@@ -5,7 +5,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/nemetoncollective/open-agentic-canvas/internal/application/delivering"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/application/delivering"
 )
 
 func TestHandoff_describesScreensComponentsAndFlows(t *testing.T) {

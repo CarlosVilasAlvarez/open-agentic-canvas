@@ -8,7 +8,7 @@ import (
 	"syscall"
 	"testing"
 
-	"github.com/nemetoncollective/open-agentic-canvas/internal/infrastructure/disk"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/infrastructure/disk"
 )
 
 func TestRefusal(t *testing.T) {

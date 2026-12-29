@@ -14,9 +14,9 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/nemetoncollective/open-agentic-canvas/internal/application/delivering"
-	"github.com/nemetoncollective/open-agentic-canvas/internal/application/rendering"
-	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/fault"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/application/delivering"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/application/rendering"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/domain/fault"
 )
 
 const codeFetch = "fetch.failed"

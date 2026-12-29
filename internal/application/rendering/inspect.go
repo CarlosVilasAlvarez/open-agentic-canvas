@@ -5,11 +5,11 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/nemetoncollective/open-agentic-canvas/internal/application/ports"
-	"github.com/nemetoncollective/open-agentic-canvas/internal/application/workspace"
-	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/board"
-	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/stylesheet"
-	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/tokens"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/application/ports"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/application/workspace"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/domain/board"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/domain/stylesheet"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/domain/tokens"
 )
 
 type InspectInput struct {

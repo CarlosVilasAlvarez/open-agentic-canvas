@@ -6,8 +6,8 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/fault"
-	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/markup"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/domain/fault"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/domain/markup"
 )
 
 func (d *draft) replace(c Change) error {

@@ -5,8 +5,8 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/markup"
-	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/tokens"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/domain/markup"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/domain/tokens"
 )
 
 var (

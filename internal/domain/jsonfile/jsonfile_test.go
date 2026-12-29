@@ -6,7 +6,7 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/jsonfile"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/domain/jsonfile"
 )
 
 func TestDecode_keepsOrderAndReportsWhereItFails(t *testing.T) {

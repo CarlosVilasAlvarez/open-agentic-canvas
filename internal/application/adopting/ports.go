@@ -4,7 +4,7 @@ package adopting
 import (
 	"context"
 
-	"github.com/nemetoncollective/open-agentic-canvas/internal/application/workspace"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/application/workspace"
 )
 
 type Project interface {

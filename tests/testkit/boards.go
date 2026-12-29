@@ -9,9 +9,9 @@ import (
 	"net/url"
 	"time"
 
-	"github.com/nemetoncollective/open-agentic-canvas/internal/application/workspace"
-	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/canvas"
-	"github.com/nemetoncollective/open-agentic-canvas/internal/infrastructure/webassets"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/application/workspace"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/domain/canvas"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/infrastructure/webassets"
 )
 
 // Boards serves the frames, assets and bundles of a design as the server of oac does.

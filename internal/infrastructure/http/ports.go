@@ -3,10 +3,10 @@ package httpapi
 import (
 	"context"
 
-	"github.com/nemetoncollective/open-agentic-canvas/internal/application/noting"
-	"github.com/nemetoncollective/open-agentic-canvas/internal/application/rendering"
-	"github.com/nemetoncollective/open-agentic-canvas/internal/application/workspace"
-	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/canvas"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/application/noting"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/application/rendering"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/application/workspace"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/domain/canvas"
 )
 
 type Design interface {

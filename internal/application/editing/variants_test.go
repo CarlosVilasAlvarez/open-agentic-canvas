@@ -4,7 +4,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/nemetoncollective/open-agentic-canvas/internal/application/editing"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/application/editing"
 )
 
 func withVariants(t *testing.T) fixture {

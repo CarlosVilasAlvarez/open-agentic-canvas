@@ -73,7 +73,7 @@ If yours is in an unusual place, set `OAC_CHROMIUM` to its full path.
 **2. Install `oac`.**
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/NemetonCollective/open-agentic-canvas/main/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/CarlosVilasAlvarez/open-agentic-canvas/main/install.sh | sh
 ```
 
 The [script](install.sh) downloads the latest release, verifies its checksum and puts `oac` in `~/.local/bin`. It doesn't use `sudo` or edit your shell profile. You can also [build it from source](CONTRIBUTING.md#build-and-check).

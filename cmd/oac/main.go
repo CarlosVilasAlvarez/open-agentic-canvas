@@ -5,7 +5,7 @@ import (
 	"context"
 	"os"
 
-	"github.com/nemetoncollective/open-agentic-canvas/internal/infrastructure/app"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/infrastructure/app"
 )
 
 // version is set when the binary is built.

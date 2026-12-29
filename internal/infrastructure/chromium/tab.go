@@ -6,7 +6,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/fault"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/domain/fault"
 )
 
 const housekeeping = 3 * time.Second

@@ -1,8 +1,8 @@
 package rendering
 
 import (
-	"github.com/nemetoncollective/open-agentic-canvas/internal/application/workspace"
-	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/board"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/application/workspace"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/domain/board"
 )
 
 // A board that cannot be built has no addresses; its problem is reported elsewhere.

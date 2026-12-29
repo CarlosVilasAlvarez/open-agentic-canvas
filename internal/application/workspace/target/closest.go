@@ -5,7 +5,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/words"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/domain/words"
 )
 
 func Closest(want string, names []string, count int) []string {

@@ -8,7 +8,7 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/canvas"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/domain/canvas"
 )
 
 // 816 px wide is Letter (816x1056); other flowing widths get A4's ratio (794x1123).

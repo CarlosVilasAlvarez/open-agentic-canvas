@@ -5,8 +5,8 @@ import (
 	"strings"
 	"unicode"
 
-	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/markup"
-	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/slug"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/domain/markup"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/domain/slug"
 )
 
 const idAttr = "data-id"

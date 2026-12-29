@@ -9,7 +9,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/nemetoncollective/open-agentic-canvas/tests/testkit"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/tests/testkit"
 )
 
 const shadcn3CSS = `@tailwind base;

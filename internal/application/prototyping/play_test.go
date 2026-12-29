@@ -8,11 +8,11 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/nemetoncollective/open-agentic-canvas/internal/application/ports"
-	"github.com/nemetoncollective/open-agentic-canvas/internal/application/prototyping"
-	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/fault"
-	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/flow"
-	"github.com/nemetoncollective/open-agentic-canvas/internal/testdoubles"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/application/ports"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/application/prototyping"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/domain/fault"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/domain/flow"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/testdoubles"
 )
 
 type browser struct {

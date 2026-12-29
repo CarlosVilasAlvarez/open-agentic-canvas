@@ -3,7 +3,7 @@ package expr_test
 import (
 	"testing"
 
-	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/expr"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/domain/expr"
 )
 
 func replaceProps(name string) (string, bool) {

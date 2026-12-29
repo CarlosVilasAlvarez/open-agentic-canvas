@@ -4,7 +4,7 @@ import (
 	"context"
 	"testing"
 
-	"github.com/nemetoncollective/open-agentic-canvas/internal/infrastructure/operations"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/infrastructure/operations"
 )
 
 func TestGuard_putsOnlyWhatChangesTheDesignBehindTheGate(t *testing.T) {

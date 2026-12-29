@@ -10,9 +10,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/nemetoncollective/open-agentic-canvas/internal/application/ports"
-	"github.com/nemetoncollective/open-agentic-canvas/internal/infrastructure/chromium"
-	"github.com/nemetoncollective/open-agentic-canvas/tests/testkit"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/application/ports"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/infrastructure/chromium"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/tests/testkit"
 )
 
 const limit = 60 * time.Second

@@ -4,8 +4,8 @@ import (
 	"maps"
 	"slices"
 
-	"github.com/nemetoncollective/open-agentic-canvas/internal/application/workspace/target"
-	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/markup"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/application/workspace/target"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/domain/markup"
 )
 
 // pin adds a data-id where a derived name would change, so addresses stay valid. One pin can rename another, hence the loop.

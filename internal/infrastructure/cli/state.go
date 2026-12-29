@@ -8,8 +8,8 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/nemetoncollective/open-agentic-canvas/internal/infrastructure/config"
-	"github.com/nemetoncollective/open-agentic-canvas/internal/infrastructure/disk"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/infrastructure/config"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/infrastructure/disk"
 )
 
 // ServerInfo is the content of design/.oac/server.json.

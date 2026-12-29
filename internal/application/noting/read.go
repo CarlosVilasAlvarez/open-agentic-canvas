@@ -8,8 +8,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/canvas"
-	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/fault"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/domain/canvas"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/domain/fault"
 )
 
 const longestWait = 300

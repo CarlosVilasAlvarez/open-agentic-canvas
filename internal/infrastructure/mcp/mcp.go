@@ -11,9 +11,9 @@ import (
 	"io"
 	"slices"
 
-	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/fault"
-	httpapi "github.com/nemetoncollective/open-agentic-canvas/internal/infrastructure/http"
-	"github.com/nemetoncollective/open-agentic-canvas/internal/infrastructure/operations"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/domain/fault"
+	httpapi "github.com/carlosvilasalvarez/open-agentic-canvas/internal/infrastructure/http"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/infrastructure/operations"
 )
 
 // Newest first.

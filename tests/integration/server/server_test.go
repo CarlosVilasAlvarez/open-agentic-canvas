@@ -27,9 +27,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/nemetoncollective/open-agentic-canvas/internal/infrastructure/cli"
-	"github.com/nemetoncollective/open-agentic-canvas/internal/infrastructure/config"
-	"github.com/nemetoncollective/open-agentic-canvas/tests/testkit"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/infrastructure/cli"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/infrastructure/config"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/tests/testkit"
 )
 
 const limit = 30 * time.Second

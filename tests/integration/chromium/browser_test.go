@@ -21,9 +21,9 @@ import (
 	"testing"
 	"time"
 
-	"github.com/nemetoncollective/open-agentic-canvas/internal/application/ports"
-	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/fault"
-	"github.com/nemetoncollective/open-agentic-canvas/internal/infrastructure/chromium"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/application/ports"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/domain/fault"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/infrastructure/chromium"
 )
 
 const simple = `<!doctype html><meta name="viewport" content="width=device-width">

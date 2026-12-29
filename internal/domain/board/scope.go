@@ -4,8 +4,8 @@ import (
 	"maps"
 	"strings"
 
-	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/expr"
-	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/markup"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/domain/expr"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/domain/markup"
 )
 
 type scope struct {

@@ -7,8 +7,8 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/tailwind"
-	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/tokens"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/domain/tailwind"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/domain/tokens"
 )
 
 type look struct {

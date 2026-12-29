@@ -15,8 +15,8 @@ import (
 	"path"
 	"time"
 
-	"github.com/nemetoncollective/open-agentic-canvas/internal/application/workspace"
-	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/fault"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/application/workspace"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/domain/fault"
 )
 
 // Journal keeps revisions as JSON lines in log.jsonl and each content once, gzipped, under objects/.

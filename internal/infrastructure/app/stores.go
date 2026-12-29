@@ -6,9 +6,9 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/fault"
-	"github.com/nemetoncollective/open-agentic-canvas/internal/infrastructure/config"
-	"github.com/nemetoncollective/open-agentic-canvas/internal/infrastructure/disk"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/domain/fault"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/infrastructure/config"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/infrastructure/disk"
 )
 
 const codeProjectFile = "file.project"

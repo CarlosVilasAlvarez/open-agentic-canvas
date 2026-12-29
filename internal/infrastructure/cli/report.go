@@ -4,9 +4,9 @@ import (
 	"errors"
 	"io"
 
-	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/fault"
-	"github.com/nemetoncollective/open-agentic-canvas/internal/infrastructure/config"
-	"github.com/nemetoncollective/open-agentic-canvas/internal/infrastructure/disk"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/domain/fault"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/infrastructure/config"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/infrastructure/disk"
 )
 
 func Report(to io.Writer, err error) int {

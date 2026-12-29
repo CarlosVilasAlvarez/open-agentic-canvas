@@ -1,6 +1,6 @@
 package operations
 
-import "github.com/nemetoncollective/open-agentic-canvas/internal/application/noting"
+import "github.com/carlosvilasalvarez/open-agentic-canvas/internal/application/noting"
 
 func Noting(s *noting.Service) []Operation {
 	return []Operation{

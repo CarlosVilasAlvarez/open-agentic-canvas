@@ -4,10 +4,10 @@ import (
 	"maps"
 	"slices"
 
-	"github.com/nemetoncollective/open-agentic-canvas/internal/application/workspace"
-	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/board"
-	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/canvas"
-	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/flow"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/application/workspace"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/domain/board"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/domain/canvas"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/domain/flow"
 )
 
 type reached struct {

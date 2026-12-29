@@ -15,9 +15,9 @@ import (
 	"syscall"
 	"time"
 
-	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/fault"
-	"github.com/nemetoncollective/open-agentic-canvas/internal/infrastructure/config"
-	httpapi "github.com/nemetoncollective/open-agentic-canvas/internal/infrastructure/http"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/domain/fault"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/infrastructure/config"
+	httpapi "github.com/carlosvilasalvarez/open-agentic-canvas/internal/infrastructure/http"
 )
 
 const (

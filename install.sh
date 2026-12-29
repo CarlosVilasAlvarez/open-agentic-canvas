@@ -1,7 +1,7 @@
 #!/bin/sh
 # Installs oac from a release of open-agentic-canvas:
 #
-#   curl -fsSL https://raw.githubusercontent.com/NemetonCollective/open-agentic-canvas/main/install.sh | sh
+#   curl -fsSL https://raw.githubusercontent.com/CarlosVilasAlvarez/open-agentic-canvas/main/install.sh | sh
 #
 # OAC_VERSION   the release to install, such as v0.1.0; the newest without it
 # OAC_BIN_DIR   where oac goes; $HOME/.local/bin without it
@@ -166,7 +166,7 @@ clean() {
 
 main() {
 	require
-	base=${OAC_BASE_URL:-https://github.com/NemetonCollective/open-agentic-canvas}
+	base=${OAC_BASE_URL:-https://github.com/CarlosVilasAlvarez/open-agentic-canvas}
 	base=${base%/}
 	target=$(platform)
 	folder=$(destination)

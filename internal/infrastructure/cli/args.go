@@ -9,7 +9,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/nemetoncollective/open-agentic-canvas/internal/infrastructure/operations"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/infrastructure/operations"
 )
 
 type usageError struct{ message, fix string }

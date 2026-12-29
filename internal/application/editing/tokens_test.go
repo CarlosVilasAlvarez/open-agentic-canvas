@@ -3,7 +3,7 @@ package editing_test
 import (
 	"testing"
 
-	"github.com/nemetoncollective/open-agentic-canvas/internal/application/editing"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/application/editing"
 )
 
 const tokenFile = `{"color":{"ink":"#111","link":"{color.ink}"},"radius":"4px","text":{"title":{"size":"28px","weight":700}},"themes":{"dark":{"color":{"ink":"#eee","glow":"#fff"}}}}`

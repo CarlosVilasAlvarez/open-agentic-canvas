@@ -5,7 +5,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/jsliteral"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/domain/jsliteral"
 )
 
 func show(v jsliteral.Value) string {

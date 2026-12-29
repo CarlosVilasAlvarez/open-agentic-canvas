@@ -11,7 +11,7 @@ import (
 	"strings"
 	"sync"
 
-	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/fault"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/domain/fault"
 )
 
 const Path = "/_fonts/"

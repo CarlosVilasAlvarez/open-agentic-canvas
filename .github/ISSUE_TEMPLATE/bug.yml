@@ -4,7 +4,7 @@ labels: [bug]
 body:
   - type: markdown
     attributes:
-      value: For a security problem, don't open an issue. [SECURITY.md](https://github.com/NemetonCollective/open-agentic-canvas/blob/main/SECURITY.md) says how to report it in private.
+      value: For a security problem, don't open an issue. [SECURITY.md](https://github.com/CarlosVilasAlvarez/open-agentic-canvas/blob/main/SECURITY.md) says how to report it in private.
   - type: textarea
     id: steps
     attributes:

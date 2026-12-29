@@ -6,7 +6,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/uikit"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/domain/uikit"
 )
 
 func line(c uikit.Component) string {

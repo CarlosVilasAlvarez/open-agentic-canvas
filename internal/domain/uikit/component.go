@@ -7,7 +7,7 @@ import (
 	"slices"
 	"strings"
 
-	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/jsliteral"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/domain/jsliteral"
 )
 
 type Component struct {

@@ -10,7 +10,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/nemetoncollective/open-agentic-canvas/internal/application/workspace"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/application/workspace"
 )
 
 const deadline = 10 * time.Second

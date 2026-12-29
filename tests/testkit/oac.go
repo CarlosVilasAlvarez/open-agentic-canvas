@@ -14,7 +14,7 @@ import (
 )
 
 const (
-	command    = "github.com/nemetoncollective/open-agentic-canvas/cmd/oac"
+	command    = "github.com/carlosvilasalvarez/open-agentic-canvas/cmd/oac"
 	buildLimit = 2 * time.Minute
 	runLimit   = 90 * time.Second
 )

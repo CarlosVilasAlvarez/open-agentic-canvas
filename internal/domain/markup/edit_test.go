@@ -4,8 +4,8 @@ import (
 	"errors"
 	"testing"
 
-	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/fault"
-	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/markup"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/domain/fault"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/domain/markup"
 )
 
 func TestAttrEdit_touchesOnlyTheAttribute(t *testing.T) {

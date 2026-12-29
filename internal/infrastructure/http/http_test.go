@@ -14,15 +14,15 @@ import (
 	"testing"
 	"testing/fstest"
 
-	"github.com/nemetoncollective/open-agentic-canvas/internal/application/noting"
-	"github.com/nemetoncollective/open-agentic-canvas/internal/application/ports"
-	"github.com/nemetoncollective/open-agentic-canvas/internal/application/rendering"
-	"github.com/nemetoncollective/open-agentic-canvas/internal/application/workspace"
-	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/canvas"
-	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/fault"
-	httpapi "github.com/nemetoncollective/open-agentic-canvas/internal/infrastructure/http"
-	"github.com/nemetoncollective/open-agentic-canvas/internal/infrastructure/operations"
-	"github.com/nemetoncollective/open-agentic-canvas/internal/testdoubles"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/application/noting"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/application/ports"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/application/rendering"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/application/workspace"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/domain/canvas"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/domain/fault"
+	httpapi "github.com/carlosvilasalvarez/open-agentic-canvas/internal/infrastructure/http"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/infrastructure/operations"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/testdoubles"
 )
 
 const canvasJSON = `{"title":"Shop","pages":[{"id":"main","sections":[{"id":"s","frames":[

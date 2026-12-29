@@ -4,7 +4,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/board"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/domain/board"
 )
 
 func TestDestinations_readsLinksAndSaysWhenOneIsOnlyKnownAtRunTime(t *testing.T) {

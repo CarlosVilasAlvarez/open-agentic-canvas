@@ -1,4 +1,4 @@
-module github.com/nemetoncollective/open-agentic-canvas
+module github.com/carlosvilasalvarez/open-agentic-canvas
 
 go 1.27.5
 

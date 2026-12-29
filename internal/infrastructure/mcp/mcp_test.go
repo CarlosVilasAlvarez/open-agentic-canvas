@@ -7,10 +7,10 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/fault"
-	httpapi "github.com/nemetoncollective/open-agentic-canvas/internal/infrastructure/http"
-	"github.com/nemetoncollective/open-agentic-canvas/internal/infrastructure/mcp"
-	"github.com/nemetoncollective/open-agentic-canvas/internal/infrastructure/operations"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/domain/fault"
+	httpapi "github.com/carlosvilasalvarez/open-agentic-canvas/internal/infrastructure/http"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/infrastructure/mcp"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/infrastructure/operations"
 )
 
 func speak(t *testing.T, lines ...string) []string {

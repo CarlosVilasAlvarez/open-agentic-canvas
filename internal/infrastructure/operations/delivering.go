@@ -1,6 +1,6 @@
 package operations
 
-import "github.com/nemetoncollective/open-agentic-canvas/internal/application/delivering"
+import "github.com/carlosvilasalvarez/open-agentic-canvas/internal/application/delivering"
 
 func Delivering(s *delivering.Service) []Operation {
 	return []Operation{

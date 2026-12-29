@@ -12,7 +12,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/nemetoncollective/open-agentic-canvas/tests/testkit"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/tests/testkit"
 )
 
 var binary string

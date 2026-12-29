@@ -3,7 +3,7 @@ package editing_test
 import (
 	"testing"
 
-	"github.com/nemetoncollective/open-agentic-canvas/internal/application/editing"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/application/editing"
 )
 
 func TestDelete_boardRemovesFramesAndReportsWhatDangles(t *testing.T) {

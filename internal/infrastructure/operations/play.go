@@ -1,6 +1,6 @@
 package operations
 
-import "github.com/nemetoncollective/open-agentic-canvas/internal/application/prototyping"
+import "github.com/carlosvilasalvarez/open-agentic-canvas/internal/application/prototyping"
 
 func Prototyping(s *prototyping.Service) []Operation {
 	return []Operation{

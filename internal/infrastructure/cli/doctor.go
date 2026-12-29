@@ -5,8 +5,8 @@ import (
 	"errors"
 	"runtime"
 
-	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/fault"
-	"github.com/nemetoncollective/open-agentic-canvas/internal/infrastructure/config"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/domain/fault"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/infrastructure/config"
 )
 
 func (a *App) doctor(ctx context.Context, c command) error {

@@ -11,8 +11,8 @@ import (
 	"strings"
 	"time"
 
-	"github.com/nemetoncollective/open-agentic-canvas/internal/infrastructure/config"
-	"github.com/nemetoncollective/open-agentic-canvas/internal/infrastructure/operations"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/infrastructure/config"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/infrastructure/operations"
 )
 
 const (

@@ -6,7 +6,7 @@ import (
 	"slices"
 	"sync"
 
-	"github.com/nemetoncollective/open-agentic-canvas/internal/application/ports"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/application/ports"
 )
 
 type Browser struct {

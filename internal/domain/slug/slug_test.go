@@ -3,7 +3,7 @@ package slug_test
 import (
 	"testing"
 
-	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/slug"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/domain/slug"
 )
 
 func TestMake(t *testing.T) {

@@ -25,7 +25,7 @@ linters:
             - '!$test'
           allow:
             - $gostd
-            - github.com/nemetoncollective/open-agentic-canvas/internal/domain
+            - github.com/carlosvilasalvarez/open-agentic-canvas/internal/domain
         application:
           # Orchestration: standard library, the domain and the application itself only.
           files:
@@ -33,8 +33,8 @@ linters:
             - '!$test'
           allow:
             - $gostd
-            - github.com/nemetoncollective/open-agentic-canvas/internal/domain
-            - github.com/nemetoncollective/open-agentic-canvas/internal/application
+            - github.com/carlosvilasalvarez/open-agentic-canvas/internal/domain
+            - github.com/carlosvilasalvarez/open-agentic-canvas/internal/application
         # A feature never imports another feature: shared logic goes to application/workspace,
         # application/ports or the domain. One rule per feature package.
         adopting:
@@ -43,70 +43,70 @@ linters:
             - '!$test'
           allow:
             - $gostd
-            - github.com/nemetoncollective/open-agentic-canvas/internal/domain
-            - github.com/nemetoncollective/open-agentic-canvas/internal/application/adopting
-            - github.com/nemetoncollective/open-agentic-canvas/internal/application/ports
-            - github.com/nemetoncollective/open-agentic-canvas/internal/application/workspace
+            - github.com/carlosvilasalvarez/open-agentic-canvas/internal/domain
+            - github.com/carlosvilasalvarez/open-agentic-canvas/internal/application/adopting
+            - github.com/carlosvilasalvarez/open-agentic-canvas/internal/application/ports
+            - github.com/carlosvilasalvarez/open-agentic-canvas/internal/application/workspace
         reading:
           files:
             - '**/internal/application/reading/**'
             - '!$test'
           allow:
             - $gostd
-            - github.com/nemetoncollective/open-agentic-canvas/internal/domain
-            - github.com/nemetoncollective/open-agentic-canvas/internal/application/reading
-            - github.com/nemetoncollective/open-agentic-canvas/internal/application/ports
-            - github.com/nemetoncollective/open-agentic-canvas/internal/application/workspace
+            - github.com/carlosvilasalvarez/open-agentic-canvas/internal/domain
+            - github.com/carlosvilasalvarez/open-agentic-canvas/internal/application/reading
+            - github.com/carlosvilasalvarez/open-agentic-canvas/internal/application/ports
+            - github.com/carlosvilasalvarez/open-agentic-canvas/internal/application/workspace
         editing:
           files:
             - '**/internal/application/editing/**'
             - '!$test'
           allow:
             - $gostd
-            - github.com/nemetoncollective/open-agentic-canvas/internal/domain
-            - github.com/nemetoncollective/open-agentic-canvas/internal/application/editing
-            - github.com/nemetoncollective/open-agentic-canvas/internal/application/ports
-            - github.com/nemetoncollective/open-agentic-canvas/internal/application/workspace
+            - github.com/carlosvilasalvarez/open-agentic-canvas/internal/domain
+            - github.com/carlosvilasalvarez/open-agentic-canvas/internal/application/editing
+            - github.com/carlosvilasalvarez/open-agentic-canvas/internal/application/ports
+            - github.com/carlosvilasalvarez/open-agentic-canvas/internal/application/workspace
         rendering:
           files:
             - '**/internal/application/rendering/**'
             - '!$test'
           allow:
             - $gostd
-            - github.com/nemetoncollective/open-agentic-canvas/internal/domain
-            - github.com/nemetoncollective/open-agentic-canvas/internal/application/rendering
-            - github.com/nemetoncollective/open-agentic-canvas/internal/application/ports
-            - github.com/nemetoncollective/open-agentic-canvas/internal/application/workspace
+            - github.com/carlosvilasalvarez/open-agentic-canvas/internal/domain
+            - github.com/carlosvilasalvarez/open-agentic-canvas/internal/application/rendering
+            - github.com/carlosvilasalvarez/open-agentic-canvas/internal/application/ports
+            - github.com/carlosvilasalvarez/open-agentic-canvas/internal/application/workspace
         prototyping:
           files:
             - '**/internal/application/prototyping/**'
             - '!$test'
           allow:
             - $gostd
-            - github.com/nemetoncollective/open-agentic-canvas/internal/domain
-            - github.com/nemetoncollective/open-agentic-canvas/internal/application/prototyping
-            - github.com/nemetoncollective/open-agentic-canvas/internal/application/ports
-            - github.com/nemetoncollective/open-agentic-canvas/internal/application/workspace
+            - github.com/carlosvilasalvarez/open-agentic-canvas/internal/domain
+            - github.com/carlosvilasalvarez/open-agentic-canvas/internal/application/prototyping
+            - github.com/carlosvilasalvarez/open-agentic-canvas/internal/application/ports
+            - github.com/carlosvilasalvarez/open-agentic-canvas/internal/application/workspace
         delivering:
           files:
             - '**/internal/application/delivering/**'
             - '!$test'
           allow:
             - $gostd
-            - github.com/nemetoncollective/open-agentic-canvas/internal/domain
-            - github.com/nemetoncollective/open-agentic-canvas/internal/application/delivering
-            - github.com/nemetoncollective/open-agentic-canvas/internal/application/ports
-            - github.com/nemetoncollective/open-agentic-canvas/internal/application/workspace
+            - github.com/carlosvilasalvarez/open-agentic-canvas/internal/domain
+            - github.com/carlosvilasalvarez/open-agentic-canvas/internal/application/delivering
+            - github.com/carlosvilasalvarez/open-agentic-canvas/internal/application/ports
+            - github.com/carlosvilasalvarez/open-agentic-canvas/internal/application/workspace
         noting:
           files:
             - '**/internal/application/noting/**'
             - '!$test'
           allow:
             - $gostd
-            - github.com/nemetoncollective/open-agentic-canvas/internal/domain
-            - github.com/nemetoncollective/open-agentic-canvas/internal/application/noting
-            - github.com/nemetoncollective/open-agentic-canvas/internal/application/ports
-            - github.com/nemetoncollective/open-agentic-canvas/internal/application/workspace
+            - github.com/carlosvilasalvarez/open-agentic-canvas/internal/domain
+            - github.com/carlosvilasalvarez/open-agentic-canvas/internal/application/noting
+            - github.com/carlosvilasalvarez/open-agentic-canvas/internal/application/ports
+            - github.com/carlosvilasalvarez/open-agentic-canvas/internal/application/workspace
     forbidigo:
       forbid:
         - pattern: ^errors\.New$

@@ -2,13 +2,13 @@ package rendering_test
 
 import (
 	"fmt"
-	"github.com/nemetoncollective/open-agentic-canvas/internal/application/ports"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/application/ports"
 	"slices"
 	"strings"
 	"testing"
 
-	"github.com/nemetoncollective/open-agentic-canvas/internal/application/rendering"
-	"github.com/nemetoncollective/open-agentic-canvas/internal/application/workspace"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/application/rendering"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/application/workspace"
 )
 
 func (f *fixture) save(t *testing.T, path, text string) {

@@ -17,14 +17,14 @@ import (
 	"testing"
 	"time"
 
-	"github.com/nemetoncollective/open-agentic-canvas/internal/application/reading"
-	"github.com/nemetoncollective/open-agentic-canvas/internal/application/rendering"
-	"github.com/nemetoncollective/open-agentic-canvas/internal/application/workspace"
-	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/fault"
-	"github.com/nemetoncollective/open-agentic-canvas/internal/infrastructure/chromium"
-	"github.com/nemetoncollective/open-agentic-canvas/internal/infrastructure/webassets"
-	"github.com/nemetoncollective/open-agentic-canvas/internal/testdoubles"
-	"github.com/nemetoncollective/open-agentic-canvas/tests/testkit"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/application/reading"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/application/rendering"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/application/workspace"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/domain/fault"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/infrastructure/chromium"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/infrastructure/webassets"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/testdoubles"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/tests/testkit"
 )
 
 const tokens = `{"color":{"ink":"#111111","paper":"#ffffff","accent":"#1d46c4"},"space":{"4":"16px"},

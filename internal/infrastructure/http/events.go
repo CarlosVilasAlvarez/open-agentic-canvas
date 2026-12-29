@@ -8,7 +8,7 @@ import (
 	"reflect"
 	"time"
 
-	"github.com/nemetoncollective/open-agentic-canvas/internal/application/workspace"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/application/workspace"
 )
 
 const heartbeatPeriod = 15 * time.Second

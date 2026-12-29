@@ -1,6 +1,6 @@
 package operations
 
-import "github.com/nemetoncollective/open-agentic-canvas/internal/application/rendering"
+import "github.com/carlosvilasalvarez/open-agentic-canvas/internal/application/rendering"
 
 func Rendering(s *rendering.Service) []Operation {
 	return []Operation{

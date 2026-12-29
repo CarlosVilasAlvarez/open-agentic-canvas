@@ -3,7 +3,7 @@ package canvas_test
 import (
 	"testing"
 
-	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/canvas"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/domain/canvas"
 )
 
 func TestCanvas_findsSectionsByIDAndByFrame(t *testing.T) {

@@ -10,12 +10,12 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/nemetoncollective/open-agentic-canvas/internal/application/delivering"
-	"github.com/nemetoncollective/open-agentic-canvas/internal/application/ports"
-	"github.com/nemetoncollective/open-agentic-canvas/internal/application/workspace"
-	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/fault"
-	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/pixels"
-	"github.com/nemetoncollective/open-agentic-canvas/internal/testdoubles"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/application/delivering"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/application/ports"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/application/workspace"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/domain/fault"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/domain/pixels"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/testdoubles"
 )
 
 type project struct {

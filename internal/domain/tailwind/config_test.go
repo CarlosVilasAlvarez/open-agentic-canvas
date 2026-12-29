@@ -7,7 +7,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/tailwind"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/domain/tailwind"
 )
 
 func TestRead_writesTheThemeAsVariables(t *testing.T) {

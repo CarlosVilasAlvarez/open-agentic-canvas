@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/nemetoncollective/open-agentic-canvas/internal/application/workspace/target"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/application/workspace/target"
 )
 
 type UndoInput struct{}

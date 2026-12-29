@@ -2,7 +2,7 @@
 // developers, import of web pages, and comparison with what was built.
 package delivering
 
-import "github.com/nemetoncollective/open-agentic-canvas/internal/application/ports"
+import "github.com/carlosvilasalvarez/open-agentic-canvas/internal/application/ports"
 
 type Deps struct {
 	Workspace Workspace

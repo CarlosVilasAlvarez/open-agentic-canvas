@@ -4,7 +4,7 @@ package rendering_test
 
 import (
 	"fmt"
-	"github.com/nemetoncollective/open-agentic-canvas/internal/application/rendering"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/application/rendering"
 	"slices"
 	"strings"
 	"testing"

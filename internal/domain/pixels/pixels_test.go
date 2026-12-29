@@ -3,7 +3,7 @@ package pixels_test
 import (
 	"testing"
 
-	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/pixels"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/domain/pixels"
 )
 
 func picture(width, height int, black ...pixels.Rect) pixels.Image {

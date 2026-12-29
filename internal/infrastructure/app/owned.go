@@ -12,9 +12,9 @@ import (
 	"slices"
 	"time"
 
-	"github.com/nemetoncollective/open-agentic-canvas/internal/application/noting"
-	"github.com/nemetoncollective/open-agentic-canvas/internal/infrastructure/config"
-	"github.com/nemetoncollective/open-agentic-canvas/internal/infrastructure/disk"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/application/noting"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/infrastructure/config"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/infrastructure/disk"
 )
 
 // ownFiles is rooted at design/.oac.

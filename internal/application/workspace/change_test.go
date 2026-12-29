@@ -8,8 +8,8 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/nemetoncollective/open-agentic-canvas/internal/application/workspace"
-	"github.com/nemetoncollective/open-agentic-canvas/internal/testdoubles"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/application/workspace"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/testdoubles"
 )
 
 func put(path, text string) workspace.Commit {

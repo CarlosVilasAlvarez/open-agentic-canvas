@@ -7,8 +7,8 @@ import (
 	"net/http"
 	"time"
 
-	"github.com/nemetoncollective/open-agentic-canvas/internal/infrastructure/operations"
-	"github.com/nemetoncollective/open-agentic-canvas/internal/infrastructure/webfonts"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/infrastructure/operations"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/infrastructure/webfonts"
 )
 
 type Deps struct {

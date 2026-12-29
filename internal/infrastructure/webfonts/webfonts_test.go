@@ -7,7 +7,7 @@ import (
 	"sync/atomic"
 	"testing"
 
-	"github.com/nemetoncollective/open-agentic-canvas/internal/infrastructure/webfonts"
+	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/infrastructure/webfonts"
 )
 
 type web struct {
