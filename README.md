@@ -25,11 +25,11 @@ $ oac edit pay --changes '[{"at": "title", "text": "Pay now, collect tomorrow", 
 rev 2: boards/pay.html
 ```
 
-**2. It checks its own work.** An agent that only edits HTML can't tell whether the result looks right. `oac` measures the page in Chromium and answers in text. Here, the new color is too light:
+**2. It checks its own work.** An agent that only edits HTML can't tell whether the result looks right. `oac` measures the page in Chromium and answers in text. It also tries the widths and states that the canvas doesn't show, so a page that breaks on a tablet is found before you see it. Here, the new color is too light:
 
 ```console
 $ oac check pay
-1 error, 0 warnings
+1 error, 0 warnings in 3 frames, from 320 to 480 px wide, and 1 state that no frame shows: pay with card = "bad"
 pay, pay-sending, pay-declined
   error contrast pay/title: contrast 1.44:1 of #c3cbdb on #eef1f6, needs 3:1 → Use a darker or lighter text color, or change the background
 ```

@@ -15,6 +15,19 @@ type Size struct {
 	Auto          bool
 }
 
+// Medium is where a design is meant to be seen.
+type Medium int
+
+// The media. A Picture has a set shape, such as a poster or a cover, and is shown whole.
+const (
+	Screen Medium = iota
+	Paper
+	Picture
+)
+
+// widestPhone is the width of the largest phones.
+const widestPhone = 480
+
 const (
 	minSide = 40
 	maxSide = 40000
@@ -23,11 +36,13 @@ const (
 var presets = []struct {
 	name          string
 	width, height int // height 0 grows with the content
+	medium        Medium
 }{
-	{"phone", 390, 844}, {"phone-small", 360, 640}, {"tablet", 820, 1180}, {"laptop", 1280, 800},
-	{"desktop", 1440, 900}, {"wide", 1920, 1080}, {"page", 1280, 0}, {"a4", 794, 1123}, {"a4-flow", 794, 0},
-	{"letter", 816, 1056}, {"letter-flow", 816, 0}, {"square", 1080, 1080}, {"story", 1080, 1920},
-	{"social", 1200, 630},
+	{"phone", 390, 844, Screen}, {"phone-small", 360, 640, Screen}, {"tablet", 820, 1180, Screen},
+	{"laptop", 1280, 800, Screen}, {"desktop", 1440, 900, Screen}, {"wide", 1920, 1080, Picture},
+	{"page", 1280, 0, Screen}, {"a4", 794, 1123, Paper}, {"a4-flow", 794, 0, Paper},
+	{"letter", 816, 1056, Paper}, {"letter-flow", 816, 0, Paper}, {"square", 1080, 1080, Picture},
+	{"story", 1080, 1920, Picture}, {"social", 1200, 630, Picture},
 }
 
 var custom = regexp.MustCompile(`^(\d+)x(\d+|auto)$`)
@@ -61,6 +76,38 @@ func ParseSize(size string) (Size, error) {
 	message := fmt.Sprintf("%q is not a size", size)
 	fix := fmt.Sprintf("Use %s, or <width>x<height> or <width>xauto from %d to %d", strings.Join(Presets(), ", "), minSide, maxSide)
 	return Size{}, fault.New(fault.Invalid, codeSize, message, fix)
+}
+
+// At is a window of another width onto the same design, with a usual height for it.
+func (s Size) At(width int) Size {
+	if width == s.Width {
+		return s
+	}
+	switch at := (Size{Width: width, Height: 900}); {
+	case width <= widestPhone:
+		at.Height = 844
+		return at
+	case width > 1440:
+		at.Height = width * 9 / 16
+		return at
+	default:
+		return at
+	}
+}
+
+// Medium says where a design of this size is meant to be seen. A size of its own is a screen when it
+// grows with its content or has the shape of a phone.
+func (s Size) Medium() Medium {
+	for _, p := range presets {
+		if p.width == s.Width && p.height == s.Height {
+			return p.medium
+		}
+	}
+	isPhone := s.Width >= 320 && s.Width <= widestPhone && 2*s.Height >= 3*s.Width
+	if s.Auto || isPhone {
+		return Screen
+	}
+	return Picture
 }
 
 func side(digits string) (int, bool) {

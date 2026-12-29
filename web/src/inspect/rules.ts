@@ -364,6 +364,48 @@ export function spreads({ width, elements }: PageFacts): Problem[] {
   ];
 }
 
+/** 12 pt and 9 pt on paper, where a CSS pixel is 1/96 of an inch. */
+const PAPER_BODY = 16;
+const PAPER_SMALLEST = 12;
+
+const points = (size: number): string => `${String(Math.round(size * 7.5) / 10)} pt`;
+
+/** Text to print. It recommends one size for what is read in lines, once for the whole page. */
+export function smallPrint({ elements }: PageFacts): Problem[] {
+  const written = elements.filter((fact) => fact.visible && fact.text !== '');
+  const bySize = [...written].sort((a, b) => a.fontSize - b.fontSize);
+  const smallest = bySize[0];
+  const smallBody = bySize.filter(
+    ({ textRects, fontSize }) =>
+      new Set(textRects.map(({ y }) => y)).size > 1 && fontSize < PAPER_BODY,
+  );
+  const body = smallBody[0];
+  return [
+    ...(smallest === undefined || smallest.fontSize >= PAPER_SMALLEST
+      ? []
+      : [
+          problem(
+            'small-print',
+            'warning',
+            smallest.id,
+            `the smallest text is ${points(smallest.fontSize)}, hard to read on paper`,
+            'Set captions and notes to 9 pt (12px) or more',
+          ),
+        ]),
+    ...(body === undefined
+      ? []
+      : [
+          problem(
+            'small-print',
+            'warning',
+            body.id,
+            `running text of ${points(body.fontSize)} (${String(smallBody.length)} in all under 12 pt)`,
+            'Recommended: 12 pt (16px) for what is read in lines',
+          ),
+        ]),
+  ];
+}
+
 const PER_ELEMENT = [textClipped, cutContent, contrastOf, emptiness, labels, images, tiny];
 
 /** Everything wrong with the page, apart from motion. */

@@ -17,7 +17,7 @@ func Rendering(s *rendering.Service) []Operation {
 		}, s.Inspect),
 		Define(Operation{
 			Name: "check", Summary: "Problems a person would notice: overflow, overlap, contrast, touch targets, links",
-			Positional: []string{"target"}, Details: "Run it after designing and fix what it says.", Example: `{}`,
+			Positional: []string{"target"}, Details: "It also tries the widths and states that no frame shows. Run it after designing and fix what it says.", Example: `{}`,
 		}, s.Check),
 	}
 }

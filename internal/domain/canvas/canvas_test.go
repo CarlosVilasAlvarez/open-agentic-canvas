@@ -233,3 +233,16 @@ func TestRemoveBoard_returnsTheRemovedFrames(t *testing.T) {
 		t.Error("the clone must keep its frames")
 	}
 }
+
+func TestSize_mediumSaysWhereADesignIsSeen(t *testing.T) {
+	for size, want := range map[string]canvas.Medium{
+		"phone": canvas.Screen, "desktop": canvas.Screen, "page": canvas.Screen, "600xauto": canvas.Screen, "375x812": canvas.Screen,
+		"a4": canvas.Paper, "a4-flow": canvas.Paper, "794xauto": canvas.Paper, "letter": canvas.Paper,
+		"wide": canvas.Picture, "square": canvas.Picture, "1080x1350": canvas.Picture, "300x250": canvas.Picture,
+	} {
+		parsed, err := canvas.ParseSize(size)
+		if err != nil || parsed.Medium() != want {
+			t.Errorf("%s: %v %v", size, parsed.Medium(), err)
+		}
+	}
+}

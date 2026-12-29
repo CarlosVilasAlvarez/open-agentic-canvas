@@ -21,6 +21,8 @@ Measured in December 2026 on an Intel Core i5-14500T with Linux 6.12. For the ro
 
 The design is kept in memory as an immutable snapshot, and reads take no locks. An operation goes to the disk only to compare file sizes and dates, in case someone has just saved a file by hand. Anything derived from a file, such as its parsed tree or the built document, is cached by the hash of its content. An edit therefore reparses one file and rebuilds only the frames that use it.
 
+`check` opens each board at about 15 widths, which takes about half a second the first time, with four boards at once. The result is kept until the board changes. On a canvas with 258 frames, the first check took a minute and the second one a second. If a client gives up before the end, the boards already checked are kept, and the next call goes on from there.
+
 Chromium stays running and its pages are reused. Without that, starting the browser would dominate every screenshot.
 
 On the canvas, frames are pictures until you get close. At most 12 frames run as live pages at once, and panning or zooming changes a single CSS transform. When someone opens the viewer, the server draws the missing pictures in the background.

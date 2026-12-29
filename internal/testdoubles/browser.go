@@ -92,7 +92,10 @@ func (p *page) Evaluate(_ context.Context, expression string, result any) error 
 }
 
 // Resize implements ports.Page.
-func (p *page) Resize(context.Context, int, int) error { return nil }
+func (p *page) Resize(_ context.Context, width, height int) error {
+	p.spec.Width, p.spec.Height = width, height
+	return nil
+}
 
 // Screenshot implements ports.Page.
 func (p *page) Screenshot(_ context.Context, shot ports.Shot) ([]byte, error) {

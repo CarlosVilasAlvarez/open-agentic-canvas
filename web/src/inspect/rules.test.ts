@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { judge, motionProblems, spreads } from './rules.ts';
+import { judge, motionProblems, smallPrint, spreads } from './rules.ts';
 import type { Fact } from './rules.ts';
 import type { Box, Moving } from './types.ts';
 
@@ -172,4 +172,20 @@ void test('the bar at the top and running text may use the whole monitor', () =>
   assert.deepEqual(spreading(title, text('link', box(2400, 20, 100, 20), { inBar: true })), []);
   const running = { window: box(0, 300, 2560, 40) };
   assert.deepEqual(spreading(title, text('band', box(0, 300, 5000, 40), running)), []);
+});
+
+const printed = (...elements: Fact[]): string[] =>
+  smallPrint({ width: 794, scrollWidth: 794, elements }).map((p) => `${p.id}: ${p.message}`);
+
+void test('on paper, running text is recommended at 12 pt and nothing is under 9 pt', () => {
+  const lines = [box(0, 0, 300, 20), box(0, 20, 300, 20)];
+  const body = (id: string, fontSize: number): Fact =>
+    fact(id, { text: 'long', textRects: lines, fontSize });
+  assert.deepEqual(printed(body('a', 16), text('label', box(0, 90, 50, 20), { fontSize: 12 })), []);
+  assert.deepEqual(printed(body('a', 14), body('b', 13)), [
+    'b: running text of 9.8 pt (2 in all under 12 pt)',
+  ]);
+  assert.deepEqual(printed(text('note', box(0, 90, 50, 20), { fontSize: 11 })), [
+    'note: the smallest text is 8.3 pt, hard to read on paper',
+  ]);
 });

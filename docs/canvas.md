@@ -39,7 +39,7 @@ The **Flows** menu has the walkthroughs that the agent prepared. A flow plays by
 | Use the full screen           | `F`                                                                        |
 | See the page at another width | Drag the right edge of the design, or choose one in the list at the bottom |
 
-Try the widths between a phone and a laptop too. The agent checks the sizes that are on the canvas, so that is where problems tend to remain.
+Try the widths between a phone and a laptop too. `oac check` looks for text that is cut and things that overlap there, but it can't tell whether the page looks good.
 
 ## Ask for a change
 

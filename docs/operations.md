@@ -161,12 +161,12 @@ Every change is a numbered revision, whether an operation made it or someone edi
 
 ## Looking and testing
 
-| Operation    | Input                                                                                  | What it does                                                                                                                                                                              |
-| ------------ | -------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `screenshot` | `target`, `scale?`, `size?`, `theme?`, `state?`, `rev?`, `at?[]`, `out?`, `overwrite?` | Takes a picture of a frame or element. `rev` draws it as it was after a revision, and `at` at given moments of its animations                                                             |
-| `inspect`    | `target`, `size?`, `theme?`, `state?`, `depth?`                                        | Returns the measured layout and styles, with the tokens they come from                                                                                                                    |
-| `check`      | `target?`                                                                              | Reports problems a person would notice: overflow, overlaps, contrast, touch targets, missing names, broken links, raw values that should be tokens, and pages too wide on a large monitor |
-| `play`       | `flow?` or `start` and `steps[]`, `size?`, `pictures?`                                 | Runs a flow in Chromium and reports the step that fails                                                                                                                                   |
+| Operation    | Input                                                                                  | What it does                                                                                                                                                                                                      |
+| ------------ | -------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `screenshot` | `target`, `scale?`, `size?`, `theme?`, `state?`, `rev?`, `at?[]`, `out?`, `overwrite?` | Takes a picture of a frame or element. `rev` draws it as it was after a revision, and `at` at given moments of its animations                                                                                     |
+| `inspect`    | `target`, `size?`, `theme?`, `state?`, `depth?`                                        | Returns the measured layout and styles, with the tokens they come from                                                                                                                                            |
+| `check`      | `target?`                                                                              | Reports problems a person would notice: overflow, overlaps, contrast, touch targets, missing names, broken links and raw values that should be tokens. It also looks at the widths and states that no frame shows |
+| `play`       | `flow?` or `start` and `steps[]`, `size?`, `pictures?`                                 | Runs a flow in Chromium and reports the step that fails                                                                                                                                                           |
 
 ### The steps of `play`
 
@@ -183,9 +183,23 @@ A step has one action, a `note` that explains it, or both:
 | `{"wait": 300}`                           | Waits that many milliseconds                                   |
 | `{"set": {"status": "error"}}`            | Changes the declared state                                     |
 
-### `check` on large monitors
+### Where `check` looks
 
-Pages 1024 px wide or more whose height is automatic are also laid out at 2560 px. The warning `too-wide` means that the text spreads over more than 1920 px, which usually happens when a section has no maximum width. Navigation bars are not counted.
+A canvas shows a board at two or three sizes, but people open it at any width. `check` therefore opens each board once per state and resizes it, stopping at common device widths and on both sides of every `@media` breakpoint. A problem that no frame shows comes with its place:
+
+```console
+$ oac check
+1 error, 0 warnings in 2 frames, from 320 to 2560 px wide
+landing
+  error text-clipped landing/title: between 701 and 1024 px wide: text needs 280 px of width, has 44 px → Let it wrap, give the box more width or shorten the text
+```
+
+- **Widths.** They go from 320 px up to the largest kind of device among the frames of the board: 480 px if they are all phones, 1023 px with a tablet, and 2560 px with a computer. A board written without a `size` gets a desktop frame, so it is checked at all of them. If no frame shows a phone or a tablet, what fails only there is a warning.
+- **States.** `check` also tries each value in the `values` of a state, the opposite of each `true` or `false`, and an empty list where the board changes that list. It tries them one at a time, not in combination.
+- **Large monitors.** The warning `too-wide` means that at 2560 px the text spreads over more than 1920 px, usually because a section has no maximum width. Navigation bars are not counted.
+- **Paper.** On `a4` and `letter`, `small-print` recommends 12 pt (16px) for running text and 9 pt (12px) for the rest.
+
+Posters and other pictures, such as `square` or `1080x1350`, are only checked at their own size. So is any other fixed size that isn't a preset, unless it has the shape of a phone. With the name of a frame, `check` looks at that frame's state only.
 
 ## Working with the person
 

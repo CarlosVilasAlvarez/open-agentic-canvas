@@ -64,6 +64,33 @@ export function honoursReducedMotion(): boolean {
   return found;
 }
 
+const LENGTH = /([\d.]+)(px|em|rem)/g;
+const FONT_SIZE = 16;
+
+/** The widths in a condition of @media, in pixels. */
+export const widthsIn = (condition: string): number[] =>
+  condition
+    .split(/\band\b|\bor\b|,/)
+    .filter((part) => /\bwidth\b/.test(part))
+    .flatMap((part) => [...part.matchAll(LENGTH)])
+    .map(([, amount, unit]) => Math.round(Number(amount) * (unit === 'px' ? 1 : FONT_SIZE)));
+
+/** The widths of the window at which the styles of the page change. */
+export function breakpoints(): number[] {
+  const found = new Set<number>();
+  const scan = (rules: CSSRuleList): void => {
+    for (const rule of rules) {
+      if (rule instanceof CSSMediaRule) {
+        for (const width of widthsIn(rule.conditionText)) found.add(width);
+      }
+      const inner = (rule as Grouping).cssRules;
+      if (inner !== undefined) scan(inner);
+    }
+  };
+  for (const sheet of document.styleSheets) scan(sheet.cssRules);
+  return [...found].sort((a, b) => a - b);
+}
+
 function matches(element: Element, { selector, scope }: Rule): boolean {
   try {
     if (scope === '') return element.matches(selector);

@@ -14,7 +14,7 @@ const (
 	thumbBytes = 64 << 20
 	// measuresKept and checksKept bound how many frames are remembered.
 	measuresKept = 200
-	checksKept   = 500
+	checksKept   = 1000
 	heightsKept  = 5000
 	// preparedWidth is the smallest width that the viewer asks for.
 	preparedWidth = 640
@@ -40,6 +40,7 @@ type Service struct {
 	deps     Deps
 	measures *cache[*Measurement]
 	checks   *cache[[]Finding]
+	trials   *cache[[]Finding]
 	thumbs   *cache[[]byte]
 	heights  *cache[int]
 	// prepared are the documents whose picture was made ahead of time.
@@ -60,6 +61,7 @@ func New(deps Deps) *Service {
 		deps:       deps,
 		measures:   newCache(measuresKept, func(*Measurement) int { return 1 }),
 		checks:     newCache(checksKept, func([]Finding) int { return 1 }),
+		trials:     newCache(checksKept, func([]Finding) int { return 1 }),
 		thumbs:     newCache(thumbBytes, func(picture []byte) int { return len(picture) }),
 		heights:    newCache(heightsKept, one),
 		prepared:   newCache(heightsKept, func(struct{}) int { return 1 }),

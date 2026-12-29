@@ -4,13 +4,13 @@ package rendering_test
 
 import (
 	"fmt"
+	"github.com/nemetoncollective/open-agentic-canvas/internal/application/rendering"
 	"slices"
 	"strings"
 	"testing"
 )
 
-// Pages made for a computer, which grow with their content: only those are looked at on a large
-// monitor.
+// Pages made for a computer.
 var computerPages = []struct {
 	name, page string
 	tooWide    bool
@@ -33,7 +33,6 @@ func TestCheck_saysWhenAPageFallsApartOnALargeMonitor(t *testing.T) {
 .measure{max-width:1280px;margin-inline:auto}</style>` + c.page
 		frames = append(frames, fmt.Sprintf(`{"id":%q,"board":%q,"size":"page"}`, c.name, c.name))
 	}
-	// A screen of a set height is not a page: nothing says how it takes a larger one.
 	files["canvas.json"] = `{"pages":[{"id":"main","sections":[{"id":"s","frames":[` + strings.Join(frames, ",") +
 		`,{"id":"screen","board":"unlimited","size":"desktop"}]}]}]}`
 	service, _, _ := startWith(t, files)
@@ -46,7 +45,35 @@ func TestCheck_saysWhenAPageFallsApartOnALargeMonitor(t *testing.T) {
 			}
 		})
 	}
-	if found := findings(t, service, "screen"); slices.ContainsFunc(found, func(f string) bool { return strings.HasPrefix(f, "too-wide") }) {
+	// What gets the size of a desktop because nobody named another is looked at in the same way.
+	if found := findings(t, service, "screen"); !slices.ContainsFunc(found, func(f string) bool { return strings.HasPrefix(f, "too-wide") }) {
 		t.Errorf("a screen: %q", found)
+	}
+}
+
+// The layout breaks between 701 and 1000 px, and in a state, where no frame shows it.
+const breaksBetween = `<script type="application/json" data-state>{"isOpen": false}</script>
+<style>main{padding:20px} .row{display:grid;grid-template-columns:480px 480px} h1{white-space:nowrap;font-size:16px}
+@media (max-width: 700px){.row{grid-template-columns:1fr}}</style>
+<main><div class="row"><p data-id="one">One</p><p data-id="two">Two</p></div><p data-id="late" data-if="isOpen" style="color:#eee;background:#fff">Late</p></main>`
+
+func TestCheck_looksWhereNoFrameDoes(t *testing.T) {
+	service, _, _ := startWith(t, map[string]string{
+		"boards/a.html":     breaksBetween,
+		"boards/sheet.html": `<main style="font-size:13px;width:300px"><p data-id="body">` + strings.Repeat("Bread of the day. ", 12) + `</p></main>`,
+		"canvas.json":       `{"pages":[{"id":"main","sections":[{"id":"s","frames":[{"id":"a","board":"a","size":"phone"},{"id":"a-desktop","board":"a","size":"desktop"},{"id":"sheet","board":"sheet","size":"a4"}]}]}]}`,
+	})
+	out, err := service.Check(t.Context(), rendering.CheckInput{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	text := out.Text()
+	for _, want := range []string{
+		"content-overflow a/two: between 701 and 820 px wide", "a with isOpen = true, which no frame shows\n  error contrast a/late",
+		"warn small-print sheet/body: running text of 9.8 pt",
+	} {
+		if !strings.Contains(text, want) {
+			t.Errorf("misses %q in\n%s", want, text)
+		}
 	}
 }

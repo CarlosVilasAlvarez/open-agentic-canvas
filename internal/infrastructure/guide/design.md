@@ -26,8 +26,10 @@ What separates a design from a filled template, in the order in which you decide
 
 - **Phone first, then what width gives you**: columns, side by side, more in view. A wide phone screen is not a desktop design.
 - **Then a large monitor.** Backgrounds fill the width; what is read does not. The content of every section, the bar at the top included, sits in one centred container (`max-width: 1280px; margin-inline: auto`, plus the side padding), so that all of them share the same edges. Without it a page made at 1440 falls apart at 2560: title at one edge, picture at the other, nothing between. Tools that live from width (a table, a board, a map) may use it all.
+- **And every width between.** People resize windows and hold tablets both ways. Columns in `fr` with `minmax(0, 1fr)`, not in pixels; big type with `min(144px, 11vw)`; `flex-wrap` on rows; a breakpoint where the content stops fitting, not where a device ends. `check` tries from 320 to 2560 px.
 - **Navigation on a phone**: one icon button of 48 px (three lines, with `aria-label`) that opens the links across the whole width, large, in the display face, one per row with a line between. It closes when one is chosen. Not the desktop row squeezed in, nor a small boxed word.
 - **No painted phone**: no fake status bar, clock or keyboard. The real one draws them.
+- **Paper** is read at another distance: 12 pt (16px) for running text, never under 9 pt (12px) for captions.
 - **Touch** targets of 44 px, text of 16 px or more in fields, contrast of 4.5 to 1.
 
 ## Bring it to life

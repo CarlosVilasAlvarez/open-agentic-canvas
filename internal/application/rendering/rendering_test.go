@@ -69,8 +69,6 @@ func answer(_ ports.PageSpec, expression string) (any, error) {
 		}}, nil
 	case strings.HasPrefix(expression, "window.oacInspect.check"):
 		return []rendering.Finding{{Rule: "contrast", Severity: "error", ID: "cart/pay", Message: "low", Fix: "darker"}}, nil
-	case expression == "window.oacInspect.spread()":
-		return []rendering.Finding{{Rule: "too-wide", Severity: "warning", ID: "wide/p", Message: "spreads", Fix: "container"}}, nil
 	case expression == "document.documentElement.scrollHeight":
 		return documentHeight, nil
 	case strings.Contains(expression, "querySelector"):
@@ -228,7 +226,7 @@ func TestCheck_reportsAProblemOnceForAllTheFramesThatShowIt(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := "1 error, 0 warnings\ncart, cart-error\n  error contrast cart/pay: low → darker\n"
+	want := "1 error, 0 warnings in 2 frames, from 320 to 480 px wide\ncart, cart-error\n  error contrast cart/pay: low → darker\n"
 	if got := out.Text(); got != want {
 		t.Errorf("got %q", got)
 	}
@@ -316,7 +314,7 @@ func TestCheck_saysThereIsNothingWrong(t *testing.T) {
 	f := open(t, map[string]string{"boards/a.html": "<main>a</main>"})
 	f.browser.Answer = nil
 	out, err := f.service.Check(context.Background(), rendering.CheckInput{})
-	if err != nil || out.Text() != "no problems in 1 frame\n" {
+	if err != nil || out.Text() != "no problems in 1 frame, from 320 to 2560 px wide\n" {
 		t.Errorf("%q %v", out.Text(), err)
 	}
 }
