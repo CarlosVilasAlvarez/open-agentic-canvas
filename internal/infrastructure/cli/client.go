@@ -276,16 +276,26 @@ func awaitStart(ctx context.Context, root string, command *exec.Cmd) (ServerInfo
 		_ = command.Process.Kill()
 		<-exited
 	}
-	return ServerInfo{}, fault.New(fault.Unavailable, codeStart, "the server did not start: "+lastLine(root), logHint)
+	message, fix := lastWords(root)
+	return ServerInfo{}, fault.New(fault.Unavailable, codeStart, "the server did not start: "+message, fix)
 }
 
-func lastLine(root string) string {
+// lastWords reads why a server ended from its log, where it reports errors like any command.
+func lastWords(root string) (message, fix string) {
 	data, err := os.ReadFile(private(root, "server.log"))
-	lines := strings.Split(strings.TrimSpace(string(data)), "\n")
-	if err != nil || len(data) == 0 {
-		return "it said nothing"
+	text := strings.TrimSpace(string(data))
+	if err != nil || text == "" {
+		return "it said nothing", logHint
 	}
-	return lines[len(lines)-1]
+	text, fix, ok := strings.Cut(text, "\nfix: ")
+	if !ok {
+		fix = logHint
+	}
+	message = text[strings.LastIndex(text, "\n")+1:]
+	if _, after, ok := strings.Cut(message, ": "); ok {
+		message = after
+	}
+	return message, fix
 }
 
 // Stop ends the server of the project and says whether there was one.

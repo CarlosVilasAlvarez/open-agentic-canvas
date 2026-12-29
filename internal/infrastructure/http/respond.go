@@ -6,6 +6,7 @@ import (
 	"net/http"
 
 	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/fault"
+	"github.com/nemetoncollective/open-agentic-canvas/internal/infrastructure/disk"
 )
 
 // Failure is the body of an error response.
@@ -67,6 +68,10 @@ func (s *Server) fail(w http.ResponseWriter, err error) {
 		}
 	}
 	s.deps.Log.Error("request failed", "error", err)
+	if refusal, ok := disk.Refusal(err); ok {
+		s.refuse(w, http.StatusServiceUnavailable, refusal)
+		return
+	}
 	s.json(w, http.StatusInternalServerError, Failure{
 		Code: "internal", Message: "something went wrong inside oac", Fix: "Read design/.oac/server.log",
 	})

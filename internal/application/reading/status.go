@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"maps"
 	"slices"
@@ -63,6 +64,17 @@ type StatusOutput struct {
 	Notes int `json:"notes,omitempty"`
 }
 
+func (s *Service) withoutBrowser() []workspace.Problem {
+	if s.deps.Browser == nil {
+		return nil
+	}
+	var f *fault.Error
+	if !errors.As(s.deps.Browser(), &f) {
+		return nil
+	}
+	return []workspace.Problem{{Code: f.Code, Message: f.Message, Fix: f.Fix}}
+}
+
 // Status describes the design. A big canvas is summarized, so that it costs little to start with.
 func (s *Service) Status(_ context.Context, in StatusInput) (StatusOutput, error) {
 	now := s.deps.Workspace.Snapshot()
@@ -76,7 +88,7 @@ func (s *Service) Status(_ context.Context, in StatusInput) (StatusOutput, error
 		return out, err
 	}
 	out := StatusOutput{
-		URL: s.deps.ViewerURL(), Rev: now.Rev, Boards: now.Names(workspace.Boards), Problems: now.Problems(), Notes: open,
+		URL: s.deps.ViewerURL(), Rev: now.Rev, Boards: now.Names(workspace.Boards), Problems: append(s.withoutBrowser(), now.Problems()...), Notes: open,
 	}
 	// A broken canvas.json is one of the problems: everything else is still told.
 	if c, err := now.Canvas(); err == nil {

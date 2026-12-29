@@ -31,6 +31,8 @@ type Deps struct {
 	ViewerURL func() string
 	// OpenNotes counts what the person has asked for on the canvas; nil when nobody can.
 	OpenNotes func() int
+	// Browser says why nothing can be drawn or checked, or nothing.
+	Browser func() error
 }
 
 // Service is the feature.

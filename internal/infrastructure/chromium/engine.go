@@ -37,6 +37,24 @@ func launch(ctx context.Context, binary, userDataDir string, pages int) (*engine
 	return e, nil
 }
 
+// Try starts a browser as oac uses it, and says which one it is.
+func Try(ctx context.Context, binary string) (string, error) {
+	path, err := Find(binary)
+	if err != nil {
+		return "", err
+	}
+	e, err := launch(ctx, path, "", 1)
+	if err != nil {
+		return "", err
+	}
+	defer e.stop()
+	var version struct{ Product string }
+	if err := e.conn.call(ctx, "", "Browser.getVersion", nil, &version); err != nil {
+		return "", err
+	}
+	return version.Product + " at " + path, nil
+}
+
 // fill opens the tabs side by side.
 func (e *engine) fill(ctx context.Context, pages int) error {
 	failures := make([]error, pages)

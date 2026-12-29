@@ -66,6 +66,8 @@ when each is dealt with: notes {"done":[2],"reply":"what you did"}
 | Arch   | `sudo pacman -S chromium`                                                                                                                  |
 | WSL    | As in the Linux distribution you use. The browser of Windows doesn't count                                                                 |
 
+In a container, Chromium needs a normal user and `docker run --security-opt seccomp=unconfined`, because Docker blocks its sandbox by default.
+
 If yours is in an unusual place, set `OAC_CHROMIUM` to its full path.
 
 **2. Install `oac`.**
@@ -82,7 +84,15 @@ The [script](install.sh) downloads the latest release, verifies its checksum and
 oac init
 ```
 
-It tells you if it can't find the browser.
+If something is missing, `oac doctor` finds out what and tells you how to fix it:
+
+```console
+$ oac doctor
+ok: oac v0.1.0 on linux/amd64
+problem: browser, no Chromium or Chrome was found on this computer. The canvas works without it, but oac needs one to take screenshots, check designs and play flows
+  fix: To install it, run `sudo apt install chromium`. Then try again. If you have one in an unusual place, set OAC_CHROMIUM to its full path
+ok: canvas, at http://127.0.0.1:5173/
+```
 
 **4. Connect your agent.** For Claude Code:
 

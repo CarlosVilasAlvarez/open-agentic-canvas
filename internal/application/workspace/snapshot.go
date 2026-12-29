@@ -280,7 +280,7 @@ func (s *Snapshot) explain(err error) error {
 
 // Problem is something wrong in a file that is already in the design.
 type Problem struct {
-	Path    string `json:"path"`
+	Path    string `json:"path,omitempty"`
 	Code    string `json:"code"`
 	Message string `json:"message"`
 	Fix     string `json:"fix,omitempty"`

@@ -23,10 +23,10 @@ const (
 // AutoIdle is how long a server that was started on demand waits without use before it leaves.
 const AutoIdle = 30 * time.Minute
 
-const (
-	codeConfig  = "config.invalid"
-	codeProject = "project.missing"
-)
+const codeConfig = "config.invalid"
+
+// CodeNoProject is the code of the fault when no design folder is found.
+const CodeNoProject = "project.missing"
 
 // Config is what was set from outside.
 type Config struct {
@@ -90,7 +90,7 @@ func absolute(path, dir string) string {
 }
 
 func noProject(message string) error {
-	return fault.New(fault.NotFound, codeProject, message, "Run `oac init` in the project folder, or name it with --project")
+	return fault.New(fault.NotFound, CodeNoProject, message, "Run `oac init` in the project folder, or name it with --project")
 }
 
 // ID identifies a project without telling where it is.

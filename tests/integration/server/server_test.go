@@ -80,6 +80,8 @@ func (p *project) authorised(more map[string]string) map[string]string {
 type project struct {
 	t    *testing.T
 	root string
+	// port is the OAC_PORT of its commands, empty for none.
+	port string
 }
 
 // newProject makes an initialised folder whose server is ended when the test is, however it ends.
@@ -113,7 +115,7 @@ func (p *project) record() (record, bool) {
 func (p *project) command(ctx context.Context, args ...string) *exec.Cmd {
 	command := exec.CommandContext(ctx, binary, args...)
 	command.Dir = p.root
-	command.Env = append(os.Environ(), "OAC_PROJECT=", "OAC_PORT=")
+	command.Env = append(os.Environ(), "OAC_PROJECT=", "OAC_PORT="+p.port)
 	command.WaitDelay = time.Second
 	return command
 }
@@ -619,7 +621,38 @@ func TestServer_staysUpWhenAFileOrTheHistoryCannotBeUsed(t *testing.T) {
 func TestInit_saysWhenThereIsNoBrowser(t *testing.T) {
 	p := newProject(t)
 	t.Setenv("OAC_CHROMIUM", filepath.Join(p.root, "nothing"))
-	if out := p.ok("--project", filepath.Join(p.root, "another"), "init"); !strings.Contains(out, "created") || !strings.Contains(out, "no Chromium or Chrome was found") || !strings.Contains(out, "OAC_CHROMIUM") {
+	out, errs, exit := p.run("", "--project", filepath.Join(p.root, "another"), "init")
+	if exit != 0 || !strings.Contains(out, "created") || !strings.Contains(errs, "warning: OAC_CHROMIUM is") {
+		t.Error(out, errs)
+	}
+}
+
+func TestDoctor_saysWhatIsWrongAndHowToFixIt(t *testing.T) {
+	p := newProject(t)
+	if out := p.ok("doctor"); !strings.Contains(out, "ok: browser, ") || !strings.Contains(out, "ok: canvas, at http://127.0.0.1:") {
+		t.Error(out)
+	}
+	p.ok("stop")
+	taken, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = taken.Close() })
+	_, port, _ := net.SplitHostPort(taken.Addr().String())
+	p.port = port
+	t.Setenv("OAC_CHROMIUM", "/bin/false")
+	out, errs, exit := p.run("", "doctor")
+	for _, want := range []string{
+		"problem: browser, false was found but could not start", "problem: canvas, the server did not start: another program is using port " + port,
+		"\n  fix: Choose another", "2 of 2 checks failed",
+	} {
+		if exit != 1 || !strings.Contains(out+errs, want) {
+			t.Errorf("misses %q: %d %s%s", want, exit, out, errs)
+		}
+	}
+	p.port = ""
+	t.Setenv("OAC_CHROMIUM", "/nowhere")
+	if out := p.ok("status"); !strings.Contains(out, "problems 1\n  OAC_CHROMIUM is \"/nowhere\"") {
 		t.Error(out)
 	}
 }

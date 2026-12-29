@@ -14,6 +14,7 @@ const commandsHelp = `commands
   open                      print the viewer address
   serve [--port N] [--idle 30m]  run the server in the foreground
   stop                      stop the server
+  doctor                    check the browser and the server, and say how to fix them
   mcp                       speak MCP on standard input and output
   version
   help [operation]
@@ -26,7 +27,7 @@ Every operation: --field value, --field=value, repeat a flag for a list, JSON fo
 // overview lists what can be done.
 func overview(registry *operations.Registry) string {
 	var b strings.Builder
-	b.WriteString("oac <operation> [arguments]\n\noperations\n")
+	b.WriteString("oac <operation> [arguments]\n\nStart with `oac init` in your project, then `oac open`. If something fails, `oac doctor`.\n\noperations\n")
 	for _, o := range registry.All() {
 		fmt.Fprintf(&b, "  %-24s  %s\n", usage(o), o.Summary)
 	}

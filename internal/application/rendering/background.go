@@ -2,7 +2,9 @@ package rendering
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/fault"
 	"slices"
 	"sync"
 	"time"
@@ -150,7 +152,11 @@ func (s *Service) prepare(ctx context.Context, frameID string) {
 		return
 	}
 	s.prepared.put(v.doc.Hash, struct{}{})
-	if _, err := s.picture(ctx, v, preparedWidth); err != nil && ctx.Err() == nil {
+	_, err = s.picture(ctx, v, preparedWidth)
+	if f := new(fault.Error); errors.As(err, &f) && f.Kind == fault.Unavailable {
+		return // Status and check say what is wrong with the browser.
+	}
+	if err != nil && ctx.Err() == nil {
 		s.deps.Report(fmt.Errorf("prepare the picture of %s: %w", frameID, err))
 	}
 }

@@ -80,8 +80,6 @@ When you leave notes on the canvas, tell the agent to read them. It only notices
 
 ## If it doesn't work
 
-If the agent gets the error `browser.missing`, install Chromium or Chrome, or set `OAC_CHROMIUM` to its full path and restart the server with `oac stop`.
-
-Run `oac screenshot <frame>` in the project, with the name of any frame that `oac status` lists. It uses the server and the browser, so if it works, the problem is in the configuration of the agent. Otherwise, the error says what to fix.
+Run `oac doctor` in the project. It starts the browser and the server as the agent would, and says how to fix what fails, with the command that installs a browser on your system. If it finds nothing, the problem is in the configuration of the agent.
 
 Desktop apps often don't read the `PATH` of your shell. If yours can't find `oac`, write its full path, which `command -v oac` prints, as the command.

@@ -214,8 +214,12 @@ func listen(asked int, root string) (net.Listener, error) {
 	}
 	if asked != 0 {
 		listener, err := at(asked)
+		if errors.Is(err, fs.ErrPermission) {
+			return nil, fault.Newf(fault.Unavailable, codePort, "this user may not use port %d", asked).
+				WithFix("Choose one from 1024 up, or leave --port and OAC_PORT unset")
+		}
 		if err != nil {
-			return nil, fault.Newf(fault.Conflict, codePort, "port %d is taken", asked).
+			return nil, fault.Newf(fault.Conflict, codePort, "another program is using port %d", asked).
 				WithFix("Choose another, or leave --port and OAC_PORT unset")
 		}
 		return listener, nil
@@ -291,6 +295,10 @@ func assemble(ctx context.Context, spec serveSpec, port int) (*running, error) {
 		noting: notes,
 		reading: reading.New(reading.Deps{
 			Workspace: design, Boxes: renderer, ViewerURL: func() string { return address + "/" },
+			Browser: func() error {
+				_, err := chromium.Find(spec.options.Config.Chromium)
+				return err
+			},
 			OpenNotes: func() int { open, _ := notes.Pending(); return open },
 		}),
 		adopting:  adopting.New(adopting.Deps{Workspace: design, Project: files}),

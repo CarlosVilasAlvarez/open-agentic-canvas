@@ -91,7 +91,7 @@ func (f *Folder) apply(change workspace.Change) error {
 		return invalidPath(change.Path, "cannot have its folders: "+err.Error(), "use a path whose folders are not files")
 	}
 	// The dot keeps Load and Watch from seeing the half-written file.
-	temporary := path.Join(dir, ".oac-"+rand.Text())
+	temporary := path.Join(dir, temporaryPrefix+rand.Text())
 	err := f.root.WriteFile(temporary, change.Data, 0o666)
 	if err == nil {
 		err = f.root.Rename(temporary, change.Path)

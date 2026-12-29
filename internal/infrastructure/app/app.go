@@ -63,15 +63,15 @@ func registry(f features, design operations.Design, viewers operations.Viewers) 
 func Run(ctx context.Context, p Process) int {
 	configured, err := config.FromEnv(os.Getenv)
 	if err != nil {
-		return fail(p.Stderr, err)
+		return cli.Report(p.Stderr, err)
 	}
 	dir, err := os.Getwd()
 	if err != nil {
-		return fail(p.Stderr, fmt.Errorf("find the current folder: %w", err))
+		return cli.Report(p.Stderr, fmt.Errorf("find the current folder: %w", err))
 	}
 	executable, err := os.Executable()
 	if err != nil {
-		return fail(p.Stderr, fmt.Errorf("find the program: %w", err))
+		return cli.Report(p.Stderr, fmt.Errorf("find the program: %w", err))
 	}
 	operationList := registry(features{}, nil, nil)
 	command := &cli.App{
@@ -87,6 +87,7 @@ func Run(ctx context.Context, p Process) int {
 			_, err := chromium.Find(c.Chromium)
 			return err
 		},
+		TryBrowser: func(ctx context.Context, c config.Config) (string, error) { return chromium.Try(ctx, c.Chromium) },
 		Serve: func(ctx context.Context, options cli.ServeOptions) error {
 			root, err := projectRoot(options.Config, dir)
 			if err != nil {
@@ -100,12 +101,6 @@ func Run(ctx context.Context, p Process) int {
 		},
 	}
 	return command.Run(ctx, p.Args)
-}
-
-func fail(stderr io.Writer, err error) int {
-	// There is nowhere to report a failure to write an error.
-	_, _ = fmt.Fprintln(stderr, err)
-	return 1
 }
 
 // projectRoot names each project by one path, however it was reached.

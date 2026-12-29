@@ -159,7 +159,7 @@ report_browser() {
 	if found=$(browser); then
 		say "Browser: $found"
 	else
-		say "No Chromium or Chrome was found, and oac draws with one. Install it, or set OAC_CHROMIUM to its executable."
+		say "No Chromium or Chrome was found, and oac needs one to take screenshots and check designs. \`oac doctor\` says how to install it on this system."
 	fi
 }
 

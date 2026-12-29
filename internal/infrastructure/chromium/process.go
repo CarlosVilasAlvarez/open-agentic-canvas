@@ -14,8 +14,6 @@ import (
 	"sync"
 	"syscall"
 	"time"
-
-	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/fault"
 )
 
 var binaryNames = []string{"chromium", "chromium-browser", "google-chrome", "google-chrome-stable"}
@@ -49,8 +47,7 @@ func Find(binary string) (string, error) {
 			return path, nil
 		}
 	}
-	return "", fault.New(fault.Unavailable, "browser.missing", "no Chromium or Chrome was found, and oac draws and checks with it",
-		"Install one on the computer where oac runs, or set OAC_CHROMIUM to its executable. A server that is running needs `oac stop` to see the change")
+	return "", missing(binary)
 }
 
 // tail keeps the last bytes written to it.
@@ -72,16 +69,20 @@ func (t *tail) Write(p []byte) (int, error) {
 
 var (
 	logPrefix    = regexp.MustCompile(`^\[[^\]]*\]\s*`)
-	absolutePath = regexp.MustCompile(`(?:/[\w.+-]+)*/([\w.+-]+)`)
+	absolutePath = regexp.MustCompile(`(^|\s)(?:/[\w.+-]+)*/([\w.+-]+)`)
 )
+
+func (t *tail) text() string {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	return string(t.kept)
+}
 
 // summary is the last three lines, without log prefixes and directories.
 func (t *tail) summary() string {
-	t.mu.Lock()
-	defer t.mu.Unlock()
 	var lines []string
-	for line := range strings.SplitSeq(string(t.kept), "\n") {
-		line = absolutePath.ReplaceAllString(logPrefix.ReplaceAllString(strings.TrimSpace(line), ""), "$1")
+	for line := range strings.SplitSeq(t.text(), "\n") {
+		line = absolutePath.ReplaceAllString(logPrefix.ReplaceAllString(strings.TrimSpace(line), ""), "$1$2")
 		if line != "" {
 			lines = append(lines, line)
 		}
@@ -139,7 +140,7 @@ func (p *process) start(binary, userDataDir string) error {
 	closed := errors.Join(commandsRead.Close(), repliesWrite.Close())
 	if err != nil {
 		p.closePipes()
-		return startFault(err.Error())
+		return startFault(binary, "", err.Error())
 	}
 	if closed != nil {
 		p.stop()
@@ -206,16 +207,13 @@ func (p *process) failure(ctx context.Context, cause error) error {
 	if ctx.Err() != nil {
 		return context.Cause(ctx)
 	}
-	if said := p.stderr.summary(); said != "" {
-		return startFault(said)
+	ending := p.stderr.summary()
+	switch {
+	case ending != "":
+	case errors.Is(cause, context.DeadlineExceeded):
+		ending = "it did not answer"
+	default:
+		ending = "it ended without saying why"
 	}
-	return startFault(cause.Error())
-}
-
-func startFault(reason string) error {
-	fix := "run chromium --headless=new about:blank to see why it does not start"
-	if strings.Contains(strings.ToLower(reason), "sandbox") {
-		fix = "allow Chromium's sandbox (unprivileged user namespaces) and do not run as root"
-	}
-	return fault.New(fault.Unavailable, "browser.start", "Chromium could not start: "+absolutePath.ReplaceAllString(reason, "$1"), fix)
+	return startFault(p.cmd.Path, p.stderr.text(), ending)
 }

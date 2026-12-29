@@ -5,7 +5,6 @@ package cli
 import (
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"io"
 	"path/filepath"
@@ -13,7 +12,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/fault"
 	"github.com/nemetoncollective/open-agentic-canvas/internal/infrastructure/config"
 	"github.com/nemetoncollective/open-agentic-canvas/internal/infrastructure/operations"
 )
@@ -53,8 +51,10 @@ type App struct {
 	Connect func(config.Config) Server
 	// Browser says why the configured browser cannot be used, or nothing.
 	Browser func(config.Config) error
-	Serve   func(ctx context.Context, options ServeOptions) error
-	MCP     func(ctx context.Context, server Server) error
+	// TryBrowser starts it and says which one it is.
+	TryBrowser func(context.Context, config.Config) (string, error)
+	Serve      func(ctx context.Context, options ServeOptions) error
+	MCP        func(ctx context.Context, server Server) error
 }
 
 type command struct {
@@ -109,11 +109,12 @@ func (a *App) commands() map[string]ownCommand {
 	return map[string]ownCommand{
 		"help": help, "--help": help, "-h": help,
 		"version": version, "--version": version,
-		"init":  {run: func(_ context.Context, c command) error { return a.init(c) }},
-		"serve": {run: a.serve, takesArguments: true},
-		"open":  {run: a.open},
-		"stop":  {run: a.stop},
-		"mcp":   {run: func(ctx context.Context, c command) error { return a.MCP(ctx, a.Connect(c.config)) }},
+		"init":   {run: func(_ context.Context, c command) error { return a.init(c) }},
+		"serve":  {run: a.serve, takesArguments: true},
+		"open":   {run: a.open},
+		"doctor": {run: a.doctor},
+		"stop":   {run: a.stop},
+		"mcp":    {run: func(ctx context.Context, c command) error { return a.MCP(ctx, a.Connect(c.config)) }},
 	}
 }
 
@@ -178,13 +179,9 @@ func (a *App) init(c command) error {
 	if len(created) == 0 {
 		return a.print("design/ is already there; nothing changed")
 	}
-	text := "created " + strings.Join(created, ", ") + "\n" +
-		"`oac open` prints the address of the canvas; your agent starts with `oac guide`"
-	// The files are made all the same: the browser can come later.
-	if err := a.Browser(c.config); err != nil {
-		text += "\n\n" + err.Error()
-	}
-	return a.print(text)
+	a.warnOfBrowser(c.config)
+	return a.print("created " + strings.Join(created, ", ") + "\n" +
+		"`oac open` prints the address of the canvas; your agent starts with `oac guide`")
 }
 
 func (a *App) serve(ctx context.Context, c command) error {
@@ -200,6 +197,7 @@ func (a *App) serve(ctx context.Context, c command) error {
 		}
 		c.args = c.args[used:]
 	}
+	a.warnOfBrowser(options.Config)
 	return a.Serve(ctx, options)
 }
 
@@ -229,6 +227,7 @@ func (a *App) open(ctx context.Context, c command) error {
 	if err != nil {
 		return err
 	}
+	a.warnOfBrowser(c.config)
 	return a.print(info.URL() + "/")
 }
 
@@ -244,21 +243,4 @@ func (a *App) stop(ctx context.Context, c command) error {
 }
 
 // report writes an error the way an agent reads it and returns the exit code.
-func (a *App) report(err error) int {
-	code, message, fix, exit := "internal", err.Error(), "", exitFailed
-	var f *fault.Error
-	var usage *usageError
-	switch {
-	case errors.As(err, &usage):
-		code, message, fix, exit = "usage", usage.message, usage.fix, exitUsage
-	case errors.As(err, &f):
-		code, message, fix = f.Code, f.Message, f.Fix
-	}
-	text := code + ": " + message + "\n"
-	if fix != "" {
-		text += "fix: " + fix + "\n"
-	}
-	// There is nowhere to report a failure to write an error.
-	_, _ = io.WriteString(a.Stderr, text)
-	return exit
-}
+func (a *App) report(err error) int { return Report(a.Stderr, err) }

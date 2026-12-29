@@ -38,6 +38,7 @@ type server struct {
 	input             json.RawMessage
 	stopped           bool
 	err               error
+	browser           error
 }
 
 func (s *server) Call(_ context.Context, operation string, in json.RawMessage, accept string) ([]byte, error) {
@@ -65,10 +66,11 @@ func run(t *testing.T, s *server, args ...string) outcome {
 	var got outcome
 	app := &cli.App{
 		Registry: registry(), Version: "v1", Dir: t.Name(), Stdin: strings.NewReader("from stdin"), Stdout: &out, Stderr: &errs,
-		Connect: func(c config.Config) cli.Server { got.project = c.Project; return s },
-		Browser: func(config.Config) error { return nil },
-		Serve:   func(_ context.Context, o cli.ServeOptions) error { got.served = o; return nil },
-		MCP:     func(context.Context, cli.Server) error { got.spoke = true; return nil },
+		Connect:    func(c config.Config) cli.Server { got.project = c.Project; return s },
+		Browser:    func(config.Config) error { return s.browser },
+		TryBrowser: func(context.Context, config.Config) (string, error) { return "Chrome/1", s.browser },
+		Serve:      func(_ context.Context, o cli.ServeOptions) error { got.served = o; return nil },
+		MCP:        func(context.Context, cli.Server) error { got.spoke = true; return nil },
 	}
 	got.exit = app.Run(context.Background(), args)
 	got.stdout, got.stderr = out.String(), errs.String()
@@ -135,6 +137,7 @@ func TestRun_reportsMistakesWithAFix(t *testing.T) {
 		{[]string{"init", "folder"}, 2, `init does not take "folder"`},
 		{[]string{"stop", "--now"}, 2, `stop does not take "--now"`},
 		{[]string{"mcp", "x"}, 2, `mcp does not take "x"`},
+		{[]string{"doctor", "x"}, 2, `doctor does not take "x"`},
 		{[]string{"version", "x"}, 2, `version does not take "x"`},
 	}
 	for _, test := range tests {
@@ -152,7 +155,7 @@ func TestRun_printsFaultsAsCodeMessageAndFix(t *testing.T) {
 	}
 	for _, command := range []string{"open", "stop"} {
 		got = run(t, &server{err: errors.New("odd")}, command)
-		if got.exit != 1 || got.stderr != "internal: odd\n" {
+		if got.exit != 1 || !strings.HasPrefix(got.stderr, "internal: odd\nfix: Run `oac doctor`") {
 			t.Errorf("%s: %+v", command, got)
 		}
 	}
@@ -195,5 +198,34 @@ func TestRun_hasItsOwnCommands(t *testing.T) {
 	}
 	if got := run(t, &server{}, "mcp"); !got.spoke {
 		t.Error("mcp did not run")
+	}
+}
+
+func TestDoctor(t *testing.T) {
+	for name, c := range map[string]struct {
+		server server
+		exit   int
+		says   []string
+	}{
+		"all is well":     {server{}, 0, []string{"ok: oac v1", "ok: browser, Chrome/1", "ok: canvas, at http://127.0.0.1:4700/"}},
+		"no browser":      {server{browser: fault.New(fault.Unavailable, "a.b", "no browser", "get one")}, 1, []string{"problem: browser, no browser\n  fix: get one", "ok: canvas", "1 of 2 checks failed"}},
+		"no server":       {server{err: errors.New("odd")}, 1, []string{"ok: browser", "problem: canvas, odd\n  fix: "}},
+		"before oac init": {server{err: fault.New(fault.NotFound, config.CodeNoProject, "none", "init")}, 0, []string{"ok: canvas, none here yet: run `oac init`"}},
+	} {
+		got := run(t, &c.server, "doctor")
+		for _, want := range c.says {
+			if got.exit != c.exit || !strings.Contains(got.stdout+got.stderr, want) {
+				t.Errorf("%s: misses %q: %+v", name, want, got)
+			}
+		}
+	}
+}
+
+func TestRun_warnsEarlyThatThereIsNoBrowser(t *testing.T) {
+	for _, command := range []string{"open", "serve"} {
+		got := run(t, &server{browser: fault.New(fault.Unavailable, "a.b", "no browser", "get one")}, command)
+		if got.exit != 0 || got.stderr != "warning: no browser\nfix: get one\n" || strings.Contains(got.stdout, "browser") {
+			t.Errorf("%s: %+v", command, got)
+		}
 	}
 }
