@@ -17,11 +17,11 @@ export class FrameView implements PictureState {
   failed: string | null = null;
   live: LiveState | null = null;
   fetching = false;
-  private picture: HTMLImageElement | null = null;
-  private iframe: HTMLIFrameElement | null = null;
-  private ready = false;
-  private asked = 0;
-  private readonly questions = new Map<number, (marked: Marked) => void>();
+  #picture: HTMLImageElement | null = null;
+  #iframe: HTMLIFrameElement | null = null;
+  #ready = false;
+  #asked = 0;
+  readonly #questions = new Map<number, (marked: Marked) => void>();
 
   constructor(frame: Frame) {
     this.frame = frame;
@@ -34,17 +34,17 @@ export class FrameView implements PictureState {
 
   /** No picture is wanted while one is on its way or a ready iframe covers it. */
   get loading(): boolean {
-    return this.fetching || this.ready;
+    return this.fetching || this.#ready;
   }
 
   get isReady(): boolean {
-    return this.ready;
+    return this.#ready;
   }
 
   update(frame: Frame): void {
     const changed = frame.hash !== this.frame.hash;
     this.frame = frame;
-    if (changed && this.iframe !== null) void this.refresh(this.iframe);
+    if (changed && this.#iframe !== null) void this.#refresh(this.#iframe);
   }
 
   place({ x, y, width, height }: Rect): void {
@@ -63,9 +63,9 @@ export class FrameView implements PictureState {
     image.src = thumbUrl(request);
     try {
       await image.decode();
-      if (this.picture === null) this.box.prepend(image);
-      else this.picture.replaceWith(image);
-      this.picture = image;
+      if (this.#picture === null) this.box.prepend(image);
+      else this.#picture.replaceWith(image);
+      this.#picture = image;
       this.has = { hash: request.hash, width: request.width };
     } catch (error) {
       // No browser on the server, or the build is gone: the frame is shown live instead.
@@ -82,69 +82,69 @@ export class FrameView implements PictureState {
     iframe.title = this.frame.title || this.frame.id;
     iframe.tabIndex = -1;
     iframe.src = renderUrl(this.frame.id);
-    this.iframe = iframe;
+    this.#iframe = iframe;
     this.live = { paused: false, offSince: null };
     this.box.append(iframe);
     this.box.classList.add('loading');
   }
 
   drop(): void {
-    this.iframe?.remove();
-    this.iframe = null;
+    this.#iframe?.remove();
+    this.#iframe = null;
     this.live = null;
-    this.ready = false;
+    this.#ready = false;
     this.box.classList.remove('ready', 'active', 'loading');
   }
 
   pause(now: number): void {
     if (this.live === null) return;
     this.live = { paused: true, offSince: this.live.offSince ?? now };
-    this.send({ type: 'pause' });
+    this.#send({ type: 'pause' });
   }
 
   resume(): void {
     if (this.live === null) return;
     this.live = { paused: false, offSince: null };
-    this.send({ type: 'resume' });
+    this.#send({ type: 'resume' });
   }
 
   markReady(): void {
-    this.ready = true;
+    this.#ready = true;
     this.box.classList.add('ready');
     this.box.classList.remove('loading');
-    if (this.live?.paused) this.send({ type: 'pause' });
+    if (this.live?.paused) this.#send({ type: 'pause' });
   }
 
   async ask(at: Point): Promise<Marked | null> {
-    if (!this.ready) return null;
-    const id = ++this.asked;
-    const answer = new Promise<Marked>((resolve) => this.questions.set(id, resolve));
-    this.send({ type: 'at', id, ...at });
+    if (!this.#ready) return null;
+    const id = ++this.#asked;
+    const answer = new Promise<Marked>((resolve) => this.#questions.set(id, resolve));
+    this.#send({ type: 'at', id, ...at });
     const late = new Promise<null>((resolve) => window.setTimeout(resolve, ANSWER_MS, null));
     const marked = await Promise.race([answer, late]);
-    this.questions.delete(id);
+    this.#questions.delete(id);
     return marked;
   }
 
   answered(id: number, marked: Marked): void {
-    this.questions.get(id)?.(marked);
+    this.#questions.get(id)?.(marked);
   }
 
   owns(source: MessageEventSource): boolean {
-    return this.iframe?.contentWindow === source;
+    return this.#iframe?.contentWindow === source;
   }
 
-  private send(command: HostCommand): void {
+  #send(command: HostCommand): void {
     // The sandbox gives the board an opaque origin, which only '*' can address.
-    this.iframe?.contentWindow?.postMessage(hostMessage(command), '*');
+    this.#iframe?.contentWindow?.postMessage(hostMessage(command), '*');
   }
 
-  private async refresh(iframe: HTMLIFrameElement): Promise<void> {
+  async #refresh(iframe: HTMLIFrameElement): Promise<void> {
     const hash = this.frame.hash;
-    const html = this.ready ? await fetchBuild(this.frame.id) : null;
-    if (iframe !== this.iframe || hash !== this.frame.hash) return;
+    const html = this.#ready ? await fetchBuild(this.frame.id) : null;
+    if (iframe !== this.#iframe || hash !== this.frame.hash) return;
     if (html === null) iframe.src = renderUrl(this.frame.id);
-    else this.send({ type: 'update', html });
+    else this.#send({ type: 'update', html });
   }
 }
 

@@ -1,3 +1,4 @@
+import { boardRuntime } from '../shared/runtime.ts';
 import { movements } from './animations.ts';
 import { readPage } from './facts.ts';
 import { measureElements } from './measure.ts';
@@ -5,12 +6,8 @@ import { breakpoints, honoursReducedMotion } from './rules-css.ts';
 import { judge, motionProblems, smallPrint, spreads } from './rules.ts';
 import type { Measurement, Problem } from './types.ts';
 
-interface Runtime {
-  __oac?: { settle(): void };
-}
-
 const settle = (): void => {
-  (window as Runtime).__oac?.settle();
+  boardRuntime()?.settle();
 };
 
 function measure(): Measurement {

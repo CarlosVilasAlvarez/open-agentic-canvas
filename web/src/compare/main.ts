@@ -12,150 +12,152 @@ interface Kept {
 }
 
 class Comparison {
-  private readonly stage = byId('stage', HTMLElement);
-  private readonly shown = byId('shown', HTMLDivElement);
-  private readonly strip = byId('strip', HTMLOListElement);
-  private readonly ask = byId('ask', HTMLButtonElement);
-  private readonly told = byId('told', HTMLParagraphElement);
-  private readonly sideButton = byId('side', HTMLButtonElement);
-  private readonly oneButton = byId('one', HTMLButtonElement);
-  private readonly screens = new Map<number, Screen>();
-  private readonly entries: HTMLButtonElement[];
-  private notes: readonly Note[] = [];
-  private isSide = window.innerWidth >= ROOM_FOR_TWO;
-  private picked: number;
+  readonly #stage = byId('stage', HTMLElement);
+  readonly #shown = byId('shown', HTMLDivElement);
+  readonly #strip = byId('strip', HTMLOListElement);
+  readonly #ask = byId('ask', HTMLButtonElement);
+  readonly #told = byId('told', HTMLParagraphElement);
+  readonly #sideButton = byId('side', HTMLButtonElement);
+  readonly #oneButton = byId('one', HTMLButtonElement);
+  readonly #screens = new Map<number, Screen>();
+  readonly #entries: HTMLButtonElement[];
+  #notes: readonly Note[] = [];
+  #isSide = window.innerWidth >= ROOM_FOR_TWO;
+  #picked: number;
+  readonly #subject: Subject;
 
-  constructor(private readonly subject: Subject) {
+  constructor(subject: Subject) {
+    this.#subject = subject;
     const kept = window.history.state as Kept | null;
-    this.picked = Math.min(kept?.picked ?? subject.picked, subject.designs.length - 1);
-    this.isSide = kept?.isSide ?? this.isSide;
+    this.#picked = Math.min(kept?.picked ?? subject.picked, subject.designs.length - 1);
+    this.#isSide = kept?.isSide ?? this.#isSide;
     document.title = subject.title;
     byId('title', HTMLHeadingElement).textContent = subject.title;
     byId('canvas', HTMLAnchorElement).href = subject.back;
     byId('modes', HTMLDivElement).hidden = subject.designs.length < 2;
-    this.entries = subject.designs.map((design, index) => this.entry(design, index));
-    this.strip.hidden = subject.designs.length < 2;
-    this.strip.replaceChildren(
-      ...this.entries.map((entry) => {
+    this.#entries = subject.designs.map((design, index) => this.#entry(design, index));
+    this.#strip.hidden = subject.designs.length < 2;
+    this.#strip.replaceChildren(
+      ...this.#entries.map((entry) => {
         const item = create('li');
         item.append(entry);
         return item;
       }),
     );
-    this.listen();
-    this.render();
-    void this.refetchNotes();
+    this.#listen();
+    this.#render();
+    void this.#refetchNotes();
   }
 
-  private listen(): void {
-    this.sideButton.addEventListener('click', () => {
-      this.arrange(true);
+  #listen(): void {
+    this.#sideButton.addEventListener('click', () => {
+      this.#arrange(true);
     });
-    this.oneButton.addEventListener('click', () => {
-      this.arrange(false);
+    this.#oneButton.addEventListener('click', () => {
+      this.#arrange(false);
     });
-    this.ask.addEventListener('click', () => void this.tell());
+    this.#ask.addEventListener('click', () => void this.#tell());
     new ResizeObserver(() => {
-      this.draw();
-    }).observe(this.stage);
+      this.#draw();
+    }).observe(this.#stage);
     window.addEventListener('keydown', (event) => {
       if (event.ctrlKey || event.metaKey || event.altKey) return;
-      this.press(event.key);
+      this.#press(event.key);
     });
     const events = new EventSource('/view/events');
-    events.addEventListener('notes', () => void this.refetchNotes());
+    events.addEventListener('notes', () => void this.#refetchNotes());
     for (const kind of ['frames', 'canvas'] as const) {
-      events.addEventListener(kind, () => void this.followChanges());
+      events.addEventListener(kind, () => void this.#followChanges());
     }
   }
 
-  private async followChanges(): Promise<void> {
+  async #followChanges(): Promise<void> {
     const pictures = ({ designs }: Subject): string => designs.map(({ thumb }) => thumb).join(' ');
     try {
       const now = await fetchSubject(window.location.pathname);
-      if (pictures(now) === pictures(this.subject)) return;
+      if (pictures(now) === pictures(this.#subject)) return;
     } catch (error) {
       if (!(error instanceof NothingError)) throw error;
     }
-    const kept: Kept = { picked: this.picked, isSide: this.isSide };
+    const kept: Kept = { picked: this.#picked, isSide: this.#isSide };
     window.history.replaceState(kept, '');
     window.location.reload();
   }
 
-  private press(key: string): void {
-    const { length } = this.subject.designs;
+  #press(key: string): void {
+    const { length } = this.#subject.designs;
     const number = Number(key);
-    if (key === 'ArrowRight') this.pick(step(this.picked, 1, length));
-    else if (key === 'ArrowLeft') this.pick(step(this.picked, -1, length));
-    else if (key === 's' || key === 'S') this.arrange(!this.isSide);
-    else if (key === 'Escape') window.location.href = this.subject.back;
-    else if (number >= 1 && number <= length) this.pick(number - 1);
+    if (key === 'ArrowRight') this.#pick(step(this.#picked, 1, length));
+    else if (key === 'ArrowLeft') this.#pick(step(this.#picked, -1, length));
+    else if (key === 's' || key === 'S') this.#arrange(!this.#isSide);
+    else if (key === 'Escape') window.location.href = this.#subject.back;
+    else if (number >= 1 && number <= length) this.#pick(number - 1);
   }
 
-  private arrange(isSide: boolean): void {
-    this.isSide = isSide;
-    this.render();
+  #arrange(isSide: boolean): void {
+    this.#isSide = isSide;
+    this.#render();
   }
 
-  private pick(index: number): void {
-    this.picked = index;
-    this.render();
-    this.entries[index]?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  #pick(index: number): void {
+    this.#picked = index;
+    this.#render();
+    this.#entries[index]?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
 
-  private visible(): number[] {
-    const { designs, fixed } = this.subject;
-    if (!this.isSide) return [this.picked];
+  #visible(): number[] {
+    const { designs, fixed } = this.#subject;
+    if (!this.#isSide) return [this.#picked];
     if (fixed === null) return designs.map((_, index) => index);
-    return this.picked === fixed ? [fixed] : [this.picked, fixed];
+    return this.#picked === fixed ? [fixed] : [this.#picked, fixed];
   }
 
-  private render(): void {
-    const visible = this.visible();
+  #render(): void {
+    const visible = this.#visible();
     visible.forEach((index, order) => {
-      this.screenOf(index)?.box.style.setProperty('order', String(order));
+      this.#screenOf(index)?.box.style.setProperty('order', String(order));
     });
-    for (const [index, { box }] of this.screens) {
+    for (const [index, { box }] of this.#screens) {
       box.classList.toggle('away', !visible.includes(index));
-      box.classList.toggle('picked', this.subject.fixed === null && index === this.picked);
+      box.classList.toggle('picked', this.#subject.fixed === null && index === this.#picked);
     }
-    this.entries.forEach((entry, index) => {
-      entry.setAttribute('aria-current', String(index === this.picked));
+    this.#entries.forEach((entry, index) => {
+      entry.setAttribute('aria-current', String(index === this.#picked));
     });
-    this.sideButton.setAttribute('aria-pressed', String(this.isSide));
-    this.oneButton.setAttribute('aria-pressed', String(!this.isSide));
-    this.showAsk();
-    this.draw();
+    this.#sideButton.setAttribute('aria-pressed', String(this.#isSide));
+    this.#oneButton.setAttribute('aria-pressed', String(!this.#isSide));
+    this.#showAsk();
+    this.#draw();
   }
 
-  private showAsk(): void {
-    const { designs, ask, asked } = this.subject;
-    const design = designs[this.picked];
-    const chosen = this.subject.chosen(this.notes);
+  #showAsk(): void {
+    const { designs, ask, asked } = this.#subject;
+    const design = designs[this.#picked];
+    const chosen = this.#subject.chosen(this.#notes);
     byId('act', HTMLDivElement).hidden = design === undefined || designs.length < 2;
-    this.ask.hidden = design?.note === null;
-    this.ask.disabled = chosen === this.picked;
-    this.ask.textContent = this.ask.disabled ? asked : ask;
-    this.told.textContent = this.ask.disabled
+    this.#ask.hidden = design?.note === null;
+    this.#ask.disabled = chosen === this.#picked;
+    this.#ask.textContent = this.#ask.disabled ? asked : ask;
+    this.#told.textContent = this.#ask.disabled
       ? 'Your agent is told. If it is not working now, tell it to read your notes.'
       : [design?.name, design?.detail].filter(Boolean).join(': ');
   }
 
-  private screenOf(index: number): Screen | undefined {
-    const known = this.screens.get(index);
-    const design = this.subject.designs[index];
+  #screenOf(index: number): Screen | undefined {
+    const known = this.#screens.get(index);
+    const design = this.#subject.designs[index];
     if (known !== undefined || design === undefined) return known;
     const screen = new Screen(design, () => {
-      this.draw();
+      this.#draw();
     });
-    this.screens.set(index, screen);
-    this.shown.append(screen.box);
+    this.#screens.set(index, screen);
+    this.#shown.append(screen.box);
     return screen;
   }
 
-  private draw(): void {
-    const screens = this.visible().flatMap((index) => this.screenOf(index) ?? []);
-    const room = { width: this.stage.clientWidth, height: this.stage.clientHeight - CAPTION };
+  #draw(): void {
+    const screens = this.#visible().flatMap((index) => this.#screenOf(index) ?? []);
+    const room = { width: this.#stage.clientWidth, height: this.#stage.clientHeight - CAPTION };
     const scale = scaleFor(
       screens.map(({ size }) => size),
       room,
@@ -163,7 +165,7 @@ class Comparison {
     for (const screen of screens) screen.draw(scale);
   }
 
-  private entry(design: Design, index: number): HTMLButtonElement {
+  #entry(design: Design, index: number): HTMLButtonElement {
     const entry = create('button');
     entry.type = 'button';
     const picture = create('img');
@@ -173,29 +175,29 @@ class Comparison {
     entry.append(picture, create('strong', '', design.name), create('span', '', design.detail));
     if (design.detail !== '') entry.title = design.detail;
     entry.addEventListener('click', () => {
-      this.pick(index);
+      this.#pick(index);
     });
     return entry;
   }
 
-  private async tell(): Promise<void> {
-    const note = this.subject.designs[this.picked]?.note;
+  async #tell(): Promise<void> {
+    const note = this.#subject.designs[this.#picked]?.note;
     if (note === undefined || note === null) return;
-    this.ask.disabled = true;
+    this.#ask.disabled = true;
     try {
       await leaveNote(note);
-      await this.refetchNotes();
+      await this.#refetchNotes();
     } catch (error) {
       if (!(error instanceof NoteError)) throw error;
-      this.told.textContent = `${error.message}.`;
-      this.ask.disabled = false;
+      this.#told.textContent = `${error.message}.`;
+      this.#ask.disabled = false;
     }
   }
 
-  private async refetchNotes(): Promise<void> {
+  async #refetchNotes(): Promise<void> {
     try {
-      this.notes = await fetchNotes();
-      this.showAsk();
+      this.#notes = await fetchNotes();
+      this.#showAsk();
     } catch (error) {
       // A server without notes can still compare.
       if (!(error instanceof NoteError)) throw error;

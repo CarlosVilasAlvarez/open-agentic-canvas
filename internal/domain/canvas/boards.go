@@ -3,6 +3,8 @@ package canvas
 import (
 	"slices"
 	"strings"
+
+	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/slug"
 )
 
 func (c *Canvas) RenameBoard(from, to string) {
@@ -17,7 +19,7 @@ func (c *Canvas) RenameBoard(from, to string) {
 			return
 		}
 		delete(taken, f.ID)
-		f.ID = free(to+rest, taken)
+		f.ID = slug.Free(to+rest, taken.has)
 		taken[f.ID] = true
 	})
 	c.renameVariants(from, to)
@@ -28,7 +30,7 @@ func (c *Canvas) renameVariants(from, to string) {
 	for _, p := range c.Pages {
 		for i := range p.Sections {
 			if p.Sections[i].ID == from+VariantsSuffix {
-				p.Sections[i].ID = free(to+VariantsSuffix, taken)
+				p.Sections[i].ID = slug.Free(to+VariantsSuffix, taken.has)
 			}
 		}
 	}

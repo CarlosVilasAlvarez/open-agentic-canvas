@@ -1,3 +1,4 @@
+import { selfAndAncestors } from '../shared/dom.ts';
 import { CLEAR, compose, parseColor } from './color.ts';
 import type { Color, Layer, Painted } from './color.ts';
 import type { Box } from './types.ts';
@@ -23,13 +24,11 @@ function imageOf(element: Element, style: CSSStyleDeclaration): Layer['image'] {
   return background.includes('url(') ? 'image' : 'gradient';
 }
 
-function opacityOf(element: Element): number {
-  let opacity = 1;
-  for (let up: Element | null = element; up !== null; up = up.parentElement) {
-    opacity *= Number(getComputedStyle(up).opacity);
-  }
-  return opacity;
-}
+const opacityOf = (element: Element): number =>
+  selfAndAncestors(element).reduce(
+    (opacity, up) => opacity * Number(getComputedStyle(up).opacity),
+    1,
+  );
 
 function layer(element: Element, text: Element): Layer {
   const style = getComputedStyle(element);
@@ -42,12 +41,6 @@ function layer(element: Element, text: Element): Layer {
   };
 }
 
-const ancestry = (element: Element): Element[] => {
-  const chain: Element[] = [];
-  for (let up: Element | null = element; up !== null; up = up.parentElement) chain.push(up);
-  return chain;
-};
-
 /**
  * In paint order. `elementsFromPoint` only sees the viewport, hence the scroll; where the text
  * cannot be hit, its ancestors stand in.
@@ -56,9 +49,9 @@ function stack(element: Element, at: Box): Element[] {
   scrollTo(at.x + at.w / 2 - innerWidth / 2, at.y + at.h / 2 - innerHeight / 2);
   const hit = document.elementsFromPoint(at.x + at.w / 2 - scrollX, at.y + at.h / 2 - scrollY);
   const from = hit.indexOf(element);
-  if (from < 0) return ancestry(element);
+  if (from < 0) return selfAndAncestors(element);
   const below = hit.slice(from);
-  return [...below, ...ancestry(element).filter((up) => !below.includes(up))];
+  return [...below, ...selfAndAncestors(element).filter((up) => !below.includes(up))];
 }
 
 export function paintOf(element: Element, line: Box): Painted {

@@ -63,7 +63,7 @@ func (o ownFiles) trim(dir string, limit int64) error {
 
 func (o ownFiles) SaveShot(_ context.Context, name string, data []byte) (string, error) {
 	saved := path.Join(shots, path.Base(name))
-	return path.Join(config.DesignDir, ".oac", saved), o.save(saved, data)
+	return path.Join(config.DesignDir, config.PrivateDir, saved), o.save(saved, data)
 }
 
 func thumbName(hash string, width int) string {

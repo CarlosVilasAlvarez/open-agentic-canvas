@@ -2,9 +2,7 @@ package delivering
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
-	"net/url"
 	"sync"
 
 	"github.com/nemetoncollective/open-agentic-canvas/internal/application/ports"
@@ -25,11 +23,11 @@ func (s *Service) openFrame(ctx context.Context, frame canvas.Frame, scale float
 	if err != nil {
 		return Shown{}, err
 	}
-	width, height := doc.Size.Width, doc.Size.Height
-	if doc.Size.Auto {
-		height = guessHeight(width)
+	width, height := doc.Size.Width, doc.Size.WindowHeight()
+	address, err := ports.RenderURL(s.deps.BaseURL(), frame, 0)
+	if err != nil {
+		return Shown{}, err
 	}
-	address := s.deps.BaseURL() + "/render/" + url.PathEscape(frame.ID) + query(frame)
 	page, err := s.deps.Browser.Open(ctx, ports.PageSpec{URL: address, Width: width, Height: height, Scale: scale})
 	if err != nil {
 		return Shown{}, fmt.Errorf("open %s: %w", frame.ID, err)
@@ -47,27 +45,6 @@ func (s *Service) openFrame(ctx context.Context, frame canvas.Frame, scale float
 		return Shown{}, err
 	}
 	return view, nil
-}
-
-// The frame's settings go in the URL so that a made-up frame renders too.
-func query(frame canvas.Frame) string {
-	values := url.Values{"size": {frame.Size}}
-	if frame.Theme != "" {
-		values.Set("theme", frame.Theme)
-	}
-	if len(frame.State) > 0 {
-		if data, err := json.Marshal(frame.State); err == nil {
-			values.Set("state", string(data))
-		}
-	}
-	return "?" + values.Encode()
-}
-
-func guessHeight(width int) int {
-	if width < 600 {
-		return 844
-	}
-	return 900
 }
 
 func (s *Service) rest(ctx context.Context, page ports.Page) error {

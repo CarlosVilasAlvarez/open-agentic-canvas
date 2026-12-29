@@ -47,12 +47,6 @@ func (s *Service) Playable(id string) (*flow.Playable, error) {
 	return playable(now, id, &flow.Flow{Start: id})
 }
 
-const (
-	phoneWidth  = 500
-	phoneHeight = 844
-	wideHeight  = 900
-)
-
 func playable(s *workspace.Snapshot, id string, f *flow.Flow) (*flow.Playable, error) {
 	start, err := s.Frame(f.Start)
 	if err != nil {
@@ -62,12 +56,7 @@ func playable(s *workspace.Snapshot, id string, f *flow.Flow) (*flow.Playable, e
 	if err != nil {
 		return nil, err
 	}
-	if size.Auto {
-		size = canvas.Size{Width: size.Width, Height: wideHeight}
-		if size.Width <= phoneWidth {
-			size.Height = phoneHeight
-		}
-	}
+	size = canvas.Size{Width: size.Width, Height: size.WindowHeight()}
 	c, err := s.Canvas()
 	if err != nil {
 		return nil, err

@@ -66,14 +66,14 @@ func TestRename_derivedElementOfAComponent(t *testing.T) {
 func TestRename_faults(t *testing.T) {
 	cases := []struct{ target, to, code string }{
 		{"nope", "x", "target.missing"},
-		{"cart", "home", "rename.exists"},
-		{"cart", "c-x", "rename.name"},
-		{"cart", "A B", "rename.name"},
-		{"cart-error", "x", "rename.target"},
-		{"tokens.json", "x", "rename.target"},
+		{"cart", "home", "name.taken"},
+		{"cart", "c-x", "name.invalid"},
+		{"cart", "A B", "name.invalid"},
+		{"cart-error", "x", "file.target"},
+		{"tokens.json", "x", "file.target"},
 		{"cart/nope", "x", "element.missing"},
-		{"cart/row", "pay", "rename.exists"},
-		{"cart/row", "a b", "rename.name"},
+		{"cart/row", "pay", "name.taken"},
+		{"cart/row", "a b", "name.invalid"},
 	}
 	for _, c := range cases {
 		f := start(t, shop)
@@ -134,12 +134,9 @@ func TestRename_refusesWhenAFileThatMayReferToItCannotBeRead(t *testing.T) {
 		"flows/f.json":           `{"start":"a","steps":[{"tap":"row"}`,
 		"boards/b.html":          `<main><p data-id="row">x</p></main>`,
 	}
-	for target, path := range map[string]string{"c-button": "boards/bad.html", "a": "", "b/row": "flows/f.json"} {
+	for target, path := range map[string]string{"c-button": "boards/bad.html", "a": "flows/f.json", "b/row": "flows/f.json"} {
 		f := start(t, files)
 		_, err := f.service.Rename(ctx, editing.RenameInput{Target: target, To: "other"})
-		if path == "" {
-			continue
-		}
 		f.fails(err, "rename.unreadable", path)
 		f.file("boards/a.html", files["boards/a.html"])
 	}

@@ -1,7 +1,6 @@
 package noting
 
 import (
-	"cmp"
 	"context"
 	"fmt"
 	"slices"
@@ -149,16 +148,13 @@ func (n Note) line() string {
 		line += ". Says " + said
 	}
 	if n.Done {
-		line += " (done" + cmp.Or(replied(n.Reply), ")")
+		line += " (done"
+		if n.Reply != "" {
+			line += ": " + strconv.Quote(n.Reply)
+		}
+		line += ")"
 	}
 	return line
-}
-
-func replied(reply string) string {
-	if reply == "" {
-		return ""
-	}
-	return ": " + strconv.Quote(reply) + ")"
 }
 
 func (n Note) where() string {

@@ -1,3 +1,4 @@
+import { ADDRESS, selfAndAncestors } from '../shared/dom.ts';
 import type { FlowStep } from '../shared/messages.ts';
 import type { Clock } from '../shared/clock.ts';
 import { findElement, isVisible, requireElement } from './find.ts';
@@ -64,23 +65,15 @@ async function tap(name: string, stage: Stage, pace: Pace): Promise<void> {
     top === null ||
     !(element.contains(top) || top.contains(element) || isLabelOf(top, element))
   ) {
-    const cover = top?.getAttribute('data-oid') ?? top?.localName ?? 'nothing';
+    const cover = top?.getAttribute(ADDRESS) ?? top?.localName ?? 'nothing';
     throw new StepError(`"${name}" cannot be tapped: "${cover}" is on top of it`);
   }
   const at = { bubbles: true, cancelable: true, composed: true, clientX: x, clientY: y };
-  for (const kind of ['pointerdown', 'mousedown']) {
-    element.dispatchEvent(
-      kind.startsWith('p') ? new PointerEvent(kind, at) : new MouseEvent(kind, at),
-    );
-  }
+  button(element, 'down', at);
   if (element instanceof HTMLElement || element instanceof SVGElement) {
     element.focus({ preventScroll: true });
   }
-  for (const kind of ['pointerup', 'mouseup']) {
-    element.dispatchEvent(
-      kind.startsWith('p') ? new PointerEvent(kind, at) : new MouseEvent(kind, at),
-    );
-  }
+  button(element, 'up', at);
   if (element instanceof HTMLElement) {
     element.click();
   } else {
@@ -88,12 +81,17 @@ async function tap(name: string, stage: Stage, pace: Pace): Promise<void> {
   }
 }
 
+function button(element: Element, phase: 'down' | 'up', at: MouseEventInit): void {
+  element.dispatchEvent(new PointerEvent(`pointer${phase}`, at));
+  element.dispatchEvent(new MouseEvent(`mouse${phase}`, at));
+}
+
 const isLabelOf = (top: Element, element: Element): boolean =>
   element instanceof HTMLInputElement && [...(element.labels ?? [])].some((l) => l.contains(top));
 
 async function reach(element: Element, stage: Stage, pace: Pace) {
   if (!isVisible(element)) {
-    throw new StepError(`"${element.getAttribute('data-oid') ?? ''}" is not visible`);
+    throw new StepError(`"${element.getAttribute(ADDRESS) ?? ''}" is not visible`);
   }
   await scrollTo(element, stage.clock, pace.scroll);
   const { left, top, width, height } = element.getBoundingClientRect();
@@ -169,12 +167,9 @@ export async function scrollTo(element: Element, clock: Clock, duration: number)
 }
 
 function scrollersOf(element: Element): Element[] {
-  const boxes: Element[] = [];
-  for (let box = element.parentElement; box !== null; box = box.parentElement) {
-    if (box.scrollHeight > box.clientHeight || box.scrollWidth > box.clientWidth) {
-      boxes.push(box);
-    }
-  }
+  const boxes = selfAndAncestors(element)
+    .slice(1)
+    .filter((box) => box.scrollHeight > box.clientHeight || box.scrollWidth > box.clientWidth);
   const page = document.scrollingElement;
   return page === null || boxes.includes(page) ? boxes : [...boxes, page];
 }

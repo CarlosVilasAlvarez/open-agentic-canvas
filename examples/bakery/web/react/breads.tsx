@@ -45,7 +45,7 @@ function Bread({ item, index, onChange }: BreadProps) {
     >
       <svg viewBox="0 0 56 56" aria-hidden className="size-[56px] min-[700px]:size-[96px]">
         <rect width="56" height="56" rx="12" className="fill-ground" />
-        {index === 2 ? <Croissant /> : <Loaf />}
+        {item.shape === 'croissant' ? <Croissant /> : <Loaf />}
       </svg>
       <div>
         <h2 className="text-strong">{item.name}</h2>

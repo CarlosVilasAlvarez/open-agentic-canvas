@@ -79,15 +79,21 @@ func (s Size) At(width int) Size {
 	if width == s.Width {
 		return s
 	}
-	switch at := (Size{Width: width, Height: 900}); {
-	case width <= widestPhone:
-		at.Height = 844
-		return at
-	case width > 1440:
-		at.Height = width * 9 / 16
-		return at
+	if width > 1440 {
+		return Size{Width: width, Height: width * 9 / 16}
+	}
+	return Size{Width: width, Height: Size{Width: width, Auto: true}.WindowHeight()}
+}
+
+// WindowHeight is the height of the window that shows a size, also for one that grows with its content.
+func (s Size) WindowHeight() int {
+	switch {
+	case !s.Auto:
+		return s.Height
+	case s.Width <= widestPhone:
+		return 844
 	default:
-		return at
+		return 900
 	}
 }
 
@@ -102,6 +108,19 @@ func (s Size) Medium() Medium {
 		return Screen
 	}
 	return Picture
+}
+
+// PaperHeight is the height of one printed page, 0 when a flowing size has no paper shape.
+func (s Size) PaperHeight() int {
+	if !s.Auto {
+		return s.Height
+	}
+	for _, p := range presets {
+		if p.medium == Paper && p.width == s.Width && p.height > 0 {
+			return p.height
+		}
+	}
+	return 0
 }
 
 func side(digits string) (int, bool) {

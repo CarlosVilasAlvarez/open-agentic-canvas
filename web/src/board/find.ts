@@ -1,4 +1,4 @@
-import { ADDRESS } from './template.ts';
+import { ADDRESS } from '../shared/dom.ts';
 
 export class MissingElementError extends Error {
   constructor(name: string, board: string, near: readonly string[]) {

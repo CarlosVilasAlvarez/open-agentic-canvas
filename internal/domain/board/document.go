@@ -90,15 +90,8 @@ func orEmpty(values map[string]any) map[string]any {
 	return values
 }
 
-// 794x1123 is A4 and 816x1056 is Letter, in CSS px.
 func pageCSS(size canvas.Size) string {
-	height := size.Height
-	if size.Auto {
-		papers := map[int]int{794: 1123, 816: 1056}
-		if height = papers[size.Width]; height == 0 {
-			return ""
-		}
-	}
+	height := size.PaperHeight()
 	if height == 0 {
 		return ""
 	}

@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 
 import { copyFileSync, existsSync, mkdirSync, rmSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
 
 import { build } from 'esbuild';
 
-const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+import { ROOT } from './sources.mjs';
+
 const SOURCES = join(ROOT, 'web/src');
 const DIST = join(ROOT, 'internal/infrastructure/webassets/dist');
 const ICON = join(SOURCES, 'shared/icon.svg');

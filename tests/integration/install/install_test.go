@@ -19,6 +19,8 @@ import (
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/nemetoncollective/open-agentic-canvas/tests/testkit"
 )
 
 const (
@@ -56,14 +58,8 @@ func binary(t *testing.T) []byte {
 	if built != nil {
 		return built
 	}
-	out := filepath.Join(t.TempDir(), "oac")
-	build := exec.Command("go", "build", "-ldflags", "-s -w -X main.version="+tag, "-o", out, "./cmd/oac")
-	build.Dir = repository
-	build.Env = append(os.Environ(), "CGO_ENABLED=0")
-	if said, err := build.CombinedOutput(); err != nil {
-		t.Fatal(err, string(said))
-	}
-	data, err := os.ReadFile(out)
+	t.Setenv("CGO_ENABLED", "0")
+	data, err := os.ReadFile(testkit.Build(t, "-ldflags", "-s -w -X main.version="+tag))
 	if err != nil {
 		t.Fatal(err)
 	}

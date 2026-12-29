@@ -46,8 +46,8 @@ const (
 	headerLimit   = 10 * time.Second
 	rootCheck     = 250 * time.Millisecond
 	idleChecks    = 10
-	fastest       = 20 * time.Millisecond
-	slowest       = 5 * time.Second
+	minIdleCheck  = 20 * time.Millisecond
+	maxIdleCheck  = 5 * time.Second
 )
 
 type serveSpec struct {
@@ -93,7 +93,7 @@ func serve(ctx context.Context, spec serveSpec) (err error) {
 	if err != nil {
 		return err
 	}
-	port := portOf(listener)
+	port := listener.Addr().(*net.TCPAddr).Port
 	r, err := assemble(ctx, spec, port)
 	if err != nil {
 		return errors.Join(err, listener.Close())
@@ -220,13 +220,6 @@ func listen(asked int, root string) (net.Listener, error) {
 		WithFix("Give one with --port")
 }
 
-// Errors cannot happen: every listener here is TCP.
-func portOf(listener net.Listener) int {
-	_, port, _ := net.SplitHostPort(listener.Addr().String())
-	n, _ := strconv.Atoi(port)
-	return n
-}
-
 func browserScripts(names ...string) (map[string]string, error) {
 	texts := map[string]string{}
 	for _, name := range names {
@@ -296,7 +289,7 @@ func assemble(ctx context.Context, spec serveSpec, port int) (*running, error) {
 	}
 	f.delivery = delivering.New(delivering.Deps{
 		Workspace: design, Browser: browser, BaseURL: base, Project: files, Shots: own,
-		Measure: measurer{renderer}, Fetcher: downloader{},
+		Measure: Measurer{renderer}, Fetcher: downloader{},
 		CaptureScript: scripts["capture.js"], RuntimeScript: scripts["board.js"],
 		Prototypes: f.playing, Player: delivering.PlayerFiles{
 			Page: scripts["player.html"], Style: scripts["player.css"],
@@ -325,7 +318,7 @@ func (r *running) wait(ctx context.Context, idle time.Duration) {
 		<-ctx.Done()
 		return
 	}
-	ticker := time.NewTicker(min(max(idle/idleChecks, fastest), slowest))
+	ticker := time.NewTicker(min(max(idle/idleChecks, minIdleCheck), maxIdleCheck))
 	defer ticker.Stop()
 	for r.handler.Idle() < idle {
 		select {

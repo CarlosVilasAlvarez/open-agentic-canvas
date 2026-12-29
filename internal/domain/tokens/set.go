@@ -177,7 +177,7 @@ func (s *Set) checkNames() error {
 		return fault.New(fault.Invalid, codeName, message, "Rename one of them")
 	}
 	for _, t := range s.texts {
-		for _, suffix := range append([]string{""}, textFields[1:]...) {
+		for _, suffix := range append([]string{""}, variableFields...) {
 			name := strings.TrimSuffix("text-"+t.written.Name+"-"+suffix, "-")
 			if err := claim(name, textKey+"."+t.written.Name); err != nil {
 				return err

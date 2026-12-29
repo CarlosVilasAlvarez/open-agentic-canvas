@@ -2,18 +2,16 @@
 
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
-import { dirname, join, relative, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { join, relative } from 'node:path';
 
 import ts from 'typescript';
 
 import { measureProgram } from './complexity-web.mjs';
 import { compare, FRAGMENT_WIDTH, LIMIT, lowerBaseline, measure } from './complexity.mjs';
+import { isProduction, ROOT } from './sources.mjs';
 
-const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const BASELINE = join(ROOT, 'complexity-baseline.json');
 const WEB = 'web';
-const TEST_SUPPORT = /^(tests|internal\/testdoubles)\//;
 const MAX_OUTPUT_BYTES = 64 * 1024 * 1024;
 
 class MissingSourcesError extends Error {}
@@ -32,7 +30,7 @@ function measureGo() {
   const inProduction = (entries) =>
     entries
       .map((entry) => ({ ...entry, path: relative(ROOT, entry.path) }))
-      .filter(({ path }) => !TEST_SUPPORT.test(path));
+      .filter(({ path }) => isProduction(path));
   return measure({
     ...facts,
     functions: inProduction(facts.functions),
@@ -55,7 +53,7 @@ function measureWeb() {
   const pathOf = (file) => relative(ROOT, file.fileName);
   const files = program
     .getSourceFiles()
-    .filter((file) => pathOf(file).startsWith(`${WEB}/src/`) && !pathOf(file).endsWith('.test.ts'));
+    .filter((file) => pathOf(file).startsWith(`${WEB}/src/`) && isProduction(pathOf(file)));
   return measure(measureProgram(program, files, pathOf));
 }
 

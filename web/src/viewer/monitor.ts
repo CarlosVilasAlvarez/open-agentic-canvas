@@ -3,25 +3,25 @@
 import { byId, create } from '../shared/dom.ts';
 import { LEFT_FULL } from '../shared/messages.ts';
 
-export const fullUrl = (id: string): string => `/play/${encodeURIComponent(id)}?full`;
+export const playUrl = (id: string): string => `/play/${encodeURIComponent(id)}`;
 
 class Monitor {
-  private player: HTMLIFrameElement | null = null;
-  private readonly covered = [byId('stage', HTMLElement), byId('bar', HTMLElement)];
-  private opener: HTMLElement | null = null;
+  #player: HTMLIFrameElement | null = null;
+  readonly #covered = [byId('stage', HTMLElement), byId('bar', HTMLElement)];
+  #opener: HTMLElement | null = null;
 
   constructor() {
     document.addEventListener('fullscreenchange', () => {
-      if (document.fullscreenElement === null) this.close();
+      if (document.fullscreenElement === null) this.#close();
     });
     window.addEventListener('message', ({ source, data }: MessageEvent<unknown>) => {
-      if (data === LEFT_FULL && source === this.player?.contentWindow) this.close();
+      if (data === LEFT_FULL && source === this.#player?.contentWindow) this.#close();
     });
   }
 
   open(link: HTMLAnchorElement): void {
-    this.player?.remove();
-    this.opener = link;
+    this.#player?.remove();
+    this.#opener = link;
     const player = create('iframe');
     player.id = 'monitor';
     player.title = 'Play';
@@ -29,23 +29,23 @@ class Monitor {
     player.addEventListener('load', () => {
       player.focus();
     });
-    this.player = player;
+    this.#player = player;
     document.body.append(player);
-    this.cover(true);
+    this.#cover(true);
     // Without this, such as on an iPhone, the design still gets the whole window.
     if (document.fullscreenEnabled) void document.documentElement.requestFullscreen();
   }
 
-  private cover(isCovered: boolean): void {
-    for (const part of this.covered) part.inert = isCovered;
+  #cover(isCovered: boolean): void {
+    for (const part of this.#covered) part.inert = isCovered;
   }
 
-  private close(): void {
-    if (this.player === null) return;
-    this.player.remove();
-    this.player = null;
-    this.cover(false);
-    this.opener?.focus();
+  #close(): void {
+    if (this.#player === null) return;
+    this.#player.remove();
+    this.#player = null;
+    this.#cover(false);
+    this.#opener?.focus();
     if (document.fullscreenElement !== null) void document.exitFullscreen();
   }
 }

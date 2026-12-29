@@ -1,15 +1,7 @@
-import {
-  ADDRESS,
-  addressed,
-  boxOf,
-  idOf,
-  isVisible,
-  ownText,
-  parentsOf,
-  textRects,
-} from './dom.ts';
+import { ADDRESS } from '../shared/dom.ts';
+import { addressed, boxOf, idOf, isVisible, ownText, parentsOf, textRects } from './dom.ts';
 import { countLines, rounded } from './geometry.ts';
-import { nameOf, roleOf } from './names.ts';
+import { elementRole, nameOf } from './names.ts';
 import { styleRules, usedVariables } from './rules-css.ts';
 import type { Rule } from './rules-css.ts';
 import { PROPERTIES, pickStyles } from './styles.ts';
@@ -28,12 +20,7 @@ const above = (element: Element): Element =>
   element.parentElement?.closest(`[${ADDRESS}]`) ?? document.body;
 
 function measureOne(element: Element, rules: readonly Rule[]): Omit<Measured, 'parent'> {
-  const role = roleOf(
-    element.localName,
-    element.getAttribute('type')?.toLowerCase() ?? '',
-    element.getAttribute('role') ?? '',
-    element.hasAttribute('href'),
-  );
+  const role = elementRole(element);
   const styles = pickStyles(reader(element), reader(above(element)));
   const vars = usedVariables(element, rules, Object.keys(styles));
   const component = element.getAttribute('data-c')?.split(' ')[0];

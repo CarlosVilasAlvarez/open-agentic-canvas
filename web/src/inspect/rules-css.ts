@@ -7,58 +7,46 @@ export interface Rule {
 
 interface Grouping {
   cssRules?: CSSRuleList;
-  conditionText?: string;
-  media?: MediaList;
   start?: string;
+}
+
+interface Found {
+  rule: CSSRule;
+  scope: string;
 }
 
 const applies = (rule: CSSRule): boolean =>
   !(rule instanceof CSSMediaRule) || matchMedia(rule.conditionText).matches;
 
-function walk(
+function* rulesIn(
   rules: CSSRuleList,
+  enters: (rule: CSSRule) => boolean,
   scope: string,
-  visit: (rule: CSSRule, scope: string) => void,
-): void {
+): Generator<Found> {
   for (const rule of rules) {
-    visit(rule, scope);
+    yield { rule, scope };
     const { cssRules, start } = rule as Grouping;
-    if (cssRules !== undefined && applies(rule)) {
-      walk(cssRules, start ?? scope, visit);
+    if (cssRules !== undefined && enters(rule)) {
+      yield* rulesIn(cssRules, enters, start ?? scope);
     }
   }
 }
 
-function eachRule(visit: (rule: CSSRule, scope: string) => void): void {
-  for (const sheet of document.styleSheets) {
-    walk(sheet.cssRules, '', visit);
-  }
+function allRules(enters: (rule: CSSRule) => boolean = () => true): Found[] {
+  return [...document.styleSheets].flatMap((sheet) => [...rulesIn(sheet.cssRules, enters, '')]);
 }
 
 export function styleRules(): Rule[] {
-  const found: Rule[] = [];
-  eachRule((rule, scope) => {
-    if (rule instanceof CSSStyleRule) {
-      found.push({ selector: rule.selectorText, style: rule.style, scope });
-    }
-  });
-  return found;
+  return allRules(applies).flatMap(({ rule, scope }) =>
+    rule instanceof CSSStyleRule ? [{ selector: rule.selectorText, style: rule.style, scope }] : [],
+  );
 }
 
 export function honoursReducedMotion(): boolean {
-  let found = false;
-  for (const sheet of document.styleSheets) {
-    const scan = (rules: CSSRuleList): void => {
-      for (const rule of rules) {
-        found ||=
-          rule instanceof CSSMediaRule && rule.conditionText.includes('prefers-reduced-motion');
-        const inner = (rule as Grouping).cssRules;
-        if (inner !== undefined) scan(inner);
-      }
-    };
-    scan(sheet.cssRules);
-  }
-  return found;
+  return allRules().some(
+    ({ rule }) =>
+      rule instanceof CSSMediaRule && rule.conditionText.includes('prefers-reduced-motion'),
+  );
 }
 
 const LENGTH = /([\d.]+)(px|em|rem)/g;
@@ -72,18 +60,10 @@ export const widthsIn = (condition: string): number[] =>
     .map(([, amount, unit]) => Math.round(Number(amount) * (unit === 'px' ? 1 : FONT_SIZE)));
 
 export function breakpoints(): number[] {
-  const found = new Set<number>();
-  const scan = (rules: CSSRuleList): void => {
-    for (const rule of rules) {
-      if (rule instanceof CSSMediaRule) {
-        for (const width of widthsIn(rule.conditionText)) found.add(width);
-      }
-      const inner = (rule as Grouping).cssRules;
-      if (inner !== undefined) scan(inner);
-    }
-  };
-  for (const sheet of document.styleSheets) scan(sheet.cssRules);
-  return [...found].sort((a, b) => a - b);
+  const widths = allRules().flatMap(({ rule }) =>
+    rule instanceof CSSMediaRule ? widthsIn(rule.conditionText) : [],
+  );
+  return [...new Set(widths)].sort((a, b) => a - b);
 }
 
 function matches(element: Element, { selector, scope }: Rule): boolean {

@@ -16,9 +16,6 @@ import (
 	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/tokens"
 )
 
-// Tailwind makes its classes from these namespaces.
-var themeNames = map[string]string{"space": "spacing", "spacing": "spacing", "radius": "radius", "color": "color", "font": "font", "shadow": "shadow"}
-
 func theme(set *tokens.Set) string {
 	var b strings.Builder
 	b.WriteString("@import \"tailwindcss\";\n@theme {\n")
@@ -43,11 +40,11 @@ func theme(set *tokens.Set) string {
 func themeTokens(b *strings.Builder, all []tokens.Token) {
 	for _, t := range all {
 		group, rest, _ := strings.Cut(t.Path, ".")
-		namespace, known := themeNames[group]
-		if !known {
-			namespace = group
+		// Tailwind makes its spacing classes from --spacing-*.
+		if group == "space" {
+			group = "spacing"
 		}
-		name := strings.Trim(namespace+"-"+strings.ReplaceAll(rest, ".", "-"), "-")
+		name := strings.Trim(group+"-"+strings.ReplaceAll(rest, ".", "-"), "-")
 		fmt.Fprintf(b, "  --%s: %s;\n", name, t.Resolved)
 	}
 }
@@ -87,7 +84,7 @@ func (p *Packager) board(sc Screen) error {
 	styles, _ := p.now.File(workspace.StylesFile)
 	html := oidAttr.ReplaceAllString(markup.Render(doc.Content), "")
 	page := "<!doctype html>\n<meta charset=\"utf-8\">\n<link rel=\"stylesheet\" href=\"../tokens.css\">\n" +
-		"<style>\n*,*::before,*::after{box-sizing:border-box}body{margin:0}\n" + endOfStyle.ReplaceAllString(string(styles.Data)+css, `<\/$1`) + "</style>\n" +
+		styleElement("\n*,*::before,*::after{box-sizing:border-box}body{margin:0}\n"+string(styles.Data)+css) + "\n" +
 		strings.ReplaceAll(html, "assets/", "../assets/") + "\n"
 	p.add("boards/"+sc.board+".html", page)
 	p.add("boards/"+sc.board+".source.html", boardText(p.now, sc.board))

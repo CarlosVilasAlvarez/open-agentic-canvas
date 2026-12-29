@@ -98,14 +98,14 @@ func (b *builder) set(name, word string) error {
 	if err != nil {
 		return err
 	}
-	property := b.properties[name]
-	switch property.kind {
+	declared, known := b.properties[name]
+	switch declared.kind {
 	case "array":
 		list, _ := b.fields[name].([]any)
 		b.fields[name] = append(list, elements(text)...)
 		return nil
 	case "":
-		if _, known := b.properties[name]; known && json.Valid([]byte(text)) {
+		if known && json.Valid([]byte(text)) {
 			return b.once(name, json.RawMessage(text))
 		}
 	}

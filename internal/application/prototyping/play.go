@@ -12,6 +12,7 @@ import (
 
 	"github.com/nemetoncollective/open-agentic-canvas/internal/application/ports"
 	"github.com/nemetoncollective/open-agentic-canvas/internal/application/workspace"
+	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/canvas"
 	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/fault"
 	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/flow"
 )
@@ -203,10 +204,12 @@ func (r *run) open(ctx context.Context, target, board string, state map[string]a
 
 func (r *run) load(ctx context.Context, target string, state map[string]any) (ports.Page, error) {
 	p := r.playable
-	page, err := r.service.deps.Browser.Open(ctx, ports.PageSpec{
-		URL:   renderURL(r.service.deps.BaseURL(), target, p, state),
-		Width: p.Width, Height: p.Height,
-	})
+	frame := canvas.Frame{ID: target, Size: p.Size, Theme: p.Theme, State: state}
+	address, err := ports.RenderURL(r.service.deps.BaseURL(), frame, 0)
+	if err != nil {
+		return nil, err
+	}
+	page, err := r.service.deps.Browser.Open(ctx, ports.PageSpec{URL: address, Width: p.Width, Height: p.Height})
 	if err != nil {
 		return nil, fmt.Errorf("open %s: %w", target, err)
 	}
@@ -257,8 +260,10 @@ func (r *run) step(ctx context.Context, step flow.Step) (StepResult, error) {
 		result.Failure = r.missingBoard(target)
 	case kind == "go":
 		err = r.open(ctx, target, target, nil)
-	case kind == "set" && r.refused(step) != "":
-		result.Failure = r.refused(step)
+	case kind == "set":
+		if result.Failure = r.refused(step); result.Failure == "" {
+			result.Failure, err = r.perform(ctx, step)
+		}
 	case kind == "expect" && isBoard:
 		result.Failure, err = r.expectBoard(ctx, target)
 	default:
@@ -348,4 +353,12 @@ func (r *run) refused(step flow.Step) string {
 		messages = append(messages, refused.Message+". "+refused.Fix)
 	}
 	return strings.Join(messages, "; ")
+}
+
+func javascript(function string, argument any) (string, error) {
+	data, err := json.Marshal(argument)
+	if err != nil {
+		return "", fmt.Errorf("write the argument of %s: %w", function, err)
+	}
+	return function + "(" + string(data) + ")", nil
 }

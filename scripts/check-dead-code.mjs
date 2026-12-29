@@ -2,15 +2,12 @@
 // Integration tests count as users.
 
 import { execFileSync } from 'node:child_process';
-import { dirname, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
 
 import { findDeadFunctions, parseUnreachable } from './dead-code.mjs';
+import { isProduction, ROOT } from './sources.mjs';
 
-const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const DEADCODE = 'golang.org/x/tools/cmd/deadcode@v0.54.0';
 const INTEGRATION = ['-test', '-tags', 'integration', './tests/...'];
-const TEST_SUPPORT = /^internal\/testdoubles\//;
 const MAX_OUTPUT_BYTES = 64 * 1024 * 1024;
 
 const go = (...args) =>
@@ -26,7 +23,7 @@ const dead = findDeadFunctions({
   unreachableFromBinaries: unreachable('./...'),
   unreachableFromIntegration: unreachable(...INTEGRATION),
   integrationPackages: go('list', '-deps', ...INTEGRATION).split('\n'),
-}).filter(({ path }) => !TEST_SUPPORT.test(path));
+}).filter(({ path }) => isProduction(path));
 
 if (dead.length > 0) {
   console.error('Nothing in production reaches these functions:');

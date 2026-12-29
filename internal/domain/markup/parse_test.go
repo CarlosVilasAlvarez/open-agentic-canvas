@@ -179,7 +179,7 @@ func TestNode_readsAndChangesTheTree(t *testing.T) {
 	}
 }
 
-func TestParse_isFastOnALargeBoard(t *testing.T) {
+func TestParse_readsEveryElementOfALargeBoard(t *testing.T) {
 	d := parse(t, strings.Repeat(`<div class="row" data-id="r"><span>Total &amp; tax</span><img src="a.png"></div>`+"\n", 2500))
 	count := 0
 	for range d.Elements() {

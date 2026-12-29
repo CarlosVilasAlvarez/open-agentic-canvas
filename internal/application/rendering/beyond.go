@@ -61,7 +61,7 @@ func (s *Service) sweep(ctx context.Context, v view, reach trial.Reach) ([]Findi
 }
 
 func checkAt(ctx context.Context, page ports.Page, size canvas.Size) (found []Finding, err error) {
-	if err := page.Resize(ctx, size.Width, viewport(size)); err != nil {
+	if err := page.Resize(ctx, size.Width, size.WindowHeight()); err != nil {
 		return nil, fmt.Errorf("resize: %w", err)
 	}
 	err = page.Evaluate(ctx, "window.oacInspect.checkResized("+held(size)+")", &found)

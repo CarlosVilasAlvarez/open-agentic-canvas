@@ -14,9 +14,9 @@ import (
 )
 
 const (
-	codeRename = "rename.target"
-	codeExists = "rename.exists"
-	codeTo     = "rename.name"
+	codeTarget  = "file.target"
+	codeTaken   = "name.taken"
+	codeBadName = "name.invalid"
 )
 
 var elementName = regexp.MustCompile(`^[A-Za-z0-9][\w-]*$`)
@@ -26,9 +26,7 @@ type RenameInput struct {
 	To     string `json:"to" required:"true" doc:"the new name, without path: receipt, c-action or pay-now"`
 }
 
-type RenameOutput = Output
-
-func (s *Service) Rename(ctx context.Context, in RenameInput) (RenameOutput, error) {
+func (s *Service) Rename(ctx context.Context, in RenameInput) (Output, error) {
 	snapshot := s.workspace.Snapshot()
 	found, err := target.Resolve(snapshot, in.Target)
 	if err != nil {
@@ -74,11 +72,11 @@ func newName(b *batch, kind workspace.Kind, to string) (string, error) {
 		name = path.Name
 	}
 	if !canvas.ValidName(name) || kind == workspace.Boards && strings.HasPrefix(name, "c-") {
-		return "", fault.Newf(fault.Invalid, codeTo, "%q cannot name a %s", to, kind.Name).
+		return "", fault.Newf(fault.Invalid, codeBadName, "%q cannot name a %s", to, kind.Name).
 			WithFix("Use lowercase letters, digits and -; boards cannot start with c-")
 	}
 	if b.has(kind.Path(name)) {
-		return "", fault.Newf(fault.Conflict, codeExists, "there is already a %s %q", kind.Name, name).
+		return "", fault.Newf(fault.Conflict, codeTaken, "there is already a %s %q", kind.Name, name).
 			WithFix("Choose another name, or delete %s first", kind.Path(name))
 	}
 	return name, nil
@@ -86,11 +84,11 @@ func newName(b *batch, kind workspace.Kind, to string) (string, error) {
 
 func whole(sent string, found target.Target) error {
 	if found.Kind == (workspace.Kind{}) {
-		return fault.Newf(fault.Invalid, codeRename, "%s is not a board, component, flow or element", sent).
+		return fault.Newf(fault.Invalid, codeTarget, "%s is not a board, component, flow or element", sent).
 			WithFix("Write the new file and delete the old one")
 	}
 	if found.Frame != nil && sent != found.Name && sent != found.Path {
-		return fault.Newf(fault.Invalid, codeRename, "%s is a frame of the board %s", sent, found.Name).
+		return fault.Newf(fault.Invalid, codeTarget, "%s is a frame of the board %s", sent, found.Name).
 			WithFix("Send %s, or retitle the frame with canvas update-frame", found.Name)
 	}
 	return nil
@@ -266,11 +264,11 @@ func renameSteps(b *batch, renamed elementRename) error {
 
 func freeElement(parsed target.Source, node *markup.Node, to string) error {
 	if other, taken := parsed.Element(to); taken && other != node {
-		return fault.Newf(fault.Conflict, codeExists, "there is already an element %q", to).
+		return fault.Newf(fault.Conflict, codeTaken, "there is already an element %q", to).
 			WithFix("Choose a name that no element of the file has")
 	}
 	if !elementName.MatchString(to) {
-		return fault.Newf(fault.Invalid, codeTo, "%q cannot name an element", to).
+		return fault.Newf(fault.Invalid, codeBadName, "%q cannot name an element", to).
 			WithFix("Use letters, digits and -, without the board: pay-now")
 	}
 	return nil

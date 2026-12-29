@@ -7,6 +7,7 @@ import (
 	"regexp"
 	"slices"
 	"strconv"
+	"strings"
 )
 
 // Joins only what Chromium prints: a classic cross-reference table and no object streams. Anything
@@ -209,7 +210,7 @@ func (m *Merger) write() []byte {
 	out.WriteString("%PDF-1.4\n%\xd3\xeb\xe9\xe1\n")
 	all := append([][]byte{
 		[]byte(fmt.Sprintf("<</Type/Catalog/Pages %d 0 R>>", pagesNumber)),
-		[]byte(fmt.Sprintf("<</Type/Pages/Count %d/Kids[%s]>>", len(m.kids), bytes.Join(asBytes(m.kids), []byte(" ")))),
+		[]byte(fmt.Sprintf("<</Type/Pages/Count %d/Kids[%s]>>", len(m.kids), strings.Join(m.kids, " "))),
 	}, m.objects...)
 	offsets := make([]int, len(all))
 	for i, body := range all {
@@ -223,14 +224,6 @@ func (m *Merger) write() []byte {
 	}
 	fmt.Fprintf(&out, "trailer\n<</Size %d/Root 1 0 R>>\nstartxref\n%d\n%%%%EOF\n", len(all)+1, at)
 	return out.Bytes()
-}
-
-func asBytes(texts []string) [][]byte {
-	out := make([][]byte, len(texts))
-	for i, text := range texts {
-		out[i] = []byte(text)
-	}
-	return out
 }
 
 func mergePDF(files [][]byte) ([]byte, error) {

@@ -6,12 +6,10 @@ package rendering_test
 import (
 	"bytes"
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"image/png"
 	"io/fs"
-	"net/http"
 	"net/http/httptest"
 	"os"
 	"slices"
@@ -26,6 +24,7 @@ import (
 	"github.com/nemetoncollective/open-agentic-canvas/internal/infrastructure/chromium"
 	"github.com/nemetoncollective/open-agentic-canvas/internal/infrastructure/webassets"
 	"github.com/nemetoncollective/open-agentic-canvas/internal/testdoubles"
+	"github.com/nemetoncollective/open-agentic-canvas/tests/testkit"
 )
 
 const tokens = `{"color":{"ink":"#111111","paper":"#ffffff","accent":"#1d46c4"},"space":{"4":"16px"},
@@ -99,74 +98,6 @@ var design = map[string]string{
 {"id":"tall","board":"tall","size":"390xauto"},{"id":"tower","board":"tower","size":"390xauto"},{"id":"moving","board":"moving","size":"phone"}]}]}]}`,
 }
 
-func serve(t *testing.T, space *workspace.Workspace) string {
-	t.Helper()
-	bundles := webassets.Files()
-	mux := http.NewServeMux()
-	mux.HandleFunc("/_oac/{file}", func(w http.ResponseWriter, r *http.Request) {
-		data, err := fs.ReadFile(bundles, r.PathValue("file"))
-		if err != nil {
-			http.NotFound(w, r)
-			return
-		}
-		w.Header().Set("Content-Type", "text/javascript")
-		_, _ = w.Write(data)
-	})
-	mux.HandleFunc("/render/assets/{path...}", func(w http.ResponseWriter, r *http.Request) {
-		asset(w, r, space)
-	})
-	mux.HandleFunc("/render/{frame}", func(w http.ResponseWriter, r *http.Request) {
-		render(w, r, space)
-	})
-	server := httptest.NewServer(mux)
-	t.Cleanup(server.Close)
-	return server.URL
-}
-
-func asset(w http.ResponseWriter, r *http.Request, space *workspace.Workspace) {
-	file, ok := space.Snapshot().File("assets/" + r.PathValue("path"))
-	if !ok {
-		http.NotFound(w, r)
-		return
-	}
-	read, _, err := space.ReadFile(r.Context(), file.Path)
-	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
-		return
-	}
-	if strings.HasSuffix(file.Path, ".svg") {
-		w.Header().Set("Content-Type", "image/svg+xml")
-	}
-	_, _ = w.Write(read.Data)
-}
-
-func render(w http.ResponseWriter, r *http.Request, space *workspace.Workspace) {
-	now := space.Snapshot()
-	frame, err := now.Frame(r.PathValue("frame"))
-	if err != nil {
-		http.Error(w, err.Error(), http.StatusNotFound)
-		return
-	}
-	query := r.URL.Query()
-	if size := query.Get("size"); size != "" {
-		frame.Size = size
-	}
-	frame.Theme = query.Get("theme")
-	if state := query.Get("state"); state != "" {
-		if err := json.Unmarshal([]byte(state), &frame.State); err != nil {
-			http.Error(w, err.Error(), http.StatusBadRequest)
-			return
-		}
-	}
-	doc, err := now.Build(frame)
-	if err != nil {
-		http.Error(w, err.Error(), http.StatusBadRequest)
-		return
-	}
-	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	_, _ = w.Write([]byte(doc.HTML))
-}
-
 func start(t *testing.T) (*rendering.Service, *testdoubles.PictureStore, *workspace.Workspace) {
 	t.Helper()
 	return startWith(t, design)
@@ -184,14 +115,15 @@ func startWith(t *testing.T, files map[string]string) (*rendering.Service, *test
 			t.Error(err)
 		}
 	})
-	url := serve(t, space)
+	server := httptest.NewServer(testkit.Boards(space))
+	t.Cleanup(server.Close)
 	scripts, err := fs.ReadFile(webassets.Files(), "inspect.js")
 	if err != nil {
 		t.Fatal("run `make web` first: ", err)
 	}
 	store := &testdoubles.PictureStore{}
 	service := rendering.New(rendering.Deps{
-		Workspace: space, Browser: browser, BaseURL: func() string { return url }, Scripts: string(scripts),
+		Workspace: space, Browser: browser, BaseURL: func() string { return server.URL }, Scripts: string(scripts),
 		Shots: store, Files: store, Thumbnails: store, Report: func(err error) { t.Error(err) },
 	})
 	return service, store, space
@@ -274,11 +206,11 @@ func TestInspect_measuresTheFrameAndNamesTokens(t *testing.T) {
 
 func pngSize(t *testing.T, data []byte) (int, int) {
 	t.Helper()
-	if len(data) < 24 || !bytes.HasPrefix(data, []byte("\x89PNG")) {
-		t.Fatal("not a PNG")
+	config, err := png.DecodeConfig(bytes.NewReader(data))
+	if err != nil {
+		t.Fatal(err)
 	}
-	be := func(b []byte) int { return int(b[0])<<24 | int(b[1])<<16 | int(b[2])<<8 | int(b[3]) }
-	return be(data[16:20]), be(data[20:24])
+	return config.Width, config.Height
 }
 
 func TestScreenshot_takesFramesElementsAndMoments(t *testing.T) {

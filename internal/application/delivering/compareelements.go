@@ -1,6 +1,7 @@
 package delivering
 
 import (
+	"cmp"
 	"fmt"
 	"slices"
 	"strings"
@@ -38,16 +39,7 @@ func newMatcher(elements []Seen) matcher {
 // otherName lets the name of a design element match the test id or id of the built one.
 func otherName(e Seen, key int) string {
 	if key == 0 {
-		return firstOf(e.TestID, e.ID)
-	}
-	return ""
-}
-
-func firstOf(values ...string) string {
-	for _, v := range values {
-		if v != "" {
-			return v
-		}
+		return cmp.Or(e.TestID, e.ID)
 	}
 	return ""
 }

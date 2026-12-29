@@ -11,21 +11,14 @@ import (
 	"github.com/nemetoncollective/open-agentic-canvas/internal/infrastructure/webfonts"
 )
 
-const defaultHeartbeat = 15 * time.Second
-
 type Deps struct {
 	Operations *operations.Registry
 	Design     Design
-	// May be nil.
 	Thumbnails Thumbnails
-	// May be nil.
-	Past Past
-	// May be nil.
-	Notes Notes
-	// May be nil.
-	Playable Playable
-	// May be nil.
-	Fonts Fonts
+	Past       Past
+	Notes      Notes
+	Playable   Playable
+	Fonts      Fonts
 	// The built browser files.
 	Bundles fs.FS
 	Hub     *Hub
@@ -37,8 +30,6 @@ type Deps struct {
 	Project string
 	PID     int
 	Log     *slog.Logger
-	// 0 means defaultHeartbeat.
-	Heartbeat time.Duration
 }
 
 type Server struct {
@@ -48,13 +39,8 @@ type Server struct {
 }
 
 func New(deps Deps) *Server {
-	if deps.Heartbeat <= 0 {
-		deps.Heartbeat = defaultHeartbeat
-	}
 	s := &Server{deps: deps, activity: newActivity(time.Now)}
-	if deps.Thumbnails != nil {
-		deps.Thumbnails.OnHeight(s.measured)
-	}
+	deps.Thumbnails.OnHeight(s.measured)
 	s.handler = s.guard(s.routes())
 	return s
 }

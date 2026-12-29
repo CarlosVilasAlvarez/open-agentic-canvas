@@ -38,6 +38,16 @@ func (w *Workspace) Revision(rev int) (Revision, error) {
 		WithFix("Revisions go from 1 to %d", w.lastRev())
 }
 
+// StateAt maps each path there was at a revision to the hash of its content.
+func (w *Workspace) StateAt(rev int) (map[string]string, error) {
+	if _, err := w.Revision(rev); err != nil {
+		return nil, err
+	}
+	w.writing.Lock()
+	defer w.writing.Unlock()
+	return w.stateAt(rev), nil
+}
+
 // Content is nil only for the empty hash: a Change with nil Data deletes the file.
 func (w *Workspace) Content(ctx context.Context, hash string) ([]byte, error) {
 	if hash == "" {
@@ -93,12 +103,10 @@ func (w *Workspace) Undo(ctx context.Context) (Result, error) {
 
 // Restore with no paths restores the whole design.
 func (w *Workspace) Restore(ctx context.Context, rev int, paths []string) (Result, error) {
-	if _, err := w.Revision(rev); err != nil {
+	target, err := w.StateAt(rev)
+	if err != nil {
 		return Result{}, err
 	}
-	w.writing.Lock()
-	target := w.stateAt(rev)
-	w.writing.Unlock()
 	restored := 0
 	if len(paths) == 0 {
 		restored = rev

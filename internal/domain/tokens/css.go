@@ -46,9 +46,9 @@ func textVariables(b *strings.Builder, t TextStyle) {
 	fmt.Fprintf(b, "%s:%s %s/%s %s;", prefix,
 		asCSS(cmp.Or(t.Weight, "400")), asCSS(t.Size),
 		asCSS(cmp.Or(t.Line, "normal")), asCSS(cmp.Or(t.Font, "sans-serif")))
-	for _, v := range [][2]string{{"size", t.Size}, {"weight", t.Weight}, {"line", t.Line}, {"spacing", t.Spacing}} {
-		if v[1] != "" {
-			fmt.Fprintf(b, "%s-%s:%s;", prefix, v[0], asCSS(v[1]))
+	for _, field := range variableFields {
+		if value := *t.field(field); value != "" {
+			fmt.Fprintf(b, "%s-%s:%s;", prefix, field, asCSS(value))
 		}
 	}
 }

@@ -2,9 +2,9 @@ import type { Action, Path } from '../expression/actions.ts';
 import type { Environment, Segment } from '../expression/expression.ts';
 import { format, truthy } from '../expression/values.ts';
 import type { Value } from '../expression/values.ts';
+import { ADDRESS } from '../shared/dom.ts';
 import { Scope } from './scope.ts';
 import { readPath } from './state.ts';
-import { ADDRESS } from './template.ts';
 import type { ElementTemplate, Template } from './template.ts';
 
 export interface ElementView {

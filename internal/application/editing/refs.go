@@ -36,7 +36,7 @@ func renamed(text, to string, patterns ...*regexp.Regexp) []markup.Edit {
 
 // Flows that are not JSON are left alone.
 func (b *batch) eachFlow(rewrite func(flow *jsonfile.Object) bool) {
-	for _, path := range b.snapshot.Paths(flowsDir) {
+	for _, path := range b.snapshot.Paths(workspace.Flows.Dir()) {
 		if !b.has(path) {
 			continue
 		}

@@ -26,8 +26,6 @@ type DeleteInput struct {
 	Force   bool     `json:"force,omitempty" doc:"delete a component that is still used"`
 }
 
-type DeleteOutput = Output
-
 type deletion struct {
 	*batch
 	gone   []target.Target
@@ -44,7 +42,7 @@ func (d *deletion) names(kind workspace.Kind) []string {
 	return names
 }
 
-func (s *Service) Delete(ctx context.Context, in DeleteInput) (DeleteOutput, error) {
+func (s *Service) Delete(ctx context.Context, in DeleteInput) (Output, error) {
 	if len(in.Targets) == 0 {
 		return Output{}, fault.New(fault.Invalid, codeDelete, "there is nothing to delete", `Send {"targets":["cart"]}`)
 	}
@@ -165,7 +163,7 @@ func (d *deletion) danglingFlows() []workspace.Problem {
 		gone[name] = true
 	}
 	var problems []workspace.Problem
-	for _, path := range d.snapshot.Paths(flowsDir) {
+	for _, path := range d.snapshot.Paths(workspace.Flows.Dir()) {
 		if !d.has(path) {
 			continue
 		}

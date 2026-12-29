@@ -1,10 +1,10 @@
 #!/usr/bin/env node
 
 import { readFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
 
-const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+import { ROOT } from './sources.mjs';
+
 const read = (path) => readFileSync(join(ROOT, path), 'utf8');
 const pinned = Object.fromEntries(
   [...read('mise.toml').matchAll(/^([\w-]+) = "([^"]+)"$/gm)].map(([, tool, version]) => [

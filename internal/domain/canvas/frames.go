@@ -36,7 +36,7 @@ func (e *editor) frameID(f Frame, state string) string {
 	taken := e.canvas.frameIDs()
 	base, ok := e.canvas.Frame(f.Board)
 	if !ok {
-		return free(f.Board, taken)
+		return slug.Free(f.Board, taken.has)
 	}
 	parts := []string{f.Board}
 	if state != "" && !reflect.DeepEqual(base.State, f.State) {
@@ -48,7 +48,7 @@ func (e *editor) frameID(f Frame, state string) string {
 	if theme := slug.Make(f.Theme, 0, 0); theme != "" && base.Theme != f.Theme {
 		parts = append(parts, theme)
 	}
-	return free(strings.Join(parts, "-"), taken)
+	return slug.Free(strings.Join(parts, "-"), taken.has)
 }
 
 func (e *editor) addFrame(ch Change) error {

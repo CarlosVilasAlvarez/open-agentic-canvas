@@ -1,6 +1,4 @@
-interface Runtime {
-  __oac?: { settle(): void };
-}
+import { boardRuntime } from '../shared/runtime.ts';
 
 function finish(animation: Animation): void {
   try {
@@ -20,7 +18,7 @@ export async function settle(): Promise<void> {
       return image.decode().catch(() => undefined);
     }),
   );
-  const board = (window as Runtime).__oac;
+  const board = boardRuntime();
   board?.settle();
   document.getAnimations().forEach(finish);
   for (const drawing of document.querySelectorAll('svg')) {

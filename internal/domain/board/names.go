@@ -2,11 +2,11 @@ package board
 
 import (
 	"regexp"
-	"strconv"
 	"strings"
 	"unicode"
 
 	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/markup"
+	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/slug"
 )
 
 const idAttr = "data-id"
@@ -17,7 +17,7 @@ var validID = regexp.MustCompile(`^[A-Za-z0-9][\w-]*$`)
 func (s *source) nameElements() error {
 	s.names = map[*markup.Node]string{}
 	s.byName = map[string]*markup.Node{}
-	s.numbered = map[string]int{}
+	s.numbered = slug.Numbering{}
 	for node := range s.elements() {
 		id, ok := node.Attr(idAttr)
 		if !ok {
@@ -25,7 +25,7 @@ func (s *source) nameElements() error {
 		}
 		if !validID.MatchString(id) {
 			return s.fault(node, codeName, "data-id=%q is not a name", id).
-				WithFix("Use letters, digits and dashes, such as data-id=%q", slug(id))
+				WithFix("Use letters, digits and dashes, such as data-id=%q", shortName(id))
 		}
 		if _, taken := s.byName[id]; taken {
 			return s.fault(node, codeDuplicateID, "data-id=%q is used twice", id).
@@ -35,25 +35,17 @@ func (s *source) nameElements() error {
 	}
 	for node := range s.elements() {
 		if _, named := s.names[node]; !named {
-			s.name(node, s.free(deriveName(node)))
+			s.name(node, s.numbered.Free(deriveName(node), s.taken))
 		}
 	}
 	return nil
 }
 
+func (s *source) taken(name string) bool { return s.byName[name] != nil }
+
 func (s *source) name(node *markup.Node, name string) {
 	s.names[node] = name
 	s.byName[name] = node
-}
-
-func (s *source) free(name string) string {
-	candidate := name
-	// Names are only added, so the numbers below the last one given are still taken.
-	for n := max(2, s.numbered[name]); s.byName[candidate] != nil; n++ {
-		candidate = name + "-" + strconv.Itoa(n)
-		s.numbered[name] = n + 1
-	}
-	return candidate
 }
 
 // Best first.
@@ -76,18 +68,18 @@ func deriveName(node *markup.Node) string {
 func nameHint(node *markup.Node) string {
 	for _, name := range tellingAttrs {
 		if value, _ := node.Attr(name); value != "" && !strings.Contains(value, "{{") {
-			return slug(value)
+			return shortName(value)
 		}
 	}
 	if text := ownText(node); text != "" {
-		return slug(text)
+		return shortName(text)
 	}
 	class, _ := node.Attr("class")
 	first, _, _ := strings.Cut(strings.TrimSpace(class), " ")
 	if strings.Contains(first, "{{") {
 		return ""
 	}
-	return slug(first)
+	return shortName(first)
 }
 
 func ownText(node *markup.Node) string {
@@ -106,18 +98,4 @@ func ownText(node *markup.Node) string {
 
 var holes = regexp.MustCompile(`\{\{.*?\}\}`)
 
-var plain = strings.NewReplacer(
-	"á", "a", "à", "a", "ä", "a", "â", "a", "ã", "a", "é", "e", "è", "e", "ë", "e", "ê", "e",
-	"í", "i", "ì", "i", "ï", "i", "î", "i", "ó", "o", "ò", "o", "ö", "o", "ô", "o", "õ", "o",
-	"ú", "u", "ù", "u", "ü", "u", "û", "u", "ñ", "n", "ç", "c")
-
-func slug(text string) string {
-	words := strings.FieldsFunc(plain.Replace(strings.ToLower(text)), func(r rune) bool {
-		return (r < 'a' || r > 'z') && !unicode.IsDigit(r)
-	})
-	name := strings.Join(words[:min(nameWords, len(words))], "-")
-	if len(name) > nameLength {
-		name = strings.Trim(name[:nameLength], "-")
-	}
-	return name
-}
+func shortName(text string) string { return slug.Make(text, nameWords, nameLength) }

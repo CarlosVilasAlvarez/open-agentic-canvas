@@ -58,13 +58,6 @@ func New(options Options) *Browser {
 	return &Browser{options: options, turn: make(chan struct{}, 1)}
 }
 
-func (b *Browser) Warm(ctx context.Context) error {
-	b.borrow()
-	defer b.settle()
-	_, err := b.running(ctx)
-	return err
-}
-
 // Open waits for a free tab when all are busy.
 func (b *Browser) Open(ctx context.Context, spec ports.PageSpec) (ports.Page, error) {
 	b.borrow()

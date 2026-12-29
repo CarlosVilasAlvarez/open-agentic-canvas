@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { hostMessage, readBoardMessage } from '../shared/messages.ts';
+import { hostMessage, readBoardMessage } from './messages.ts';
 
 void test('a command goes in the envelope boards expect', () => {
   assert.deepEqual(hostMessage({ type: 'pause' }), { oac: 1, type: 'pause' });

@@ -43,6 +43,14 @@ export function roleOf(tag: string, type: string, explicit: string, hasHref: boo
   return BY_TAG[tag] ?? '';
 }
 
+export const elementRole = (element: Element): string =>
+  roleOf(
+    element.localName,
+    element.getAttribute('type')?.toLowerCase() ?? '',
+    element.getAttribute('role') ?? '',
+    element.hasAttribute('href'),
+  );
+
 export const INTERACTIVE_ROLES: ReadonlySet<string> = new Set([
   'button',
   'checkbox',

@@ -10,10 +10,8 @@ import (
 	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/markup"
 )
 
-const boardsDir, componentsDir, flowsDir = "boards/", "components/", "flows/"
-
 func isMarkup(path string) bool {
-	return strings.HasSuffix(path, ".html") && (strings.HasPrefix(path, boardsDir) || strings.HasPrefix(path, componentsDir))
+	return strings.HasSuffix(path, ".html") && (strings.HasPrefix(path, workspace.Boards.Dir()) || strings.HasPrefix(path, workspace.Components.Dir()))
 }
 
 type batch struct {
@@ -71,7 +69,7 @@ func (b *batch) written(kind workspace.Kind) []string {
 }
 
 func (b *batch) sources() []string {
-	paths := slices.Concat(b.snapshot.Paths(boardsDir), b.snapshot.Paths(componentsDir))
+	paths := slices.Concat(b.snapshot.Paths(workspace.Boards.Dir()), b.snapshot.Paths(workspace.Components.Dir()))
 	for path := range b.pending {
 		if _, existed := b.snapshot.File(path); !existed {
 			paths = append(paths, path)

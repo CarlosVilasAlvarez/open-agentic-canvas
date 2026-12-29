@@ -9,24 +9,26 @@ import { moveTo, onScreen } from './placing.ts';
 const PIN_PX = 28;
 
 export class Pins {
-  private readonly pins = new Map<number, HTMLButtonElement>();
-  private notes: readonly Note[] = [];
+  readonly #pins = new Map<number, HTMLButtonElement>();
+  #notes: readonly Note[] = [];
+  readonly #root: HTMLElement;
+  readonly #open: (note: Note) => void;
 
-  constructor(
-    private readonly root: HTMLElement,
-    private readonly open: (note: Note) => void,
-  ) {}
+  constructor(root: HTMLElement, open: (note: Note) => void) {
+    this.#root = root;
+    this.#open = open;
+  }
 
   set(notes: readonly Note[]): void {
-    this.notes = notes.filter(({ kind }) => kind === 'comment');
-    const ids = new Set(this.notes.map(({ id }) => id));
-    for (const [id, pin] of this.pins) {
+    this.#notes = notes.filter(({ kind }) => kind === 'comment');
+    const ids = new Set(this.#notes.map(({ id }) => id));
+    for (const [id, pin] of this.#pins) {
       if (ids.has(id)) continue;
       pin.remove();
-      this.pins.delete(id);
+      this.#pins.delete(id);
     }
-    for (const note of this.notes) {
-      const pin = this.pins.get(note.id) ?? this.add(note.id);
+    for (const note of this.#notes) {
+      const pin = this.#pins.get(note.id) ?? this.#add(note.id);
       pin.classList.toggle('done', note.done === true);
       pin.textContent = note.done ? '✓' : String(note.id);
       pin.setAttribute('aria-label', `Note ${String(note.id)}: ${note.text ?? ''}`);
@@ -34,8 +36,8 @@ export class Pins {
   }
 
   paint(camera: Camera, placed: (frame: string) => Rect | undefined): void {
-    for (const note of this.notes) {
-      const pin = this.pins.get(note.id);
+    for (const note of this.#notes) {
+      const pin = this.#pins.get(note.id);
       const frame = placed(note.frame);
       const at = onScreen(note, camera, frame);
       if (pin === undefined) continue;
@@ -49,18 +51,18 @@ export class Pins {
   }
 
   focus(id: number): void {
-    this.pins.get(id)?.focus();
+    this.#pins.get(id)?.focus();
   }
 
-  private add(id: number): HTMLButtonElement {
+  #add(id: number): HTMLButtonElement {
     const pin = create('button', 'pin');
     pin.type = 'button';
     pin.addEventListener('click', () => {
-      const note = this.notes.find((one) => one.id === id);
-      if (note !== undefined) this.open(note);
+      const note = this.#notes.find((one) => one.id === id);
+      if (note !== undefined) this.#open(note);
     });
-    this.pins.set(id, pin);
-    this.root.append(pin);
+    this.#pins.set(id, pin);
+    this.#root.append(pin);
     return pin;
   }
 }

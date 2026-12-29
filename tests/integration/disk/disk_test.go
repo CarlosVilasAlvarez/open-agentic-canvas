@@ -9,7 +9,6 @@ import (
 	"path/filepath"
 	"slices"
 	"strconv"
-	"strings"
 	"testing"
 	"time"
 
@@ -92,9 +91,6 @@ func TestOpen_createsThePrivateFolderThatIgnoresItself(t *testing.T) {
 	d := newDesign(t)
 	if got := d.text(".oac/.gitignore"); got != "*\n" {
 		t.Errorf("gitignore = %q", got)
-	}
-	if got := d.folder.Private("server.json"); !filepath.IsAbs(got) || !strings.HasSuffix(got, ".oac/server.json") {
-		t.Errorf("private = %s", got)
 	}
 }
 

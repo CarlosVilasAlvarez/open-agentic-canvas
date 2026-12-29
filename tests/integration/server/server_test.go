@@ -29,35 +29,14 @@ import (
 
 	"github.com/nemetoncollective/open-agentic-canvas/internal/infrastructure/cli"
 	"github.com/nemetoncollective/open-agentic-canvas/internal/infrastructure/config"
+	"github.com/nemetoncollective/open-agentic-canvas/tests/testkit"
 )
 
 const limit = 30 * time.Second
 
 var binary string
 
-func TestMain(m *testing.M) { os.Exit(build(m)) }
-
-func build(m *testing.M) int {
-	dir, err := os.MkdirTemp("", "oac-server-test")
-	if err != nil {
-		fmt.Fprintln(os.Stderr, err)
-		return 1
-	}
-	defer func() {
-		if err := os.RemoveAll(dir); err != nil {
-			fmt.Fprintln(os.Stderr, err)
-		}
-	}()
-	binary = filepath.Join(dir, "oac")
-	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
-	defer cancel()
-	out, err := exec.CommandContext(ctx, "go", "build", "-o", binary, "../../../cmd/oac").CombinedOutput()
-	if err != nil {
-		fmt.Fprintf(os.Stderr, "build: %v\n%s", err, out)
-		return 1
-	}
-	return m.Run()
-}
+func TestMain(m *testing.M) { testkit.Main(m, &binary) }
 
 type record struct {
 	PID   int    `json:"pid"`

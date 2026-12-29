@@ -2,7 +2,6 @@
 package target
 
 import (
-	"path"
 	"slices"
 	"strings"
 
@@ -48,10 +47,7 @@ var families = []workspace.Kind{workspace.Boards, workspace.Components, workspac
 
 func familyOf(p string) (workspace.Kind, string, bool) {
 	for _, kind := range families {
-		dir, extension := path.Split(kind.Path(""))
-		rest, ok := strings.CutPrefix(p, dir)
-		name, hasExtension := strings.CutSuffix(rest, extension)
-		if ok && hasExtension && canvas.ValidName(name) {
+		if name, ok := kind.NameOf(p); ok {
 			return kind, name, true
 		}
 	}
@@ -63,7 +59,8 @@ func isPath(target string) bool {
 	if !nested {
 		return fixed(target)
 	}
-	return head == "boards" || head == "components" || head == "flows" || head == "assets"
+	dir := head + "/"
+	return dir == workspace.AssetsDir || slices.ContainsFunc(families, func(k workspace.Kind) bool { return k.Dir() == dir })
 }
 
 func Resolve(s *workspace.Snapshot, target string) (Target, error) {

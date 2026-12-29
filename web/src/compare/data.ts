@@ -1,5 +1,7 @@
+import { tryFetch } from '../shared/http.ts';
 import { chosenIn, type NewNote, type Note } from '../shared/notes.ts';
 import type { Canvas, Frame } from '../viewer/data.ts';
+import { thumbUrl } from '../viewer/thumbs.ts';
 
 export interface Design {
   readonly name: string;
@@ -42,13 +44,8 @@ export class NothingError extends Error {}
 const THUMB_WIDTH = 240;
 
 async function get(address: string): Promise<Response> {
-  let response: Response;
-  try {
-    response = await fetch(address);
-  } catch (error) {
-    if (!(error instanceof TypeError)) throw error;
-    throw new NothingError('The canvas server does not answer.');
-  }
+  const response = await tryFetch(address);
+  if (response === undefined) throw new NothingError('The canvas server does not answer.');
   if (!response.ok) throw new NothingError('There is no such design on the canvas.');
   return response;
 }
@@ -70,7 +67,7 @@ async function fetchSection(id: string): Promise<Subject> {
       name: frame.title || frame.id,
       detail: '',
       address: `/render/${encodeURIComponent(frame.id)}`,
-      thumb: thumbOf(frame.id, frame.hash),
+      thumb: thumbUrl({ id: frame.id, hash: frame.hash, width: THUMB_WIDTH }),
       width: frame.width,
       height: frame.height,
       note: { kind: 'choice', frame: frame.id },
@@ -103,7 +100,7 @@ async function fetchHistory(encoded: string): Promise<Subject> {
       name: index === 0 ? 'Now' : when.format(new Date(look.time)),
       detail: look.summary,
       address: `/render/at/${String(look.rev)}/${encoded}`,
-      thumb: `${thumbOf(frame.id, look.hash)}&rev=${String(look.rev)}`,
+      thumb: `${thumbUrl({ id: frame.id, hash: look.hash, width: THUMB_WIDTH })}&rev=${String(look.rev)}`,
       width: look.width,
       height: look.height,
       note: index === 0 ? null : { kind: 'return', frame: frame.id, rev: look.rev },
@@ -120,6 +117,3 @@ async function fetchHistory(encoded: string): Promise<Subject> {
     },
   };
 }
-
-const thumbOf = (id: string, hash: string): string =>
-  `/view/thumb/${encodeURIComponent(id)}?w=${String(THUMB_WIDTH)}&v=${encodeURIComponent(hash)}`;

@@ -5,16 +5,14 @@ package watching_test
 
 import (
 	"context"
-	"fmt"
 	"os"
-	"os/exec"
-	"path/filepath"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/nemetoncollective/open-agentic-canvas/internal/application/ports"
 	"github.com/nemetoncollective/open-agentic-canvas/internal/infrastructure/chromium"
+	"github.com/nemetoncollective/open-agentic-canvas/tests/testkit"
 )
 
 const limit = 60 * time.Second
@@ -46,47 +44,25 @@ requestAnimationFrame(() => { throw new TypeError('frame') }); requestAnimationF
 }
 
 type project struct {
-	t       *testing.T
-	root    string
+	testkit.Project
 	address string
 	browser *chromium.Browser
 	ctx     context.Context
 }
 
-func TestMain(m *testing.M) { os.Exit(build(m)) }
-
-func build(m *testing.M) int {
-	dir, err := os.MkdirTemp("", "oac-watching-test")
-	if err != nil {
-		fmt.Fprintln(os.Stderr, err)
-		return 1
-	}
-	defer func() {
-		if err := os.RemoveAll(dir); err != nil {
-			fmt.Fprintln(os.Stderr, err)
-		}
-	}()
-	binary = filepath.Join(dir, "oac")
-	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
-	defer cancel()
-	if out, err := exec.CommandContext(ctx, "go", "build", "-o", binary, "../../../cmd/oac").CombinedOutput(); err != nil {
-		fmt.Fprintf(os.Stderr, "build: %v\n%s", err, out)
-		return 1
-	}
-	return m.Run()
-}
+func TestMain(m *testing.M) { testkit.Main(m, &binary) }
 
 func start(t *testing.T) *project {
 	t.Helper()
 	t.Parallel()
 	ctx, cancel := context.WithTimeout(t.Context(), limit)
-	p := &project{t: t, root: t.TempDir(), ctx: ctx}
+	p := &project{Project: testkit.Project{T: t, Binary: binary, Root: t.TempDir()}, ctx: ctx}
 	t.Cleanup(cancel)
 	for name, text := range design {
-		p.write(name, text)
+		testkit.WriteDesign(t, p.Root, name, text)
 	}
-	t.Cleanup(func() { p.oac("stop") })
-	p.address = strings.TrimSpace(p.oac("open"))
+	t.Cleanup(func() { p.Run("stop") })
+	p.address = strings.TrimSpace(p.Run("open"))
 	p.browser = chromium.New(chromium.Options{Binary: os.Getenv("OAC_CHROMIUM")})
 	t.Cleanup(func() {
 		if err := p.browser.Close(); err != nil {
@@ -96,57 +72,30 @@ func start(t *testing.T) *project {
 	return p
 }
 
-func (p *project) write(name, text string) {
-	p.t.Helper()
-	path := filepath.Join(p.root, "design", name)
-	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
-		p.t.Fatal(err)
-	}
-	if err := os.WriteFile(path, []byte(text), 0o600); err != nil {
-		p.t.Fatal(err)
-	}
-}
-
-func (p *project) oac(args ...string) string {
-	p.t.Helper()
-	// The end of a test must still be able to stop its server.
-	ctx, cancel := context.WithTimeout(context.Background(), limit)
-	defer cancel()
-	command := exec.CommandContext(ctx, binary, append([]string{"--project", p.root}, args...)...)
-	command.WaitDelay = time.Second
-	out, err := command.Output()
-	if err != nil {
-		p.t.Errorf("oac %s: %v\n%s", strings.Join(args, " "), err, out)
-	}
-	return string(out)
-}
-
 type screen struct {
 	*project
 	page ports.Page
 }
 
 func (p *project) look(path string, width, height int) screen {
-	p.t.Helper()
+	p.T.Helper()
 	page, err := p.browser.Open(p.ctx, ports.PageSpec{URL: strings.TrimSuffix(p.address, "/") + path, Width: width, Height: height})
 	if err != nil {
-		p.t.Fatal(err)
+		p.T.Fatal(err)
 	}
-	p.t.Cleanup(page.Close)
+	p.T.Cleanup(page.Close)
 	return screen{project: p, page: page}
 }
 
-func (s screen) do(expression string) string {
-	s.t.Helper()
-	var result any
-	if err := s.page.Evaluate(s.ctx, "(async () => { const wait = (ms) => new Promise((r) => setTimeout(r, ms)); const $ = (q) => document.querySelector(q); "+expression+" })().then(() => null)", &result); err != nil {
-		s.t.Fatalf("%s: %v", expression, err)
+func (s screen) do(expression string) {
+	s.T.Helper()
+	if err := s.page.Evaluate(s.ctx, "(async () => { const wait = (ms) => new Promise((r) => setTimeout(r, ms)); const $ = (q) => document.querySelector(q); "+expression+" })()", nil); err != nil {
+		s.T.Fatalf("%s: %v", expression, err)
 	}
-	return ""
 }
 
 func (s screen) becomes(what, expression, want string) {
-	s.t.Helper()
+	s.T.Helper()
 	var got string
 	var err error // A page that is loading again does not answer.
 	for end := time.Now().Add(8 * time.Second); time.Now().Before(end); time.Sleep(50 * time.Millisecond) {
@@ -154,7 +103,7 @@ func (s screen) becomes(what, expression, want string) {
 			return
 		}
 	}
-	s.t.Errorf("%s: %q, want %q (%v)", what, got, want, err)
+	s.T.Errorf("%s: %q, want %q (%v)", what, got, want, err)
 }
 
 const text = "document.body.innerText.trim().split(/\\s+/).join(' ')"
@@ -192,9 +141,9 @@ await new Promise((r) => { host.onload = r; }); const doc = host.contentDocument
 doc.querySelector('#typed').value = 'mine'; doc.querySelector('#typed').dispatchEvent(new Event('input'));`)
 	const board = "document.querySelector('#host').contentDocument.querySelector"
 	s.becomes("the state of the frame", board+"('#label').textContent", "first")
-	p.write("canvas.json", strings.Replace(design["canvas.json"], "first", "second", 1))
-	p.write("app.json", `{"shared":"two"}`)
-	p.oac("status")
+	testkit.WriteDesign(t, p.Root, "canvas.json", strings.Replace(design["canvas.json"], "first", "second", 1))
+	testkit.WriteDesign(t, p.Root, "app.json", `{"shared":"two"}`)
+	p.Run("status")
 	s.do("const host = $('#host'); host.contentWindow.postMessage({ oac: 1, type: 'update', html: await (await fetch('/render/named')).text() }, '*');")
 	s.becomes("the new state of the frame", board+"('#label').textContent", "second")
 	s.becomes("the new shared state", board+"('#shared').textContent", "two")
@@ -209,7 +158,7 @@ func TestCanvas_keepsTheFocusOfAPerson(t *testing.T) {
 	s.do("$('#tabs button:last-child').focus(); $('#tabs button:last-child').click();")
 	s.becomes("the page", "document.querySelector('#tabs [aria-current]').textContent", "Two")
 	s.becomes("the focus after changing the page", focus, "Two")
-	p.oac("write", "load", "<h1>Changed</h1>")
+	p.Run("write", "load", "<h1>Changed</h1>")
 	s.do("await wait(400);")
 	s.becomes("the focus after a change of the agent", focus, "Two")
 
@@ -235,9 +184,9 @@ func TestCanvas_saysThatTheServerStopped(t *testing.T) {
 	const hidden = "document.querySelector('#offline').hidden"
 	s.becomes("the warning at the start", hidden, "true")
 	s.do("await wait(500);")
-	p.oac("stop")
+	p.Run("stop")
 	s.becomes("the warning when the server stops", hidden, "false")
-	if again := strings.TrimSpace(p.oac("open")); again != p.address {
+	if again := strings.TrimSpace(p.Run("open")); again != p.address {
 		t.Fatalf("the server is now at %s", again)
 	}
 	s.becomes("the warning when it is back", hidden, "true")

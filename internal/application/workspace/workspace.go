@@ -45,10 +45,12 @@ type Event struct {
 	Revision      Revision
 }
 
-func (e Event) Paths() []string {
-	paths := make([]string, len(e.Revision.Files))
-	for i, file := range e.Revision.Files {
-		paths[i] = file.Path
+func (e Event) Paths() []string { return pathsOf(e.Revision.Files) }
+
+func pathsOf(changes []FileChange) []string {
+	paths := make([]string, len(changes))
+	for i, change := range changes {
+		paths[i] = change.Path
 	}
 	return paths
 }
@@ -179,7 +181,7 @@ func (w *Workspace) Commit(ctx context.Context, c Commit) (Result, error) {
 	if holding {
 		mine.base = next
 	}
-	return Result{Rev: next.Rev, Changed: Event{Revision: Revision{Files: changes}}.Paths(), Problems: newProblems(before, next)}, nil
+	return Result{Rev: next.Rev, Changed: pathsOf(changes), Problems: newProblems(before, next)}, nil
 }
 
 func newProblems(before, after *Snapshot) []Problem {
@@ -220,7 +222,7 @@ func (s *Snapshot) acceptFile(path string) error {
 	if err := s.read(path); err != nil {
 		return err
 	}
-	name, ok := Boards.nameOf(path)
+	name, ok := Boards.NameOf(path)
 	if !ok {
 		return nil
 	}

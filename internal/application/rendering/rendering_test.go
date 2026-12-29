@@ -180,6 +180,8 @@ func TestScreenshot_refusesWhatCannotBeShown(t *testing.T) {
 		"scale":           {rendering.ScreenshotInput{Target: "cart", Scale: 9}, "screenshot.input"},
 		"out of project":  {rendering.ScreenshotInput{Target: "cart", Out: "../x.png"}, "screenshot.input"},
 		"negative moment": {rendering.ScreenshotInput{Target: "cart", At: []float64{-1}}, "screenshot.input"},
+		"moment too far":  {rendering.ScreenshotInput{Target: "cart", At: []float64{1e12}}, "screenshot.input"},
+		"not a value":     {rendering.ScreenshotInput{Target: "cart", State: map[string]any{"status": "zzz"}}, "render.state"},
 	}
 	f := open(t, design)
 	for name, c := range cases {
@@ -469,14 +471,6 @@ func TestCheck_doesNotBlameFlowsForABoardThatCannotBeBuilt(t *testing.T) {
 	if err != nil || strings.Contains(out.Text(), "flow-target") {
 		t.Error(out.Text(), err)
 	}
-}
-
-func TestScreenshot_refusesWhatItCannotShow(t *testing.T) {
-	f := open(t, design)
-	_, err := f.service.Screenshot(context.Background(), rendering.ScreenshotInput{Target: "cart", State: map[string]any{"status": "zzz"}})
-	code(t, err, "render.state")
-	_, err = f.service.Screenshot(context.Background(), rendering.ScreenshotInput{Target: "cart", At: []float64{1e12}})
-	code(t, err, "screenshot.input")
 }
 
 func TestScreenshot_replacesAFileOfTheProjectOnlyWhenTold(t *testing.T) {

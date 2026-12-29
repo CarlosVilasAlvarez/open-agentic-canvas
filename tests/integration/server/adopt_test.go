@@ -8,18 +8,9 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
-)
 
-func (p *project) put(name, text string) {
-	p.t.Helper()
-	path := filepath.Join(p.root, name)
-	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
-		p.t.Fatal(err)
-	}
-	if err := os.WriteFile(path, []byte(text), 0o644); err != nil {
-		p.t.Fatal(err)
-	}
-}
+	"github.com/nemetoncollective/open-agentic-canvas/tests/testkit"
+)
 
 const shadcn3CSS = `@tailwind base;
 @tailwind components;
@@ -94,10 +85,10 @@ func TestAdopt_startsFromTheLookOfAProject(t *testing.T) {
 		t.Run(test.name, func(t *testing.T) {
 			p := newProject(t)
 			for name, text := range test.files {
-				p.put(name, text)
+				testkit.Write(t, filepath.Join(p.root, name), text)
 			}
-			p.put("src/components/ui/button.tsx", button)
-			p.put("node_modules/x/theme.css", "@theme{--color-no:#000}")
+			testkit.Write(t, filepath.Join(p.root, "src/components/ui/button.tsx"), button)
+			testkit.Write(t, filepath.Join(p.root, "node_modules/x/theme.css"), "@theme{--color-no:#000}")
 			outside := filepath.Join(t.TempDir(), "outside.css")
 			if err := os.WriteFile(outside, []byte("@theme{--color-linked:#000}"), 0o644); err != nil {
 				t.Fatal(err)
@@ -110,9 +101,12 @@ func TestAdopt_startsFromTheLookOfAProject(t *testing.T) {
 				t.Helper()
 				headers := p.authorised(map[string]string{"Content-Type": "application/json", "Accept": "text/plain"})
 				got := do(t, "POST", url+"/api/"+operation, body, headers)
-				for _, part := range append(holds, "") {
-					if got.status != status || !strings.Contains(got.body, part) {
-						t.Fatalf("%s: %d, wanted %q in:\n%s", operation, got.status, part, got.body)
+				if got.status != status {
+					t.Fatalf("%s: %d, wanted %d:\n%s", operation, got.status, status, got.body)
+				}
+				for _, part := range holds {
+					if !strings.Contains(got.body, part) {
+						t.Fatalf("%s: wanted %q in:\n%s", operation, part, got.body)
 					}
 				}
 			}
@@ -143,7 +137,7 @@ func TestAdopt_startsFromTheLookOfAProject(t *testing.T) {
 
 func TestAdopt_looksInAFolderOfTheProjectThatIsAlsoCalledDesign(t *testing.T) {
 	p := newProject(t)
-	p.put("src/design/theme.css", "@theme{--color-brand:#123456}")
+	testkit.Write(t, filepath.Join(p.root, "src/design/theme.css"), "@theme{--color-brand:#123456}")
 	got := do(t, "POST", p.url()+"/api/adopt", `{}`, p.authorised(map[string]string{"Content-Type": "application/json", "Accept": "text/plain"}))
 	if got.status != 200 || !strings.Contains(got.body, "src/design/theme.css") {
 		t.Errorf("%d %s", got.status, got.body)

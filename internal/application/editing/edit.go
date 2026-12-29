@@ -52,8 +52,6 @@ type EditInput struct {
 	Changes []Change `json:"changes" required:"true" doc:"applied in order, all or nothing; names are those from before the call, or data-ids inserted by an earlier change"`
 }
 
-type EditOutput = Output
-
 func (c Change) isElement() bool {
 	return c.Text != nil || len(c.Attrs) > 0 || len(c.Style) > 0 || c.Class != "" || c.HTML != nil ||
 		c.inserts() || c.Move != nil || c.Remove
@@ -89,7 +87,7 @@ func (c Change) check() error {
 	return nil
 }
 
-func (s *Service) Edit(ctx context.Context, in EditInput) (EditOutput, error) {
+func (s *Service) Edit(ctx context.Context, in EditInput) (Output, error) {
 	if len(in.Changes) == 0 {
 		return Output{}, fault.New(fault.Invalid, codeChange, "there are no changes", changesExample)
 	}

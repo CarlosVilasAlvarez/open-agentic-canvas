@@ -5,11 +5,9 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
-	"net/url"
 	"strings"
 
 	"github.com/nemetoncollective/open-agentic-canvas/internal/application/ports"
-	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/canvas"
 	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/fault"
 )
 
@@ -23,48 +21,14 @@ const (
 	longestShot = 8000
 
 	settle = "window.__oac.settle()"
-
-	narrowWidth  = 500
-	narrowHeight = 844
-	wideHeight   = 900
 )
 
-func viewport(size canvas.Size) int {
-	switch {
-	case !size.Auto:
-		return size.Height
-	case size.Width <= narrowWidth:
-		return narrowHeight
-	}
-	return wideHeight
-}
-
-func (s *Service) address(v view) (string, error) {
-	frame := v.frame
-	query := url.Values{"size": {frame.Size}}
-	if frame.Theme != "" {
-		query.Set("theme", frame.Theme)
-	}
-	if len(frame.State) > 0 {
-		state, err := json.Marshal(frame.State)
-		if err != nil {
-			return "", fmt.Errorf("encode the state of %s: %w", frame.ID, err)
-		}
-		query.Set("state", string(state))
-	}
-	at := "/render/"
-	if v.rev != 0 {
-		at += fmt.Sprintf("at/%d/", v.rev)
-	}
-	return s.deps.BaseURL() + at + url.PathEscape(frame.ID) + "?" + query.Encode(), nil
-}
-
 func (s *Service) open(ctx context.Context, v view, scale float64) (ports.Page, error) {
-	address, err := s.address(v)
+	address, err := ports.RenderURL(s.deps.BaseURL(), v.frame, v.rev)
 	if err != nil {
 		return nil, err
 	}
-	page, err := s.deps.Browser.Open(ctx, ports.PageSpec{URL: address, Width: v.doc.Size.Width, Height: viewport(v.doc.Size), Scale: scale})
+	page, err := s.deps.Browser.Open(ctx, ports.PageSpec{URL: address, Width: v.doc.Size.Width, Height: v.doc.Size.WindowHeight(), Scale: scale})
 	if err != nil {
 		return nil, fmt.Errorf("open %s: %w", v.frame.ID, err)
 	}

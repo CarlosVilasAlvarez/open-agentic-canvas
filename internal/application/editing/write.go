@@ -34,8 +34,6 @@ type WriteInput struct {
 	Place   *bool       `json:"place,omitempty" doc:"false writes a board without putting a frame on the canvas"`
 }
 
-type WriteOutput = Output
-
 func (in WriteInput) files() ([]WriteFile, error) {
 	single := in.Target != "" || in.Content != nil
 	switch {
@@ -52,7 +50,7 @@ func (in WriteInput) files() ([]WriteFile, error) {
 	return []WriteFile{{Target: in.Target, Content: *in.Content}}, nil
 }
 
-func (s *Service) Write(ctx context.Context, in WriteInput) (WriteOutput, error) {
+func (s *Service) Write(ctx context.Context, in WriteInput) (Output, error) {
 	files, err := in.files()
 	if err != nil {
 		return Output{}, err

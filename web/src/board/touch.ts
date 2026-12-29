@@ -1,5 +1,6 @@
 // Makes a mouse scroll like a finger. Real touches keep the browser's own scrolling.
 import type { Clock } from '../shared/clock.ts';
+import { selfAndAncestors } from '../shared/dom.ts';
 import { Finger } from './finger.ts';
 import { decay, type Sample, speedOf } from './throw.ts';
 
@@ -52,15 +53,9 @@ function canScroll(box: Element, axis: Axis, delta: number): boolean {
   return delta < 0 ? box[at] > 0 : box[at] + box[seen] < box[whole] - 1;
 }
 
-function* boxesAround(element: Element): Generator<Element> {
-  for (let box: Element | null = element; box !== null; box = box.parentElement) {
-    yield box;
-  }
-}
-
 function boxFor(from: Element, axis: Axis, delta: number): Element | null {
   const { overflow, refusals } = AXES[axis];
-  const boxes = [...boxesAround(from)];
+  const boxes = selfAndAncestors(from);
   if (boxes.some((box) => refusals.some((one) => one === getComputedStyle(box).touchAction))) {
     return null;
   }
@@ -85,9 +80,6 @@ export class Touch {
   }
 
   start(): void {
-    if (this.#finger !== null) {
-      return;
-    }
     const look = new CSSStyleSheet();
     look.replaceSync(LOOK);
     document.adoptedStyleSheets.push(look);

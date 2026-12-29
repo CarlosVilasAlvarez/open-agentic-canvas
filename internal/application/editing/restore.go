@@ -9,9 +9,7 @@ import (
 
 type UndoInput struct{}
 
-type UndoOutput = Output
-
-func (s *Service) Undo(ctx context.Context, _ UndoInput) (UndoOutput, error) {
+func (s *Service) Undo(ctx context.Context, _ UndoInput) (Output, error) {
 	result, err := s.workspace.Undo(ctx)
 	if err != nil {
 		return Output{}, err
@@ -24,9 +22,7 @@ type RestoreInput struct {
 	Targets []string `json:"targets,omitempty" doc:"only these boards, components or paths, deleted ones too; default everything"`
 }
 
-type RestoreOutput = Output
-
-func (s *Service) Restore(ctx context.Context, in RestoreInput) (RestoreOutput, error) {
+func (s *Service) Restore(ctx context.Context, in RestoreInput) (Output, error) {
 	paths := make([]string, len(in.Targets))
 	for i, name := range in.Targets {
 		path, err := s.restored(name)

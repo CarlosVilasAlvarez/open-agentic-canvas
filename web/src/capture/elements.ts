@@ -1,3 +1,5 @@
+import { ADDRESS } from '../shared/dom.ts';
+
 export interface Seen {
   oid: string;
   testid: string;
@@ -24,7 +26,7 @@ function see(element: Element): Seen | null {
   const style = getComputedStyle(element);
   if (rect.width === 0 || rect.height === 0 || style.visibility === 'hidden') return null;
   return {
-    oid: element.getAttribute('data-oid') ?? '',
+    oid: element.getAttribute(ADDRESS) ?? '',
     testid: element.getAttribute('data-testid') ?? '',
     id: element.getAttribute('data-id') ?? element.id,
     text: ownText(element),

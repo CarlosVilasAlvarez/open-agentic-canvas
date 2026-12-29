@@ -39,11 +39,16 @@ func TestExpand_refusesComponentsThatMultiplyWithoutEnd(t *testing.T) {
 		slots = append(slots, fmt.Sprintf("<div><%s><slot></slot><slot></slot></%s></div>", next, next))
 	}
 	leaf := `<script type="application/json" data-props>{"p":"x"}</script><div><slot></slot>{{p}}</div>`
-	for name, components := range map[string][]string{"instances": twice, "props": text, "slots": slots} {
-		err := expand(t, "<c-k0></c-k0>", append(components, leaf)...)
-		if name == "slots" {
-			err = expand(t, "<c-k0><b>x</b></c-k0>", append([]string{"<div><c-k1><slot></slot></c-k1></div>"}, append(slots[1:], leaf)...)...)
-		}
+	cases := map[string]struct {
+		board      string
+		components []string
+	}{
+		"instances": {"<c-k0></c-k0>", append(twice, leaf)},
+		"props":     {"<c-k0></c-k0>", append(text, leaf)},
+		"slots":     {"<c-k0><b>x</b></c-k0>", append(append([]string{"<div><c-k1><slot></slot></c-k1></div>"}, slots[1:]...), leaf)},
+	}
+	for name, c := range cases {
+		err := expand(t, c.board, c.components...)
 		var f *fault.Error
 		if !errors.As(err, &f) || f.Code != "component.too_large" || f.Fix == "" {
 			t.Errorf("%s: got %.300v", name, err)

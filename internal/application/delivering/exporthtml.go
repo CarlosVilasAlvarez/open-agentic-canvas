@@ -164,6 +164,10 @@ func scriptElement(code string) string {
 	return "<script>" + endOfScript.ReplaceAllString(code, `<\/$1`) + "</script>"
 }
 
+func escapeStyle(css string) string { return endOfStyle.ReplaceAllString(css, `<\/$1`) }
+
+func styleElement(css string) string { return "<style>" + escapeStyle(css) + "</style>" }
+
 func dataURI(kind string, data []byte) string {
 	return "data:" + kind + ";base64," + base64.StdEncoding.EncodeToString(data)
 }
@@ -214,7 +218,7 @@ func (in *Inliner) sheet(ctx context.Context, address, rule string) string {
 		}
 		return "url(" + data + ")"
 	})
-	in.done[address] = in.keep(endOfStyle.ReplaceAllString(text, `<\/$1`))
+	in.done[address] = in.keep(escapeStyle(text))
 	return in.done[address]
 }
 

@@ -86,23 +86,23 @@ type (
 	anyReader    struct{}
 )
 
-var readers = map[shape]reader{
-	stringShape: textReader{}, booleanShape: flagReader{}, integerShape: numberReader{}, numberShape: numberReader{},
-}
-
 func readerOf(s shape) reader {
 	switch s {
+	case stringShape:
+		return textReader{}
+	case booleanShape:
+		return flagReader{}
+	case integerShape, numberShape:
+		return numberReader{}
 	case arrayShape:
 		return listReader{}
 	case mapShape:
 		return mapReader{}
 	case structShape:
 		return structReader{}
+	default:
+		return anyReader{}
 	}
-	if r, ok := readers[s]; ok {
-		return r
-	}
-	return anyReader{}
 }
 
 func (anyReader) read(s slot) (any, error) { return s.value, nil }

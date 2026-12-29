@@ -53,7 +53,7 @@ func (x *expander) node(node *markup.Node, in *scope) ([]*markup.Node, error) {
 		return nil, nil
 	case node.Tag == "slot":
 		return x.slot(node, in)
-	case hasAttr(node, eachAttr):
+	case node.HasAttr(eachAttr):
 		return x.repeated(node, in)
 	}
 	return x.conditional(node, in)

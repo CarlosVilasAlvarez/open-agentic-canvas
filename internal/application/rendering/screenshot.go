@@ -155,12 +155,8 @@ type camera struct {
 	scale   float64
 }
 
-func (c camera) open(ctx context.Context) (ports.Page, error) {
-	return c.service.openStarted(ctx, c.view, c.scale)
-}
-
 func (c camera) take(ctx context.Context, at []float64) ([]taken, error) {
-	page, err := c.open(ctx)
+	page, err := c.service.openStarted(ctx, c.view, c.scale)
 	if err != nil {
 		return nil, err
 	}

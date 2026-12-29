@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/fault"
+	"github.com/nemetoncollective/open-agentic-canvas/internal/infrastructure/config"
 )
 
 // A project can come from anyone: nothing opened through the result leaves design/.oac,
@@ -60,23 +61,23 @@ func resolve(path string) (string, error) {
 }
 
 func preparePrivate(design *os.Root) (*os.Root, error) {
-	if err := design.Mkdir(private, 0o777); err != nil && !errors.Is(err, fs.ErrExist) {
-		return nil, fmt.Errorf("create %s: %w", private, err)
+	if err := design.Mkdir(config.PrivateDir, 0o777); err != nil && !errors.Is(err, fs.ErrExist) {
+		return nil, fmt.Errorf("create %s: %w", config.PrivateDir, err)
 	}
-	info, err := design.Lstat(private)
+	info, err := design.Lstat(config.PrivateDir)
 	if err != nil {
-		return nil, fmt.Errorf("read %s: %w", private, err)
+		return nil, fmt.Errorf("read %s: %w", config.PrivateDir, err)
 	}
 	if !info.IsDir() {
-		return nil, invalidPath(private, "is not a folder", "remove it from the design folder")
+		return nil, invalidPath(config.PrivateDir, "is not a folder", "remove it from the design folder")
 	}
-	owned, err := design.OpenRoot(private)
+	owned, err := design.OpenRoot(config.PrivateDir)
 	if err != nil {
-		return nil, fmt.Errorf("open %s: %w", private, err)
+		return nil, fmt.Errorf("open %s: %w", config.PrivateDir, err)
 	}
 	if _, err := owned.Lstat(".gitignore"); errors.Is(err, fs.ErrNotExist) {
 		if err := owned.WriteFile(".gitignore", []byte("*\n"), 0o666); err != nil {
-			return nil, errors.Join(fmt.Errorf("write %s/.gitignore: %w", private, err), owned.Close())
+			return nil, errors.Join(fmt.Errorf("write %s/.gitignore: %w", config.PrivateDir, err), owned.Close())
 		}
 	}
 	return owned, nil

@@ -21,10 +21,10 @@ import (
 
 const codeFetch = "fetch.failed"
 
-type measurer struct{ renderer *rendering.Service }
+type Measurer struct{ Renderer *rendering.Service }
 
-func (m measurer) Measure(ctx context.Context, frame string) (delivering.Layout, error) {
-	found, err := m.renderer.Inspect(ctx, rendering.InspectInput{Target: frame})
+func (m Measurer) Measure(ctx context.Context, frame string) (delivering.Layout, error) {
+	found, err := m.Renderer.Inspect(ctx, rendering.InspectInput{Target: frame})
 	if err != nil {
 		return delivering.Layout{}, err
 	}

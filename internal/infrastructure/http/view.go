@@ -7,10 +7,7 @@ import (
 
 	"github.com/nemetoncollective/open-agentic-canvas/internal/application/workspace"
 	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/canvas"
-	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/fault"
 )
-
-const codeNoBrowser = "browser.missing"
 
 const (
 	defaultThumb = 400
@@ -96,7 +93,7 @@ func (s *Server) frameOf(snapshot *workspace.Snapshot, frame canvas.Frame) viewF
 		return view
 	}
 	view.Hash = doc.Hash
-	if size.Auto && s.deps.Thumbnails != nil {
+	if size.Auto {
 		if height, ok := s.deps.Thumbnails.Height(doc); ok {
 			view.Height = height
 		}
@@ -131,12 +128,7 @@ func (s *Server) viewCanvas(w http.ResponseWriter, _ *http.Request) {
 }
 
 func (s *Server) viewFlow(w http.ResponseWriter, r *http.Request) {
-	id := r.PathValue("id")
-	if s.deps.Playable == nil {
-		s.fail(w, fault.Newf(fault.Unavailable, "play.missing", "this build cannot play %s", id))
-		return
-	}
-	resolved, err := s.deps.Playable.Playable(id)
+	resolved, err := s.deps.Playable.Playable(r.PathValue("id"))
 	if err != nil {
 		s.fail(w, err)
 		return
@@ -145,10 +137,6 @@ func (s *Server) viewFlow(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) viewThumb(w http.ResponseWriter, r *http.Request) {
-	if s.deps.Thumbnails == nil {
-		s.fail(w, fault.New(fault.Unavailable, codeNoBrowser, "there are no pictures without a browser", "Install Chromium"))
-		return
-	}
 	width, err := strconv.Atoi(r.URL.Query().Get("w"))
 	if err != nil || width <= 0 {
 		width = defaultThumb
@@ -170,7 +158,7 @@ func (s *Server) viewThumb(w http.ResponseWriter, r *http.Request) {
 func (s *Server) thumb(r *http.Request, width int) (data []byte, hash string, err error) {
 	frame := r.PathValue("frame")
 	rev, err := strconv.Atoi(r.URL.Query().Get("rev"))
-	if err != nil || s.deps.Past == nil {
+	if err != nil {
 		return s.deps.Thumbnails.Thumb(r.Context(), frame, width)
 	}
 	return s.deps.Past.ThumbAt(r.Context(), rev, frame, width)

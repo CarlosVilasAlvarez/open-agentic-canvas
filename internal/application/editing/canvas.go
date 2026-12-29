@@ -18,9 +18,7 @@ type CanvasInput struct {
 	Changes []canvas.Change `json:"changes" required:"true" doc:"ops in order: add-frame{board,size}, matrix{board,sizes,states?,themes?}, update-frame{id}, move-frame{id}, remove-frame{id}, add-section{title}, update-section{id} (choose:true asks the person to pick one of its frames), move-section{id}, remove-section{id}, add-page{title}, update-page{id,title}, remove-page{id}, set-title{title}"`
 }
 
-type CanvasOutput = Output
-
-func (s *Service) Canvas(ctx context.Context, in CanvasInput) (CanvasOutput, error) {
+func (s *Service) Canvas(ctx context.Context, in CanvasInput) (Output, error) {
 	if len(in.Changes) == 0 {
 		return Output{}, fault.New(fault.Invalid, codeCanvas, "there are no changes", `Send changes such as [{"op":"add-frame","board":"cart","size":"phone"}]`)
 	}

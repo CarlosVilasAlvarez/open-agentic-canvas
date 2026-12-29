@@ -1,6 +1,7 @@
 package delivering
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -32,7 +33,7 @@ func (s *Service) describe(ctx context.Context, screens []Screen, react bool) (s
 		return "", err
 	}
 	w := &Spec{now: now, canvas: c, react: react}
-	w.line("# Handoff: %s", cmpTitle(c.Title))
+	w.line("# Handoff: %s", cmp.Or(c.Title, "design"))
 	w.line("Names below are element addresses (data-id). Values written as name (color-ink, space-4) are design tokens: see tokens.css; theme.css is the same for Tailwind 4.")
 	if react {
 		w.line("React: state → useState; computed → derived constant; data-if → conditional render; data-each → map with a key; data-model → controlled input; data-on-x → onX; go('b') → route to screen b.")
@@ -49,13 +50,6 @@ func (s *Service) describe(ctx context.Context, screens []Screen, react bool) (s
 	w.componentContracts()
 	w.flows(screens)
 	return w.String(), nil
-}
-
-func cmpTitle(title string) string {
-	if title == "" {
-		return "design"
-	}
-	return title
 }
 
 func (w *Spec) tokens() error {
@@ -262,7 +256,7 @@ func (w *Spec) parts(c *board.Component) {
 		for node := range root.Elements() {
 			if node.Tag == "slot" {
 				slot, _ := node.Attr("name")
-				slots = append(slots, cmpSlot(slot))
+				slots = append(slots, cmp.Or(slot, "children"))
 			}
 			if rules := rulesOf(node.Attrs); rules != "" {
 				w.line("- %s: %s", c.NameOf(node), rules)
@@ -272,11 +266,4 @@ func (w *Spec) parts(c *board.Component) {
 	if len(slots) > 0 {
 		w.line("- slots: %s", strings.Join(slots, ", "))
 	}
-}
-
-func cmpSlot(name string) string {
-	if name == "" {
-		return "children"
-	}
-	return name
 }

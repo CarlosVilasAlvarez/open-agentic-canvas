@@ -78,19 +78,19 @@ func Parse(path string, data []byte) (*Flow, error) {
 	if f.Steps == nil {
 		f.Steps = []Step{}
 	}
-	f.State, _ = plain(f.State)
+	f.State = plain(f.State)
 	for i := range f.Steps {
-		f.Steps[i].Set, _ = plain(f.Steps[i].Set)
+		f.Steps[i].Set = plain(f.Steps[i].Set)
 	}
 	return f, nil
 }
 
-func plain(values map[string]any) (map[string]any, bool) {
+func plain(values map[string]any) map[string]any {
 	if values == nil {
-		return nil, false
+		return nil
 	}
-	m, ok := jsonfile.Plain(values).(map[string]any)
-	return m, ok
+	m, _ := jsonfile.Plain(values).(map[string]any)
+	return m
 }
 
 func shapeFault(path string, err error) error {

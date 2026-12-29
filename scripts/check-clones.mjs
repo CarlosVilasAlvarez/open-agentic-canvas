@@ -2,21 +2,19 @@
 
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
-import { dirname, join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { join } from 'node:path';
 
 import { compare, findClones, lowerBaseline, MIN_TOKENS } from './clones.mjs';
 import { tokenize } from './clones-web.mjs';
-import { productionSources } from './sources.mjs';
+import { productionSources, ROOT } from './sources.mjs';
 
-const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const BASELINE = join(ROOT, 'clones-baseline.json');
 const GO_SOURCES = ['cmd/**/*.go', 'internal/**/*.go'];
 const WEB_SOURCES = ['web/src/**/*.ts'];
 const MAX_OUTPUT_BYTES = 256 * 1024 * 1024;
 
 function tokenizeGo() {
-  const paths = GO_SOURCES.flatMap((pattern) => productionSources(ROOT, pattern)).map((path) =>
+  const paths = GO_SOURCES.flatMap((pattern) => productionSources(pattern)).map((path) =>
     join(ROOT, path),
   );
   const output = execFileSync('go', ['run', './cmd/tokens', ...paths], {
@@ -29,7 +27,7 @@ function tokenizeGo() {
 }
 
 function tokenizeWeb() {
-  return WEB_SOURCES.flatMap((pattern) => productionSources(ROOT, pattern)).map((path) =>
+  return WEB_SOURCES.flatMap((pattern) => productionSources(pattern)).map((path) =>
     tokenize(path, readFileSync(join(ROOT, path), 'utf8')),
   );
 }

@@ -25,9 +25,7 @@ type VariantsInput struct {
 	Keep   string   `json:"keep,omitempty" doc:"the variant that wins, such as cart-b: it becomes the board, and the others are deleted"`
 }
 
-type VariantsOutput = Output
-
-func (s *Service) Variants(ctx context.Context, in VariantsInput) (VariantsOutput, error) {
+func (s *Service) Variants(ctx context.Context, in VariantsInput) (Output, error) {
 	switch {
 	case in.Keep != "" && len(in.Labels) == 0:
 		return s.keepVariant(ctx, in.kept())
@@ -89,12 +87,13 @@ func offer(b *batch, c *canvas.Canvas, board string, labels []string) ([]canvas.
 	}
 	var changes []canvas.Change
 	used := 1
-	if there := sectionWith(c, section); there != nil {
+	if there, ok := c.Section(section); ok {
 		used = max(1, len(there.Frames))
 	} else {
 		title := "Variants of " + cmp.Or(like.Title, board)
+		original, _ := c.SectionOf(like.ID)
 		changes = append(changes,
-			canvas.Change{Op: "add-section", ID: section, Title: &title, Choose: &choose, After: sectionOf(c, like.ID)},
+			canvas.Change{Op: "add-section", ID: section, Title: &title, Choose: &choose, After: original.ID},
 			frame(board+"-a", board, "A · As it was"))
 	}
 	for _, label := range labels {
@@ -117,17 +116,6 @@ func nextLetter(b *batch, board string, used *int) (string, error) {
 		}
 	}
 	return "", fault.Newf(fault.Conflict, codeVariants, "%s has too many variants", board).WithFix("Keep or delete some first")
-}
-
-func sectionWith(c *canvas.Canvas, id string) *canvas.Section {
-	for _, page := range c.Pages {
-		for i := range page.Sections {
-			if page.Sections[i].ID == id {
-				return &page.Sections[i]
-			}
-		}
-	}
-	return nil
 }
 
 func (b *batch) arrange(c *canvas.Canvas, changes ...canvas.Change) (canvas.Result, error) {

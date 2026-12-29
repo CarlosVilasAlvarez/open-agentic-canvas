@@ -81,7 +81,7 @@ func (s *Service) checkName(in ImportInput) error {
 		return fault.Newf(fault.Invalid, codeImport, "as=%q is not a board name", in.As).
 			WithFix("Send as: lowercase letters, digits and -, such as %q", cmp.Or(nameSlug(path.Base(in.As)), "home"))
 	}
-	if in.isAddress() && !strings.HasPrefix(in.From, "http://") && !strings.HasPrefix(in.From, "https://") {
+	if in.isAddress() && !isWeb(in.From) {
 		return fault.Newf(fault.Invalid, codeImport, "%q is not http or https", in.From).
 			WithFix("Send an http(s) address, or the path of a file of the project")
 	}
@@ -145,7 +145,7 @@ func (s *Service) boardOf(ctx context.Context, brought Assets, page *Captured) I
 	for _, sheet := range slices.Backward(page.Imports) {
 		css = importRule(sheet) + css
 	}
-	text := "<style>\n" + endOfStyle.ReplaceAllString(css, `<\/$1`) + "\n</style>\n" + html + "\n"
+	text := styleElement("\n"+css+"\n") + "\n" + html + "\n"
 	return Imported{Text: text, Title: page.Title, Files: brought.files, Notes: brought.notes}
 }
 

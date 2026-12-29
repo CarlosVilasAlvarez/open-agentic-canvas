@@ -34,9 +34,9 @@ func TestExport_ofAPrototypeCarriesThePlayerOfTheBinary(t *testing.T) {
 func TestPlay_flowsAtTheSameTimeDoNotWaitForEachOtherForever(t *testing.T) {
 	p := newProject(t)
 	for _, name := range []string{"one", "two", "three"} {
-		p.file("boards/"+name+".html", "<main>"+name+"</main>")
+		p.write("boards/"+name+".html", "<main>"+name+"</main>")
 	}
-	p.file("flows/f.json", `{"start":"one","steps":[{"wait":200},{"go":"two"},{"wait":200},{"go":"three"},{"expect":"three"}]}`)
+	p.write("flows/f.json", `{"start":"one","steps":[{"wait":200},{"go":"two"},{"wait":200},{"go":"three"},{"expect":"three"}]}`)
 	p.url()
 	var all sync.WaitGroup
 	for range 5 {

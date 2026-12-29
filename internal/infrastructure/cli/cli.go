@@ -73,7 +73,7 @@ func (a *App) Run(ctx context.Context, args []string) int {
 	if err == nil {
 		return exitOK
 	}
-	return a.report(err)
+	return Report(a.Stderr, err)
 }
 
 func (a *App) dispatch(ctx context.Context, c command) error {
@@ -230,5 +230,3 @@ func (a *App) stop(ctx context.Context, c command) error {
 	}
 	return a.print("stopped")
 }
-
-func (a *App) report(err error) int { return Report(a.Stderr, err) }

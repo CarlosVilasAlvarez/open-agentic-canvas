@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"math"
 	"slices"
 
 	"github.com/nemetoncollective/open-agentic-canvas/internal/application/workspace"
@@ -20,7 +19,7 @@ type reframed struct {
 }
 
 func (s *Service) reframed(ctx context.Context, rev int, paths []string) (reframed, error) {
-	then, err := s.stateAt(rev)
+	then, err := s.workspace.StateAt(rev)
 	if err != nil || !frameable(then, paths) {
 		return reframed{}, err
 	}
@@ -56,22 +55,6 @@ func frameable(then map[string]string, paths []string) bool {
 	absent := func(path string) bool { return then[path] == "" }
 	return len(paths) > 0 && !slices.Contains(paths, workspace.CanvasFile) &&
 		!absent(workspace.CanvasFile) && !slices.ContainsFunc(paths, absent)
-}
-
-func (s *Service) stateAt(rev int) (map[string]string, error) {
-	if _, err := s.workspace.Revision(rev); err != nil {
-		return nil, err
-	}
-	state := map[string]string{}
-	for _, revision := range slices.Backward(s.workspace.Revisions(math.MaxInt)) {
-		if revision.Rev > rev {
-			break
-		}
-		for _, change := range revision.Files {
-			state[change.Path] = change.After
-		}
-	}
-	return state, nil
 }
 
 func (s *Service) version(ctx context.Context, path string, state map[string]string) ([]byte, error) {

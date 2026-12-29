@@ -88,7 +88,7 @@ func (s *Server) call(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) reminder(operation string) string {
-	if s.deps.Notes == nil || operation == "notes" || operation == "status" {
+	if operation == "notes" || operation == "status" {
 		return ""
 	}
 	_, unread := s.deps.Notes.Pending()

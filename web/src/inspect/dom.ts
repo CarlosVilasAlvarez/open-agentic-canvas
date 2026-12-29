@@ -1,6 +1,5 @@
+import { ADDRESS } from '../shared/dom.ts';
 import type { Box } from './types.ts';
-
-export const ADDRESS = 'data-oid';
 
 export const addressed = (): Element[] => [...document.body.querySelectorAll(`[${ADDRESS}]`)];
 

@@ -48,16 +48,17 @@ type Service struct {
 }
 
 func New(deps Deps) *Service {
-	one := func(int) int { return 1 }
 	return &Service{
 		deps:       deps,
-		measures:   newCache(measuresKept, func(*Measurement) int { return 1 }),
-		checks:     newCache(checksKept, func([]Finding) int { return 1 }),
-		trials:     newCache(checksKept, func([]Finding) int { return 1 }),
+		measures:   newCache(measuresKept, one[*Measurement]),
+		checks:     newCache(checksKept, one[[]Finding]),
+		trials:     newCache(checksKept, one[[]Finding]),
 		thumbs:     newCache(thumbBytes, func(picture []byte) int { return len(picture) }),
-		heights:    newCache(heightsKept, one),
-		prepared:   newCache(heightsKept, func(struct{}) int { return 1 }),
+		heights:    newCache(heightsKept, one[int]),
+		prepared:   newCache(heightsKept, one[struct{}]),
 		unmeasured: newPending(),
 		unprepared: newPending(),
 	}
 }
+
+func one[V any](V) int { return 1 }

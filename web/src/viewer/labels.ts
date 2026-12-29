@@ -5,64 +5,66 @@ import { toScreen } from './camera.ts';
 import type { Frame } from './data.ts';
 import { create } from '../shared/dom.ts';
 import type { PlacedFrame } from './layout.ts';
-import { fullUrl } from './monitor.ts';
+import { playUrl } from './monitor.ts';
 
 const TINY_PX = 56;
 export const MIN_ZOOM_WITH_TITLES = 0.25;
 const PARKED = 'translate3d(-30000px, 0, 0)';
 
 export class Labels {
-  private readonly labels = new Map<string, Label>();
-  private placedAt: Camera | null = null;
-  private hot: string | null = null;
+  readonly #labels = new Map<string, Label>();
+  #placedAt: Camera | null = null;
+  #hot: string | null = null;
+  readonly #root: HTMLElement;
+  readonly #choose: (frame: string) => void;
 
-  constructor(
-    private readonly root: HTMLElement,
-    private readonly choose: (frame: string) => void,
-  ) {}
+  constructor(root: HTMLElement, choose: (frame: string) => void) {
+    this.#root = root;
+    this.#choose = choose;
+  }
 
   /** `choices` maps each frame the person may pick to whether it is the picked one. */
   set(frames: readonly Frame[], choices: ReadonlyMap<string, boolean>): void {
     const ids = new Set(frames.map((frame) => frame.id));
-    for (const [id, label] of this.labels) {
+    for (const [id, label] of this.#labels) {
       if (ids.has(id)) continue;
       label.root.remove();
-      this.labels.delete(id);
+      this.#labels.delete(id);
     }
     frames.forEach((frame, index) => {
-      const label = this.labels.get(frame.id) ?? this.add(frame.id);
+      const label = this.#labels.get(frame.id) ?? this.#add(frame.id);
       describe(label, frame, choices.get(frame.id));
       // Only out-of-place labels move: moving one would take its focus away.
-      const current = this.root.children[index];
-      if (current !== label.root) this.root.insertBefore(label.root, current ?? null);
+      const current = this.#root.children[index];
+      if (current !== label.root) this.#root.insertBefore(label.root, current ?? null);
     });
     this.invalidate();
   }
 
   invalidate(): void {
-    this.placedAt = null;
+    this.#placedAt = null;
   }
 
   paint(camera: Camera, frames: readonly PlacedFrame[], near: ReadonlySet<string>): void {
-    const base = this.placedAt;
+    const base = this.#placedAt;
     if (base?.zoom === camera.zoom) {
-      this.root.style.transform = `translate3d(${String(camera.x - base.x)}px, ${String(camera.y - base.y)}px, 0)`;
+      this.#root.style.transform = `translate3d(${String(camera.x - base.x)}px, ${String(camera.y - base.y)}px, 0)`;
       return;
     }
-    this.placedAt = camera;
-    this.root.style.transform = '';
+    this.#placedAt = camera;
+    this.#root.style.transform = '';
     const titled = camera.zoom >= MIN_ZOOM_WITH_TITLES;
     for (const frame of frames) {
       const screen = near.has(frame.id) ? toScreen(camera, frame) : null;
       const bare = screen === null || !titled || screen.width < TINY_PX;
-      this.labels.get(frame.id)?.root.classList.toggle('bare', bare);
-      this.move(frame.id, bare && frame.id !== this.hot ? null : screen);
+      this.#labels.get(frame.id)?.root.classList.toggle('bare', bare);
+      this.#move(frame.id, bare && frame.id !== this.#hot ? null : screen);
     }
   }
 
   fitWidths(camera: Camera, frames: readonly PlacedFrame[], near: ReadonlySet<string>): void {
     for (const frame of frames) {
-      const label = this.labels.get(frame.id);
+      const label = this.#labels.get(frame.id);
       if (label !== undefined && near.has(frame.id)) {
         label.root.style.width = `${String(Math.round(frame.width * camera.zoom))}px`;
       }
@@ -70,21 +72,21 @@ export class Labels {
   }
 
   setHot(id: string | null): boolean {
-    if (id === this.hot) return false;
-    this.hot = id;
+    if (id === this.#hot) return false;
+    this.#hot = id;
     this.invalidate();
     return true;
   }
 
-  private move(id: string, screen: Rect | null): void {
-    const style = this.labels.get(id)?.root.style;
+  #move(id: string, screen: Rect | null): void {
+    const style = this.#labels.get(id)?.root.style;
     if (style === undefined) return;
     const transform =
       screen === null ? PARKED : `translate3d(${String(screen.x)}px, ${String(screen.y)}px, 0)`;
     if (style.transform !== transform) style.transform = transform;
   }
 
-  private add(id: string): Label {
+  #add(id: string): Label {
     const root = create('div', 'label');
     root.dataset.id = id;
     const name = create('button', 'name');
@@ -92,19 +94,19 @@ export class Labels {
     const pick = create('button', 'choose');
     pick.type = 'button';
     pick.addEventListener('click', () => {
-      this.choose(id);
+      this.#choose(id);
     });
     const play = create('a');
-    play.href = `/play/${encodeURIComponent(id)}`;
+    play.href = playUrl(id);
     const monitor = create('a', 'monitor');
-    monitor.href = fullUrl(id);
+    monitor.href = `${playUrl(id)}?full`;
     const past = create('a', 'past');
     past.href = `/history/${encodeURIComponent(id)}`;
     const size = create('span');
     root.append(play, monitor, name, pick, past, size);
     root.style.transform = PARKED;
     const label = { root, parts: { play, monitor, name, pick, past, size } };
-    this.labels.set(id, label);
+    this.#labels.set(id, label);
     return label;
   }
 }

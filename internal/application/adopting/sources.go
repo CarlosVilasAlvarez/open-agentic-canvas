@@ -3,7 +3,6 @@ package adopting
 import (
 	"cmp"
 	"context"
-	"fmt"
 	"path"
 	"path/filepath"
 	"regexp"
@@ -223,11 +222,7 @@ func (s *sources) leftOut(found []candidate) {
 		}
 	}
 	if len(others) > 0 {
-		list := strings.Join(others[:min(len(others), listedOthers)], ", ")
-		if len(others) > listedOthers {
-			list += fmt.Sprintf(" and %d more", len(others)-listedOthers)
-		}
-		s.notes = append(s.notes, "left out other style sheets with variables: "+list+". Pass the ones you want in from, with "+found[0].path)
+		s.notes = append(s.notes, "left out other style sheets with variables: "+abridged(others, listedOthers)+". Pass the ones you want in from, with "+found[0].path)
 	}
 }
 

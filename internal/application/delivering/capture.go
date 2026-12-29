@@ -16,6 +16,7 @@ import (
 	"strings"
 
 	"github.com/nemetoncollective/open-agentic-canvas/internal/application/ports"
+	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/canvas"
 	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/fault"
 	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/markup"
 )
@@ -54,7 +55,7 @@ func (s *Service) openPage(ctx context.Context, from Origin, width int) (ports.P
 	if address == "" {
 		address = "about:blank"
 	}
-	page, err := s.deps.Browser.Open(ctx, ports.PageSpec{URL: address, Width: width, Height: guessHeight(width)})
+	page, err := s.deps.Browser.Open(ctx, ports.PageSpec{URL: address, Width: width, Height: canvas.Size{Width: width, Auto: true}.WindowHeight()})
 	if err != nil {
 		return nil, fault.Newf(fault.Invalid, codeImport, "cannot open %s: %v", from.name(), err).
 			WithFix("Check that the address answers, or send file instead")
@@ -154,7 +155,7 @@ func (a *Assets) read(ctx context.Context, address string) ([]byte, string, erro
 	switch {
 	case strings.HasPrefix(address, "data:"):
 		return decodeData(address)
-	case strings.HasPrefix(address, "http://"), strings.HasPrefix(address, "https://"):
+	case isWeb(address):
 		if a.service.deps.Fetcher == nil {
 			return nil, "", fault.New(fault.Unavailable, codeImport, "nothing can download", "")
 		}

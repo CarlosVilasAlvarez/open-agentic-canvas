@@ -5,23 +5,23 @@ package performance_test
 
 import (
 	"bufio"
-	"context"
 	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/nemetoncollective/open-agentic-canvas/tests/testkit"
 )
 
 const (
-	boards = 50
-	limit  = time.Minute
+	boards     = 50
+	eventLimit = time.Minute
 )
 
 const board = `<script type="application/json" data-state>{"open":false}</script>
@@ -32,27 +32,9 @@ const board = `<script type="application/json" data-state>{"open":false}</script
 const button = `<script type="application/json" data-props>{"label":""}</script>
 <style>.button{min-height:44px;background:var(--color-ink);color:#fff}</style><button class="button">{{label}}</button>`
 
-func run(t *testing.T, binary, root string, args ...string) string {
+func setUp(t *testing.T) testkit.Project {
 	t.Helper()
-	ctx, cancel := context.WithTimeout(context.Background(), limit)
-	defer cancel()
-	command := exec.CommandContext(ctx, binary, append([]string{"--project", root}, args...)...)
-	command.WaitDelay = time.Second
-	out, err := command.CombinedOutput()
-	if err != nil {
-		t.Fatalf("oac %v: %v\n%s", args, err, out)
-	}
-	return string(out)
-}
-
-func setUp(t *testing.T) (binary, root string) {
-	t.Helper()
-	binary, root = filepath.Join(t.TempDir(), "oac"), t.TempDir()
-	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
-	defer cancel()
-	if out, err := exec.CommandContext(ctx, "go", "build", "-o", binary, "../../cmd/oac").CombinedOutput(); err != nil {
-		t.Fatalf("build: %v\n%s", err, out)
-	}
+	p := testkit.Project{T: t, Binary: testkit.Build(t), Root: t.TempDir()}
 	files := map[string]string{
 		"components/button.html": button,
 		"tokens.json":            `{"color":{"ink":"#17191e"},"space":{"2":"8px","4":"16px"}}`,
@@ -69,26 +51,20 @@ func setUp(t *testing.T) (binary, root string) {
 			fmt.Sprintf(`{"id":"screen-%d-wide","board":"screen-%d","size":"laptop"}`, i, i))
 	}
 	files["canvas.json"] = `{"title":"Large","pages":[{"id":"all","sections":[{"id":"all","frames":[` + strings.Join(frames, ",") + `]}]}]}`
-	for path, text := range files {
-		full := filepath.Join(root, "design", path)
-		if err := os.MkdirAll(filepath.Dir(full), 0o755); err != nil {
-			t.Fatal(err)
-		}
-		if err := os.WriteFile(full, []byte(text), 0o600); err != nil {
-			t.Fatal(err)
-		}
+	for name, text := range files {
+		testkit.WriteDesign(t, p.Root, name, text)
 	}
-	t.Cleanup(func() { run(t, binary, root, "stop") })
-	return binary, root
+	t.Cleanup(func() { p.Run("stop") })
+	return p
 }
 
 func within(t *testing.T, name string, budget time.Duration, times int, action func(i int)) {
 	t.Helper()
-	action(-1)
+	action(0)
 	took := make([]time.Duration, times)
 	for i := range took {
 		start := time.Now()
-		action(i)
+		action(i + 1)
 		took[i] = time.Since(start)
 	}
 	slices.Sort(took)
@@ -99,11 +75,12 @@ func within(t *testing.T, name string, budget time.Duration, times int, action f
 	}
 }
 
-var token string
+type api struct{ url, token string }
 
-func tokenOf(t *testing.T, root string) string {
+func connect(t *testing.T, p testkit.Project) api {
 	t.Helper()
-	data, err := os.ReadFile(filepath.Join(root, "design/.oac/server.json"))
+	url := strings.TrimSuffix(strings.TrimSpace(p.Run("open")), "/")
+	data, err := os.ReadFile(filepath.Join(p.Root, "design/.oac/server.json"))
 	var record struct{ Token string }
 	if err == nil {
 		err = json.Unmarshal(data, &record)
@@ -111,17 +88,17 @@ func tokenOf(t *testing.T, root string) string {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return record.Token
+	return api{url, record.Token}
 }
 
-func post(t *testing.T, url, body string) {
+func (a api) call(t *testing.T, operation, body string) {
 	t.Helper()
-	request, err := http.NewRequest(http.MethodPost, url, strings.NewReader(body))
+	request, err := http.NewRequest(http.MethodPost, a.url+"/api/"+operation, strings.NewReader(body))
 	if err != nil {
 		t.Fatal(err)
 	}
 	request.Header.Set("Content-Type", "application/json")
-	request.Header.Set("Authorization", "Bearer "+token)
+	request.Header.Set("Authorization", "Bearer "+a.token)
 	response, err := http.DefaultClient.Do(request)
 	if err != nil {
 		t.Fatal(err)
@@ -147,18 +124,17 @@ func finish(t *testing.T, response *http.Response) {
 }
 
 func TestBudgets(t *testing.T) {
-	binary, root := setUp(t)
+	p := setUp(t)
 	start := time.Now()
-	run(t, binary, root, "status")
+	p.Run("status")
 	if took := time.Since(start); took > 500*time.Millisecond {
 		t.Errorf("the server takes %v to start", took)
 	} else {
 		t.Logf("server start with %d frames: %v", 2*boards, took.Round(time.Millisecond))
 	}
-	url := strings.TrimSuffix(strings.TrimSpace(run(t, binary, root, "open")), "/")
-	token = tokenOf(t, root)
+	server := connect(t, p)
 
-	within(t, "command line", 30*time.Millisecond, 50, func(int) { run(t, binary, root, "status") })
+	within(t, "command line", 30*time.Millisecond, 50, func(int) { p.Run("status") })
 	reads := map[string]string{
 		"status":  `{}`,
 		"outline": `{"target":"screen-7"}`,
@@ -166,27 +142,27 @@ func TestBudgets(t *testing.T) {
 		"find":    `{"text":"item 7"}`,
 	}
 	for name, input := range reads {
-		within(t, name, 5*time.Millisecond, 200, func(int) { post(t, url+"/api/"+name, input) })
+		within(t, name, 5*time.Millisecond, 200, func(int) { server.call(t, name, input) })
 	}
 	edit := func(i int) {
-		post(t, url+"/api/edit", fmt.Sprintf(`{"target":"screen-7","changes":[{"at":"title","text":"Edited %d"}]}`, i))
+		server.call(t, "edit", fmt.Sprintf(`{"target":"screen-7","changes":[{"at":"title","text":"Edited %d"}]}`, i))
 	}
 	within(t, "edit", 10*time.Millisecond, 100, edit)
 	within(t, "build a frame", 5*time.Millisecond, 100, func(i int) {
-		get(t, fmt.Sprintf("%s/render/screen-%d", url, (i+boards)%boards))
+		get(t, fmt.Sprintf("%s/render/screen-%d", server.url, i%boards))
 	})
-	events := listen(t, url)
+	events := listen(t, server.url)
 	within(t, "edit to viewer event", 20*time.Millisecond, 100, func(i int) {
 		edit(1000 + i)
 		select {
 		case <-events:
-		case <-time.After(limit):
+		case <-time.After(eventLimit):
 			t.Fatal("no event")
 		}
 	})
 	within(t, "screenshot", 150*time.Millisecond, 20, func(i int) {
 		edit(2000 + i)
-		post(t, url+"/api/screenshot", `{"target":"screen-7"}`)
+		server.call(t, "screenshot", `{"target":"screen-7"}`)
 	})
 }
 
@@ -202,7 +178,7 @@ func listen(t *testing.T, url string) <-chan struct{} {
 	}
 	events := make(chan struct{}, 1000)
 	go func() {
-		defer response.Body.Close()
+		defer func() { _ = response.Body.Close() }()
 		lines := bufio.NewScanner(response.Body)
 		for lines.Scan() {
 			if strings.HasPrefix(lines.Text(), "event: frames") {

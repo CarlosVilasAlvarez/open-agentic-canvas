@@ -48,7 +48,7 @@ func TestExport_writesEveryFormat(t *testing.T) {
 	if strings.Contains(page, `src="/_oac/board.js"`) || strings.Contains(page, `"assets/dot.svg"`) {
 		t.Error("the page is not self-contained")
 	}
-	offline(t, h)
+	checkExportLooksTheSame(t, h)
 
 	for _, format := range []string{"png", "webp", "jpeg"} {
 		out, err := h.service.Export(h.context(), delivering.ExportInput{Format: format, Targets: []string{"cart"}, Scale: 2})
@@ -86,7 +86,7 @@ func TestExport_writesEveryFormat(t *testing.T) {
 	}
 }
 
-func offline(t *testing.T, h *harness) {
+func checkExportLooksTheSame(t *testing.T, h *harness) {
 	t.Helper()
 	server := httptest.NewServer(http.FileServer(http.Dir(h.root + "/exports")))
 	t.Cleanup(server.Close)
@@ -164,7 +164,7 @@ func TestImport_turnsAWebPageIntoABoardThatLooksTheSame(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	board := h.file("boards/home.html")
+	board := h.readDesign("boards/home.html")
 	if len(out.Notes) > 0 || out.Assets < 2 || strings.Contains(board, "onclick") || strings.Contains(board, "<script") ||
 		strings.Contains(board, ".unused") || !strings.Contains(board, `data-id="h1-shop-now"`) || !strings.Contains(board, "assets/home/dot.svg") {
 		t.Fatalf("%+v\n%s", out, board)
@@ -187,14 +187,14 @@ func TestImport_takesAFragmentAsItIsAndRewritesALooseOne(t *testing.T) {
 	if _, err := h.service.Import(h.context(), delivering.ImportInput{From: "good.html", As: "good"}); err != nil {
 		t.Fatal(err)
 	}
-	if h.file("boards/good.html") != `<main data-id="m"><p>Hi</p></main>` {
-		t.Error(h.file("boards/good.html"))
+	if h.readDesign("boards/good.html") != `<main data-id="m"><p>Hi</p></main>` {
+		t.Error(h.readDesign("boards/good.html"))
 	}
 	if _, err := h.service.Import(h.context(), delivering.ImportInput{From: "loose.html", As: "loose"}); err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(h.file("boards/loose.html"), "<li>two</li>") {
-		t.Error(h.file("boards/loose.html"))
+	if !strings.Contains(h.readDesign("boards/loose.html"), "<li>two</li>") {
+		t.Error(h.readDesign("boards/loose.html"))
 	}
 	_, err := h.service.Import(h.context(), delivering.ImportInput{As: "x"})
 	wantFault(t, err, fault.Invalid, "import.page")

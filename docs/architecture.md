@@ -52,7 +52,8 @@ internal/domain/
   uikit/        reads the variants and props of a project's UI components
   canvas/       canvas.json: pages, sections, frames, sizes
   flow/         flow files
-  words/        singular, plural and list wording
+  slug/         names made from free text, numbered when they repeat
+  words/        how alike two names are, to suggest the one that was meant
   jsonfile/     strict JSON files with positions in their errors
   pixels/       compares two pictures
   board/        addresses, components, and building a frame into an HTML document
@@ -63,7 +64,7 @@ internal/application/
   reading/      status, outline, read, find, history
   adopting/     adopt: the look of the project as tokens, and its components
   editing/      write, edit, canvas, tokens, rename, copy, delete, undo, restore
-  rendering/    screenshot, inspect, check, thumbnails
+  rendering/    screenshot, inspect, check, thumbnails; trial/ plans the sizes and states to check
   prototyping/  play
   delivering/   export, handoff, import, compare
   noting/       notes of the person: leave, remove, read, tick
@@ -78,7 +79,11 @@ internal/infrastructure/
   guide/        the guides an agent can read
   webassets/    embedded bundles
   webfonts/     copies of the web fonts that boards link
-internal/testdoubles/
+internal/testdoubles/  fakes and builders for unit tests
+tests/
+  integration/  the program against real files, servers and Chromium
+  performance/  the times that `make bench` holds it to
+  testkit/      builds oac, writes designs and serves boards for both
 web/src/
   expression/   the same language as internal/domain/expr (both run testdata/expressions.json)
   board/        runtime inside every board: state, events, clock, animations

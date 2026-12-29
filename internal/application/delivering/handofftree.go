@@ -1,6 +1,7 @@
 package delivering
 
 import (
+	"cmp"
 	"fmt"
 	"slices"
 	"strings"
@@ -105,17 +106,10 @@ func difference(a, b Measured) []string {
 	}
 	for _, property := range compared {
 		if from, to := named(a.Styles[property]), named(b.Styles[property]); from != to {
-			changes = append(changes, fmt.Sprintf("%s %s → %s", property, orNone(from), orNone(to)))
+			changes = append(changes, fmt.Sprintf("%s %s → %s", property, cmp.Or(from, "default"), cmp.Or(to, "default")))
 		}
 	}
 	return changes
-}
-
-func orNone(value string) string {
-	if value == "" {
-		return "default"
-	}
-	return value
 }
 
 const differenceLimit = 30

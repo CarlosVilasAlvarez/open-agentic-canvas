@@ -80,6 +80,8 @@ func (n *Node) Attr(name string) (string, bool) {
 	return "", false
 }
 
+func (n *Node) HasAttr(name string) bool { return n.attrIndex(name) >= 0 }
+
 // SetAttr changes the tree only, not the source.
 func (n *Node) SetAttr(name, value string) {
 	if i := n.attrIndex(name); i >= 0 {

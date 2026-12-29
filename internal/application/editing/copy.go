@@ -16,9 +16,7 @@ type CopyInput struct {
 	Section string `json:"section,omitempty" doc:"section of the new frame; default next to the original"`
 }
 
-type CopyOutput = Output
-
-func (s *Service) Copy(ctx context.Context, in CopyInput) (CopyOutput, error) {
+func (s *Service) Copy(ctx context.Context, in CopyInput) (Output, error) {
 	snapshot := s.workspace.Snapshot()
 	found, err := copyable(snapshot, in.Target)
 	if err != nil {
@@ -57,7 +55,7 @@ func copyable(s *workspace.Snapshot, sent string) (target.Target, error) {
 		return found, err
 	}
 	if found.Element != "" {
-		return found, fault.Newf(fault.Invalid, codeRename, "%s is an element", sent).
+		return found, fault.Newf(fault.Invalid, codeTarget, "%s is an element", sent).
 			WithFix("Copy its board or component, or insert its source with edit")
 	}
 	return found, whole(sent, found)
@@ -68,24 +66,11 @@ func beside(c *canvas.Canvas, original string, change *canvas.Change) {
 	if frames := c.FramesOf(original); len(frames) > 0 {
 		like := frames[0]
 		size, change.State, change.Theme = like.Size, like.State, &like.Theme
-		if section := sectionOf(c, like.ID); change.Section == "" || change.Section == section {
-			change.Section, change.After = section, like.ID
+		if section, _ := c.SectionOf(like.ID); change.Section == "" || change.Section == section.ID {
+			change.Section, change.After = section.ID, like.ID
 		}
 	}
 	if *change.Size == "" {
 		change.Size = &size
 	}
-}
-
-func sectionOf(c *canvas.Canvas, frame string) string {
-	for _, page := range c.Pages {
-		for _, section := range page.Sections {
-			for _, f := range section.Frames {
-				if f.ID == frame {
-					return section.ID
-				}
-			}
-		}
-	}
-	return ""
 }

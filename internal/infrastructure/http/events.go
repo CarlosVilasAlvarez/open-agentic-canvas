@@ -11,6 +11,8 @@ import (
 	"github.com/nemetoncollective/open-agentic-canvas/internal/application/workspace"
 )
 
+const heartbeatPeriod = 15 * time.Second
+
 type frameChange struct {
 	ID     string `json:"id"`
 	Hash   string `json:"hash"`
@@ -112,15 +114,13 @@ func (s *Server) events(w http.ResponseWriter, r *http.Request) {
 	viewer, leave := s.deps.Hub.join()
 	defer leave()
 	defer s.deps.Design.Subscribe(func(workspace.Event) { viewer.wake() })()
-	if s.deps.Thumbnails != nil {
-		s.deps.Thumbnails.Watch()
-	}
+	s.deps.Thumbnails.Watch()
 	follower := &follower{server: s, last: s.seenNow()}
 	w.Header().Set("Content-Type", "text/event-stream")
 	w.Header().Set("Cache-Control", "no-store")
 	out := &stream{w: w, control: http.NewResponseController(w)}
 	out.write(": connected\n\n")
-	heartbeat := time.NewTicker(s.deps.Heartbeat)
+	heartbeat := time.NewTicker(heartbeatPeriod)
 	defer heartbeat.Stop()
 	for out.err == nil {
 		select {

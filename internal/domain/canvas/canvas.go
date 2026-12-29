@@ -3,6 +3,7 @@
 package canvas
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"regexp"
@@ -99,6 +100,8 @@ func plainState(state map[string]any) map[string]any {
 
 type seen map[string]bool
 
+func (s seen) has(id string) bool { return s[id] }
+
 func (s seen) add(kind, id string) error {
 	if !ValidName(id) {
 		message := fmt.Sprintf("%s id %q is not valid", kind, id)
@@ -127,21 +130,13 @@ func (c *Canvas) validate() error {
 				return err
 			}
 			for _, f := range s.Frames {
-				if err := errors.Join(frames.add("frame", f.ID), checkFrame(f)); err != nil {
-					return first(err)
+				if err := cmp.Or(frames.add("frame", f.ID), checkFrame(f)); err != nil {
+					return err
 				}
 			}
 		}
 	}
 	return nil
-}
-
-func first(err error) error {
-	var joined interface{ Unwrap() []error }
-	if errors.As(err, &joined) {
-		return joined.Unwrap()[0]
-	}
-	return err
 }
 
 func checkFrame(f Frame) error {

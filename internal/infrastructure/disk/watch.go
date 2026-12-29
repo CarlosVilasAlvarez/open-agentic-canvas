@@ -67,11 +67,11 @@ func (w *watching) run(ctx context.Context, changed func([]string)) error {
 			// Events were lost, so everything may have changed.
 			w.queue(".", timer)
 		case <-timer.C:
-			paths, err := w.flush()
+			report, err := w.flush()
 			if err != nil {
 				return err
 			}
-			if len(paths) > 0 {
+			if paths := w.folder.readable(report); len(paths) > 0 {
 				changed(paths)
 			}
 		}
@@ -129,7 +129,7 @@ func (w *watching) scan(start string, found map[string]stamp) ([]string, error) 
 	return names, err
 }
 
-func (w *watching) flush() ([]string, error) {
+func (w *watching) flush() (map[string]bool, error) {
 	report := map[string]bool{}
 	for _, name := range slices.Sorted(maps.Keys(w.pending)) {
 		for _, old := range under(w.known, name) {
@@ -145,7 +145,7 @@ func (w *watching) flush() ([]string, error) {
 		}
 	}
 	clear(w.pending)
-	return w.readable(report), nil
+	return report, nil
 }
 
 func under(known map[string]stamp, name string) []string {
@@ -160,8 +160,6 @@ func under(known map[string]stamp, name string) []string {
 	}
 	return names
 }
-
-func (w *watching) readable(report map[string]bool) []string { return w.folder.readable(report) }
 
 // Drops what Read would refuse, such as files under a folder that became a link.
 func (f *Folder) readable(report map[string]bool) []string {
@@ -180,7 +178,7 @@ func (w *watching) sinceLoad() []string {
 	if w.folder.loaded == nil {
 		return nil
 	}
-	return w.readable(differences(w.folder.loaded, w.known))
+	return w.folder.readable(differences(w.folder.loaded, w.known))
 }
 
 func differences(before, after map[string]stamp) map[string]bool {

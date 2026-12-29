@@ -16,53 +16,35 @@ type sheet struct {
 	elements []*markup.Node
 	scripts  string
 	// board and component are both nil for the style sheet.
-	name      string
 	board     *board.Board
 	component *board.Component
 }
 
-type parsedSheet struct {
-	sheet sheet
-	doc   *markup.Document
-}
-
 // nil for a file that cannot be read, which is reported as a file problem.
-func parse(now *workspace.Snapshot, path string) *parsedSheet {
+func readSheet(now *workspace.Snapshot, path string) *sheet {
 	name := strings.TrimSuffix(path[strings.Index(path, "/")+1:], ".html")
-	read := sheet{path: path, name: name}
-	if path == workspace.Boards.Path(name) {
-		b, err := now.Board(name)
-		if err != nil {
-			return nil
+	switch path {
+	case workspace.StylesFile:
+		if file, ok := now.File(path); ok {
+			return &sheet{path: path, css: stylesheet.Scan(string(file.Data))}
 		}
-		read.board = b
-		return &parsedSheet{read, b.Doc}
+	case workspace.Boards.Path(name):
+		if b, err := now.Board(name); err == nil {
+			return (&sheet{path: path, board: b}).with(b.Doc)
+		}
+	default:
+		if c, err := now.Component(name); err == nil {
+			return (&sheet{path: path, component: c}).with(c.Doc)
+		}
 	}
-	c, err := now.Component(name)
-	if err != nil {
-		return nil
-	}
-	read.component = c
-	return &parsedSheet{read, c.Doc}
+	return nil
 }
 
-func readSheet(now *workspace.Snapshot, path string) *sheet {
-	if path == workspace.StylesFile {
-		file, ok := now.File(path)
-		if !ok {
-			return nil
-		}
-		return &sheet{path: path, css: stylesheet.Scan(string(file.Data))}
+func (s *sheet) with(doc *markup.Document) *sheet {
+	for node := range doc.Elements() {
+		s.add(node)
 	}
-	parsed := parse(now, path)
-	if parsed == nil {
-		return nil
-	}
-	read := parsed.sheet
-	for node := range parsed.doc.Elements() {
-		read.add(node)
-	}
-	return &read
+	return s
 }
 
 func content(node *markup.Node) string {

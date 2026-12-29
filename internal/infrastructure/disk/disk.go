@@ -6,15 +6,11 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
-	"path/filepath"
 	"sync"
 )
 
-const (
-	private = ".oac"
-	// Bigger files are not design assets and would be copied into the history on every change.
-	largest = 50 << 20
-)
+// Bigger files are not design assets and would be copied into the history on every change.
+const largest = 50 << 20
 
 type Folder struct {
 	path  string
@@ -66,8 +62,6 @@ func (f *Folder) Gone() bool {
 	held, err := f.root.Stat(".")
 	return err == nil && !os.SameFile(now, held)
 }
-
-func (f *Folder) Private(name string) string { return filepath.Join(f.path, private, name) }
 
 func (f *Folder) Journal() *Journal {
 	return &Journal{root: f.owned, report: func(err error) {

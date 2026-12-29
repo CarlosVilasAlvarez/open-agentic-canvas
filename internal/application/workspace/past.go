@@ -11,12 +11,10 @@ func (w *Workspace) At(ctx context.Context, rev int) (*Snapshot, error) {
 	if rev == now.Rev {
 		return now, nil
 	}
-	if _, err := w.Revision(rev); err != nil {
+	state, err := w.StateAt(rev)
+	if err != nil {
 		return nil, err
 	}
-	w.writing.Lock()
-	state := w.stateAt(rev)
-	w.writing.Unlock()
 	files := make(map[string]File, len(state))
 	for path, hash := range state {
 		file, err := w.version(ctx, now, path, hash)

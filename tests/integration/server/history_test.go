@@ -9,21 +9,15 @@ import (
 	"image"
 	"image/color"
 	"image/png"
-	"os"
-	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/nemetoncollective/open-agentic-canvas/tests/testkit"
 )
 
-func (p *project) file(name, text string) {
+func (p *project) write(name, text string) {
 	p.t.Helper()
-	path := filepath.Join(p.root, "design", name)
-	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
-		p.t.Fatal(err)
-	}
-	if err := os.WriteFile(path, []byte(text), 0o644); err != nil {
-		p.t.Fatal(err)
-	}
+	testkit.WriteDesign(p.t, p.root, name, text)
 }
 
 func (p *project) operation(url, name, input string, out any) {
@@ -78,16 +72,16 @@ const pastBoard = `<style>body{margin:0}div,img{display:block;width:100px;height
 
 func TestHistory_showsAnOldRevisionWithItsOwnContentTokensAndAssets(t *testing.T) {
 	p := newProject(t)
-	p.file("tokens.json", `{"color":{"accent":"#ff0000"}}`)
-	p.file("assets/mark.svg", square("#00ff00"))
-	p.file("components/badge.html", `<style>.badge{background:#ffff00}</style><div class="badge"></div>`)
-	p.file("boards/cart.html", fmt.Sprintf(pastBoard, "Old words"))
-	p.file("canvas.json", `{"pages":[{"id":"main","sections":[{"id":"s","frames":[{"id":"cart","board":"cart","size":"phone"}]}]}]}`)
+	p.write("tokens.json", `{"color":{"accent":"#ff0000"}}`)
+	p.write("assets/mark.svg", square("#00ff00"))
+	p.write("components/badge.html", `<style>.badge{background:#ffff00}</style><div class="badge"></div>`)
+	p.write("boards/cart.html", fmt.Sprintf(pastBoard, "Old words"))
+	p.write("canvas.json", `{"pages":[{"id":"main","sections":[{"id":"s","frames":[{"id":"cart","board":"cart","size":"phone"}]}]}]}`)
 	url := p.url()
 	old := p.rev(url)
 
 	p.ok("tokens", "--set", `{"color.accent":"#0000ff"}`)
-	p.file("assets/mark.svg", square("#ff0000"))
+	p.write("assets/mark.svg", square("#ff0000"))
 	p.ok("status")
 	p.ok("write", "components/badge.html", `<style>.badge{background:#00ff00}</style><div class="badge"></div>`)
 	p.ok("write", "cart", fmt.Sprintf(pastBoard, "New words"))

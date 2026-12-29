@@ -1,7 +1,8 @@
+import { ADDRESS, selfAndAncestors } from '../shared/dom.ts';
 import { paintOf, color } from './backdrop.ts';
 import { addressed, boxOf, idOf, isVisible, ownText, parentsOf, textRects } from './dom.ts';
 import { contains, intersection, shared } from './geometry.ts';
-import { INTERACTIVE_ROLES, nameOf, roleOf } from './names.ts';
+import { elementRole, INTERACTIVE_ROLES, nameOf } from './names.ts';
 import type { Fact, PageFacts } from './rules.ts';
 import type { Box } from './types.ts';
 
@@ -11,14 +12,6 @@ const BUTTONS = new Set(['button', 'hidden', 'image', 'reset', 'submit']);
 const isField = (element: Element): boolean =>
   element.matches('select, textarea') ||
   (element instanceof HTMLInputElement && !BUTTONS.has(element.type));
-
-const role = (element: Element): string =>
-  roleOf(
-    element.localName,
-    element.getAttribute('type')?.toLowerCase() ?? '',
-    element.getAttribute('role') ?? '',
-    element.hasAttribute('href'),
-  );
 
 const isInteractive = (element: Element, as: string): boolean =>
   INTERACTIVE_ROLES.has(as) || element.matches('[data-on-click], input:not([type=hidden])');
@@ -97,7 +90,7 @@ function outerBox(container: Element): Box | null {
 const nameOfContainer = (container: Element): string =>
   container === document.body
     ? ''
-    : (container.closest('[data-oid]')?.getAttribute('data-oid') ?? '');
+    : (container.closest(`[${ADDRESS}]`)?.getAttribute(ADDRESS) ?? '');
 
 function cutOf(element: Element, areas: Box[]): Fact['cut'] {
   const container = hider(element);
@@ -124,10 +117,8 @@ const isSurface = (element: Element, style: CSSStyleDeclaration): boolean =>
   (style.position === 'absolute' && color(style.backgroundColor).a > 0.5);
 
 function layerOf(element: Element): string {
-  for (let up: Element | null = element; up !== null; up = up.parentElement) {
-    if (isSurface(up, getComputedStyle(up))) return up.getAttribute('data-oid') ?? up.localName;
-  }
-  return '';
+  const surface = selfAndAncestors(element).find((up) => isSurface(up, getComputedStyle(up)));
+  return surface === undefined ? '' : (surface.getAttribute(ADDRESS) ?? surface.localName);
 }
 
 function headingLevel(element: Element, as: string): number {
@@ -150,7 +141,7 @@ function brokenSource(element: Element): string | undefined {
 
 function factOf(element: Element, parent: number): Fact {
   const style = getComputedStyle(element);
-  const as = role(element);
+  const as = elementRole(element);
   const text = ownText(element);
   const lines = textRects(element);
   const interactive = isInteractive(element, as);

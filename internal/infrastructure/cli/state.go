@@ -25,7 +25,7 @@ func (i ServerInfo) URL() string { return fmt.Sprintf("http://127.0.0.1:%d", i.P
 
 // For reading only: writes go through owned, which follows no link out of the folder.
 func private(root, name string) string {
-	return filepath.Join(root, config.DesignDir, ".oac", name)
+	return filepath.Join(root, config.DesignDir, config.PrivateDir, name)
 }
 
 func owned(root string) (*os.Root, error) { return disk.Private(filepath.Join(root, config.DesignDir)) }

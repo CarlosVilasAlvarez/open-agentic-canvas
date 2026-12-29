@@ -1,6 +1,7 @@
 // The first script of the document, which calls `oacBoot` when its body is complete and before
 // the scripts of the design run.
 import type { Value } from '../expression/values.ts';
+import { ADDRESS } from '../shared/dom.ts';
 import { keyOf, PLAYER_KEYS } from '../shared/messages.ts';
 import type { BoardEvent, FlowStep, HostCommand, HostMessage, Place } from '../shared/messages.ts';
 import { Board } from './board.ts';
@@ -8,15 +9,15 @@ import type { Boot } from './board.ts';
 import { installClock } from './install-clock.ts';
 import type { Values } from './state.ts';
 import { TESTING, WATCHING } from './steps.ts';
-import { ADDRESS, readTemplates } from './template.ts';
+import { readTemplates } from './template.ts';
 import { Touch } from './touch.ts';
 
 const clock = installClock(window);
 const isHosted = window.parent !== window;
 const TEST_RATE = 8;
 const FONTS_LIMIT = 4000;
-/** Milliseconds for the browser to draw with a font that has just arrived. */
-const FRAMES = 40;
+/** Time for the browser to draw with a font that has just arrived. */
+const FONT_PAINT_MS = 40;
 const unheard: BoardEvent[] = [];
 
 function tell(event: BoardEvent): void {
@@ -188,7 +189,7 @@ async function fontsInPlace(): Promise<void> {
   let [before, now] = [NaN, heightNow()];
   while (document.fonts.size > 0 && (before !== now || document.fonts.status === 'loading')) {
     await document.fonts.ready;
-    await elapsed(FRAMES);
+    await elapsed(FONT_PAINT_MS);
     [before, now] = [now, heightNow()];
   }
 }

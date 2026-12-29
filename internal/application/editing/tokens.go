@@ -163,7 +163,7 @@ func (s *Service) imported(ctx context.Context, set *tokens.Set, in TokenImport)
 	return set.Update(changes)
 }
 
-func (s *Service) importText(ctx context.Context, in TokenImport) (css, json string, err error) {
+func (s *Service) importText(ctx context.Context, in TokenImport) (css, design string, err error) {
 	sent := 0
 	for _, value := range []string{in.CSS, in.JSON, in.Path} {
 		if value != "" {

@@ -2,7 +2,6 @@ package expr
 
 import (
 	"encoding/json"
-	"slices"
 	"strings"
 )
 
@@ -39,7 +38,7 @@ func substitute(source string, replace func(string) (string, bool), skip func(be
 
 func isRoot(tokens []token, i int) bool {
 	t := tokens[i]
-	if t.kind != name || slices.Contains([]string{"true", "false", "null"}, t.value) {
+	if _, keyword := keywords[t.value]; t.kind != name || keyword {
 		return false
 	}
 	return !isPunct(tokens, i-1, ".") && !isPunct(tokens, i+1, "(")
@@ -51,8 +50,7 @@ func isChanged(before []token) bool {
 	if last < 0 || isPunct(before, last, ";") {
 		return true
 	}
-	return last > 0 && isPunct(before, last, "(") &&
-		slices.Contains([]string{"toggle", "push", "remove"}, before[last-1].value)
+	return last > 0 && isPunct(before, last, "(") && actions[before[last-1].value].path
 }
 
 func isPunct(tokens []token, i int, symbol string) bool {

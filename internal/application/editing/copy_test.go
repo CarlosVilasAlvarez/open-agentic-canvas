@@ -39,9 +39,9 @@ func TestCopy_faults(t *testing.T) {
 		code string
 	}{
 		{editing.CopyInput{Target: "nope", To: "x"}, "target.missing"},
-		{editing.CopyInput{Target: "cart/pay", To: "x"}, "rename.target"},
-		{editing.CopyInput{Target: "app.json", To: "x"}, "rename.target"},
-		{editing.CopyInput{Target: "cart", To: "home"}, "rename.exists"},
+		{editing.CopyInput{Target: "cart/pay", To: "x"}, "file.target"},
+		{editing.CopyInput{Target: "app.json", To: "x"}, "file.target"},
+		{editing.CopyInput{Target: "cart", To: "home"}, "name.taken"},
 		{editing.CopyInput{Target: "cart", To: "x", Size: "big"}, "canvas.size"},
 	}
 	for _, c := range cases {

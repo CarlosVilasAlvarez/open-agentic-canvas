@@ -64,9 +64,6 @@ func Parse(file, source string) Component {
 	for s.at = 0; s.at < len(s.tokens); s.at++ {
 		s.read(&c)
 	}
-	for _, v := range c.Variants {
-		s.seen[v.Name] = true
-	}
 	for _, name := range s.props {
 		if !slices.ContainsFunc(c.Variants, func(v Variant) bool { return v.Name == name }) && len(c.Props) < maxProps {
 			c.Props = append(c.Props, name)

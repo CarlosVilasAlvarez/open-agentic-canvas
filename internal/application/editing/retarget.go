@@ -42,7 +42,7 @@ func (r elementRename) address(boardName, address string) string {
 
 func instancesOf(s *workspace.Snapshot) map[string]string {
 	found := map[string]string{}
-	for _, path := range append(s.Paths(boardsDir), s.Paths(componentsDir)...) {
+	for _, path := range append(s.Paths(workspace.Boards.Dir()), s.Paths(workspace.Components.Dir())...) {
 		file, err := target.ResolveNew(path)
 		if err != nil {
 			continue
@@ -98,7 +98,7 @@ func (b *batch) readableMarkup(tag string) error {
 }
 
 func (b *batch) readableFlows(name string) error {
-	for _, path := range b.snapshot.Paths(flowsDir) {
+	for _, path := range b.snapshot.Paths(workspace.Flows.Dir()) {
 		if !b.has(path) {
 			continue
 		}

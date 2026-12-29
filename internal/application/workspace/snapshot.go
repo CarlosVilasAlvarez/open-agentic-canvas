@@ -27,6 +27,8 @@ const (
 
 func (k Kind) Path(name string) string { return k.dir + name + k.extension }
 
+func (k Kind) Dir() string { return k.dir }
+
 type Kind struct{ Name, dir, extension string }
 
 var (
@@ -35,7 +37,7 @@ var (
 	Flows      = Kind{"flow", "flows/", ".json"}
 )
 
-func (k Kind) nameOf(path string) (string, bool) {
+func (k Kind) NameOf(path string) (string, bool) {
 	name, inDir := strings.CutPrefix(path, k.dir)
 	name, ok := strings.CutSuffix(name, k.extension)
 	return name, inDir && ok && canvas.ValidName(name)
@@ -89,7 +91,7 @@ func (s *Snapshot) Paths(prefix string) []string {
 func (s *Snapshot) Names(kind Kind) []string {
 	var names []string
 	for _, path := range s.Paths(kind.dir) {
-		if name, ok := kind.nameOf(path); ok {
+		if name, ok := kind.NameOf(path); ok {
 			names = append(names, name)
 		}
 	}
@@ -289,7 +291,7 @@ func (s *Snapshot) Problems() []Problem {
 			_, err = s.Build(frame)
 		}
 		// A board broken by another file has nothing of its own to correct.
-		if err != nil && !slices.ContainsFunc(slices.Collect(maps.Keys(found)), sameAs(err)) {
+		if err != nil && !told(found, err) {
 			note(Boards.Path(name), err)
 		}
 	}
@@ -298,9 +300,17 @@ func (s *Snapshot) Problems() []Problem {
 	})
 }
 
-func sameAs(err error) func(Problem) bool {
+func told(found map[Problem]bool, err error) bool {
 	f := new(fault.Error)
-	return func(p Problem) bool { return errors.As(err, &f) && p.Code == f.Code && p.Message == f.Message }
+	if !errors.As(err, &f) {
+		return false
+	}
+	for p := range found {
+		if p.Code == f.Code && p.Message == f.Message {
+			return true
+		}
+	}
+	return false
 }
 
 func (s *Snapshot) read(path string) error {
@@ -316,11 +326,11 @@ func (s *Snapshot) read(path string) error {
 	case AppFile:
 		_, err = s.App()
 	default:
-		if name, ok := Boards.nameOf(path); ok {
+		if name, ok := Boards.NameOf(path); ok {
 			_, err = s.Board(name)
-		} else if name, ok := Components.nameOf(path); ok {
+		} else if name, ok := Components.NameOf(path); ok {
 			_, err = s.Component(name)
-		} else if name, ok := Flows.nameOf(path); ok {
+		} else if name, ok := Flows.NameOf(path); ok {
 			_, err = s.Flow(name)
 		}
 	}

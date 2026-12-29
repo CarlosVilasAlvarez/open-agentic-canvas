@@ -2,6 +2,7 @@ import { parseActions } from '../expression/actions.ts';
 import type { Action, Path } from '../expression/actions.ts';
 import { parseExpression, parseHoles, readRepeatHead } from '../expression/expression.ts';
 import type { Expression, Segment } from '../expression/expression.ts';
+import { ADDRESS } from '../shared/dom.ts';
 import type { Repeat } from './scope.ts';
 
 export interface ElementTemplate {
@@ -29,8 +30,6 @@ export interface AttributeTemplate {
   readonly name: string;
   readonly segments: readonly Segment[];
 }
-
-export const ADDRESS = 'data-oid';
 
 const EVENT = 'data-on-';
 const OWN = new Set(['data-if', 'data-each', 'data-model']);

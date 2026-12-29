@@ -9,19 +9,18 @@ const WRITING_ROOM = 0.32;
 export class NoteCard {
   place: Place | null = null;
   /** The note it shows, or 0. */
-  private reading = 0;
-  private readonly box = create('div', 'card');
-  private readonly isTouch = window.matchMedia('(hover: none)');
-  private size: Size = { width: 0, height: 0 };
-  private opener: Element | null = null;
+  #reading = 0;
+  readonly #box = create('div', 'card');
+  readonly #isTouch = window.matchMedia('(hover: none)');
+  #size: Size = { width: 0, height: 0 };
+  #opener: Element | null = null;
+  readonly #closed: () => void;
 
-  constructor(
-    root: HTMLElement,
-    private readonly closed: () => void,
-  ) {
-    this.box.hidden = true;
-    this.box.setAttribute('role', 'dialog');
-    root.append(this.box);
+  constructor(root: HTMLElement, closed: () => void) {
+    this.#closed = closed;
+    this.#box.hidden = true;
+    this.#box.setAttribute('role', 'dialog');
+    root.append(this.#box);
   }
 
   write(place: Place & { element: string }): void {
@@ -31,7 +30,7 @@ export class NoteCard {
     field.maxLength = 2000;
     field.rows = 3;
     // Pointing somewhere else takes along what is being written.
-    const draft = this.place === null ? null : this.box.querySelector('textarea');
+    const draft = this.place === null ? null : this.#box.querySelector('textarea');
     field.value = draft?.value ?? '';
     const send = button('Send', 'main');
     const trouble = create('p', 'trouble');
@@ -46,7 +45,7 @@ export class NoteCard {
         if (!(error instanceof NoteError)) throw error;
         trouble.textContent = `${error.message}.`;
         send.disabled = false;
-        this.measure();
+        this.#measure();
       }
     };
     send.addEventListener('click', () => void submit());
@@ -55,23 +54,23 @@ export class NoteCard {
       event.preventDefault();
       void submit();
     });
-    this.open(place, `New note on ${place.element || place.frame}`, [
+    this.#open(place, `New note on ${place.element || place.frame}`, [
       create('h3', '', place.element || place.frame),
       field,
       trouble,
-      actions(send, this.closing('Cancel')),
+      actions(send, this.#closing('Cancel')),
     ]);
     field.focus({ preventScroll: true });
   }
 
   follow(notes: readonly Note[]): void {
-    const note = notes.find(({ id }) => id === this.reading);
+    const note = notes.find(({ id }) => id === this.#reading);
     if (note !== undefined) this.read(note);
-    else if (this.reading !== 0) this.close();
+    else if (this.#reading !== 0) this.close();
   }
 
   read(note: Note): void {
-    const hadFocus = this.reading !== note.id || this.box.contains(document.activeElement);
+    const hadFocus = this.#reading !== note.id || this.#box.contains(document.activeElement);
     const remove = button('Remove');
     const trouble = create('p', 'trouble');
     trouble.setAttribute('role', 'alert');
@@ -82,60 +81,60 @@ export class NoteCard {
       } catch (error) {
         if (!(error instanceof NoteError)) throw error;
         trouble.textContent = `${error.message}.`;
-        this.measure();
+        this.#measure();
       }
     };
     remove.addEventListener('click', () => void forget());
-    const close = this.closing('Close');
-    this.open(note, `Note ${String(note.id)}`, [
+    const close = this.#closing('Close');
+    this.#open(note, `Note ${String(note.id)}`, [
       create('h3', '', note.element ?? note.frame),
       create('p', 'said', note.text),
       create('p', note.done ? 'progress done' : 'progress', progress(note)),
       trouble,
       actions(close, remove),
     ]);
-    this.reading = note.id;
+    this.#reading = note.id;
     if (hadFocus) close.focus({ preventScroll: true });
   }
 
   close(): void {
     if (this.place === null) return;
     this.place = null;
-    this.reading = 0;
-    this.box.hidden = true;
-    this.closed();
-    if (this.opener instanceof HTMLElement && this.opener.isConnected)
-      this.opener.focus({ preventScroll: true });
+    this.#reading = 0;
+    this.#box.hidden = true;
+    this.#closed();
+    if (this.#opener instanceof HTMLElement && this.#opener.isConnected)
+      this.#opener.focus({ preventScroll: true });
   }
 
   paint(at: Point | null, room: Size): void {
     if (this.place === null) return;
-    this.box.classList.toggle('away', at === null);
+    this.#box.classList.toggle('away', at === null);
     if (at === null) return;
-    const limit = this.isTouch.matches
-      ? room.height * WRITING_ROOM + this.size.height
+    const limit = this.#isTouch.matches
+      ? room.height * WRITING_ROOM + this.#size.height
       : room.height;
     moveTo(
-      this.box,
-      beside(at, this.size, { width: room.width, height: Math.min(limit, room.height) }),
+      this.#box,
+      beside(at, this.#size, { width: room.width, height: Math.min(limit, room.height) }),
     );
   }
 
-  private open(place: Place, name: string, content: HTMLElement[]): void {
-    if (!this.box.contains(document.activeElement)) this.opener = document.activeElement;
+  #open(place: Place, name: string, content: HTMLElement[]): void {
+    if (!this.#box.contains(document.activeElement)) this.#opener = document.activeElement;
     this.place = place;
-    this.reading = 0;
-    this.box.setAttribute('aria-label', name);
-    this.box.replaceChildren(...content);
-    this.box.hidden = false;
-    this.measure();
+    this.#reading = 0;
+    this.#box.setAttribute('aria-label', name);
+    this.#box.replaceChildren(...content);
+    this.#box.hidden = false;
+    this.#measure();
   }
 
-  private measure(): void {
-    this.size = { width: this.box.offsetWidth, height: this.box.offsetHeight };
+  #measure(): void {
+    this.#size = { width: this.#box.offsetWidth, height: this.#box.offsetHeight };
   }
 
-  private closing(text: string): HTMLButtonElement {
+  #closing(text: string): HTMLButtonElement {
     const made = button(text);
     made.addEventListener('click', () => {
       this.close();

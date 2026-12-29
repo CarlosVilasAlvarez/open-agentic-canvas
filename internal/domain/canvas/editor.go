@@ -3,10 +3,10 @@ package canvas
 import (
 	"fmt"
 	"slices"
-	"strconv"
 	"strings"
 
 	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/fault"
+	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/slug"
 )
 
 type editor struct {
@@ -82,17 +82,9 @@ func humanise(id string) string {
 	return strings.ToUpper(title[:1]) + title[1:]
 }
 
-func free(id string, taken seen) string {
-	candidate := id
-	for n := 2; taken[candidate]; n++ {
-		candidate = id + "-" + strconv.Itoa(n)
-	}
-	return candidate
-}
-
 func chooseID(kind, explicit, derived string, taken seen) (string, error) {
 	if explicit == "" {
-		return free(derived, taken), nil
+		return slug.Free(derived, taken.has), nil
 	}
 	return explicit, taken.add(kind, explicit)
 }

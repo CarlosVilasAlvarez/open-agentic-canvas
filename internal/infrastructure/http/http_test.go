@@ -70,13 +70,16 @@ func registry() *operations.Registry {
 	)
 }
 
-type thumbs struct{ measured func(string, int) }
+type thumbs struct {
+	measured func(string, int)
+	broken   error
+}
 
 func (t *thumbs) Thumb(_ context.Context, id string, width int) ([]byte, string, error) {
 	if id != "cart" {
 		return nil, "", fault.New(fault.NotFound, "frame.missing", "no", "")
 	}
-	return []byte("webp"), "h1", nil
+	return []byte("webp"), "h1", t.broken
 }
 func (t *thumbs) Height(*workspace.Document) (int, bool) { return 1234, true }
 func (t *thumbs) Watch()                                 {}
@@ -123,6 +126,12 @@ func (player) Playable(id string) (any, error) {
 	return map[string]string{"id": id}, nil
 }
 
+type fonts struct{}
+
+func (fonts) Get(_ context.Context, name string) (data []byte, contentType string, err error) {
+	return []byte("font " + name), "font/woff2", nil
+}
+
 type fixture struct {
 	server *httpapi.Server
 	design *workspace.Workspace
@@ -140,7 +149,7 @@ func setup(t *testing.T, change func(*httpapi.Deps)) *fixture {
 	f := &fixture{design: w, hub: httpapi.NewHub(), thumbs: &thumbs{}, notes: &notes{}}
 	deps := httpapi.Deps{
 		Operations: registry(), Design: w, Hub: f.hub, Port: 4700, Version: "v1", Project: "p", PID: 7, Token: token,
-		Thumbnails: f.thumbs, Playable: player{}, Past: past{w}, Notes: f.notes, Log: slog.New(slog.DiscardHandler),
+		Thumbnails: f.thumbs, Playable: player{}, Past: past{w}, Notes: f.notes, Fonts: fonts{}, Log: slog.New(slog.DiscardHandler),
 		Bundles: fstest.MapFS{"viewer.html": {Data: []byte("<v>")}, "player.html": {Data: []byte("<p>")}, "compare.html": {Data: []byte("<c>")}, "viewer.js": {Data: []byte("js")}},
 	}
 	if change != nil {
@@ -232,6 +241,7 @@ func TestServer_answersEachRequest(t *testing.T) {
 		{"player", call{target: "/play/anything"}, 200, "<p>"},
 		{"favicon", call{target: "/favicon.ico"}, 204, ""},
 		{"missing bundle", call{target: "/_oac/nope.js"}, 404, "file.missing"},
+		{"web font", call{target: "/_fonts/files/s/a.woff2"}, 200, "font files/s/a.woff2"},
 		{"asset", call{target: "/assets/a.svg"}, 200, "<svg/>"},
 		{"asset from a board", call{target: "/render/assets/a.svg"}, 200, "<svg/>"},
 		{"missing asset", call{target: "/assets/b.svg"}, 404, "file.missing"},
@@ -302,11 +312,11 @@ func TestServer_setsTheHeadersThatKeepItSafeAndFast(t *testing.T) {
 }
 
 func TestServer_saysWhatItCannotDoWithoutABrowser(t *testing.T) {
-	f := setup(t, func(d *httpapi.Deps) { d.Thumbnails, d.Playable = nil, nil })
-	for _, target := range []string{"/view/thumb/cart", "/view/flow/buy"} {
-		if w := f.do(call{target: target}); w.Code != http.StatusServiceUnavailable {
-			t.Errorf("%s: %d", target, w.Code)
-		}
+	f := setup(t, nil)
+	f.thumbs.broken = fault.New(fault.Unavailable, "browser.missing", "no browser", "get one")
+	w := f.do(call{target: "/view/thumb/cart"})
+	if w.Code != http.StatusServiceUnavailable || !strings.Contains(w.Body.String(), `"fix":"get one"`) {
+		t.Errorf("%d %s", w.Code, w.Body)
 	}
 	if httpapi.Kind(503) != fault.Unavailable || httpapi.Kind(418) != fault.Invalid {
 		t.Error("statuses do not map back")
@@ -475,20 +485,6 @@ func TestServer_remindsTheAgentOfWhatThePersonSaid(t *testing.T) {
 	f.notes.left = []noting.Note{{ID: 1}}
 	if got := f.do(say).Body.String(); got != "said a\nnew from the person on the canvas: 1. Read it with notes\n" {
 		t.Errorf("%q", got)
-	}
-}
-
-func TestServer_withoutNotesOrPastSaysSo(t *testing.T) {
-	f := setup(t, func(d *httpapi.Deps) { d.Notes, d.Past = nil, nil })
-	for _, c := range []call{
-		{target: "/view/notes"},
-		{method: http.MethodPost, target: "/view/notes", body: "{}", headers: map[string]string{"Origin": "http://127.0.0.1:4700"}},
-		{method: http.MethodDelete, target: "/view/notes/1", headers: map[string]string{"Origin": "http://127.0.0.1:4700"}},
-		{target: "/view/history/cart"},
-	} {
-		if w := f.do(c); w.Code != http.StatusServiceUnavailable {
-			t.Errorf("%+v: %d", c, w.Code)
-		}
 	}
 }
 

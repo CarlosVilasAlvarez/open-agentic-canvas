@@ -7,6 +7,7 @@ import (
 
 	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/fault"
 	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/markup"
+	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/slug"
 )
 
 const (
@@ -26,7 +27,7 @@ type source struct {
 	scripts  []*markup.Node
 	names    map[*markup.Node]string
 	byName   map[string]*markup.Node
-	numbered map[string]int
+	numbered slug.Numbering
 }
 
 type Board struct {
@@ -105,7 +106,7 @@ func parseSource(name, path, text, dataAttr string) (*source, map[string]any, er
 		case node.Kind == markup.Comment, node.Kind == markup.Text && strings.TrimSpace(node.Text) == "":
 		case node.Tag == "style":
 			s.CSS += rawText(node)
-		case node.Tag == "script" && hasAttr(node, dataAttr):
+		case node.Tag == "script" && node.HasAttr(dataAttr):
 			if err := json.Unmarshal([]byte(rawText(node)), &data); err != nil {
 				return nil, nil, s.fault(node, codeState, "%s is not a JSON object: %s", dataAttr, err)
 			}
@@ -129,9 +130,4 @@ func rawText(node *markup.Node) string {
 		b.WriteString(child.Text)
 	}
 	return b.String()
-}
-
-func hasAttr(node *markup.Node, name string) bool {
-	_, ok := node.Attr(name)
-	return ok
 }

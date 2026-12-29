@@ -72,10 +72,6 @@ func (s *Server) show(w http.ResponseWriter, r *http.Request, snapshot *workspac
 
 func (s *Server) font(w http.ResponseWriter, r *http.Request) {
 	open(w)
-	if s.deps.Fonts == nil {
-		http.NotFound(w, r)
-		return
-	}
 	name := strings.TrimPrefix(r.URL.RequestURI(), webfonts.Path)
 	data, kind, err := s.deps.Fonts.Get(r.Context(), name)
 	if err != nil {

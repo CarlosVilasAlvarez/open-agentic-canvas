@@ -379,9 +379,7 @@ func TestBrowser_removesItsTemporaryProfile(t *testing.T) {
 	temporary := t.TempDir()
 	t.Setenv("TMPDIR", temporary)
 	b := start(t, chromium.Options{})
-	if err := b.Warm(context30(t)); err != nil {
-		t.Fatal(err)
-	}
+	open(t, b, ports.PageSpec{URL: "about:blank"}).Close()
 	if err := b.Close(); err != nil {
 		t.Fatal(err)
 	}
@@ -391,7 +389,8 @@ func TestBrowser_removesItsTemporaryProfile(t *testing.T) {
 	}
 	checkGone(t, temporary)
 	var closed *fault.Error
-	if err := b.Warm(context30(t)); !errors.As(err, &closed) || closed.Code != "browser.closed" {
+	_, err = b.Open(context30(t), ports.PageSpec{URL: "about:blank", Width: 10, Height: 10})
+	if !errors.As(err, &closed) || closed.Code != "browser.closed" {
 		t.Fatal(err)
 	}
 }
@@ -405,31 +404,6 @@ func TestOpen_explainsAMissingOrBrokenBinary(t *testing.T) {
 			t.Error(binary, err)
 		}
 		_ = b.Close()
-	}
-}
-
-func TestTimings(t *testing.T) {
-	url := serve(t)
-	b := start(t, chromium.Options{})
-	began := time.Now()
-	if err := b.Warm(context30(t)); err != nil {
-		t.Fatal(err)
-	}
-	t.Log("warm", time.Since(began))
-	var opens, shots, totals []time.Duration
-	for range 20 {
-		began = time.Now()
-		p := open(t, b, ports.PageSpec{URL: url, Width: 390, Height: 844})
-		opened := time.Since(began)
-		shoot(t, p, ports.Shot{})
-		total := time.Since(began)
-		opens, shots, totals = append(opens, opened), append(shots, total-opened), append(totals, total)
-		p.Close()
-		time.Sleep(20 * time.Millisecond)
-	}
-	for name, samples := range map[string][]time.Duration{"open": opens, "screenshot": shots, "total": totals} {
-		slices.Sort(samples)
-		t.Logf("%s median %v max %v", name, samples[len(samples)/2], samples[len(samples)-1])
 	}
 }
 

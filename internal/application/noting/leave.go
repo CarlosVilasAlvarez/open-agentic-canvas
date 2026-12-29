@@ -122,11 +122,11 @@ var kinds = map[string]func(note *Note, now *workspace.Snapshot, c *canvas.Canva
 		return nil
 	},
 	Choice: func(note *Note, _ *workspace.Snapshot, c *canvas.Canvas, _ Left) error {
-		section, asks := choosing(c, note.Frame)
-		if !asks {
+		section, _ := c.SectionOf(note.Frame)
+		if !section.Choose {
 			return fault.New(fault.Invalid, codeInvalid, "nothing is to be chosen there", "Reload the canvas")
 		}
-		note.Section = section
+		note.Section = section.ID
 		return nil
 	},
 	Return: func(note *Note, now *workspace.Snapshot, _ *canvas.Canvas, left Left) error {
@@ -158,17 +158,6 @@ func plain(text string) string {
 		text = string(runes[:longestText])
 	}
 	return strings.TrimSpace(text)
-}
-
-func choosing(c *canvas.Canvas, frame string) (section string, asks bool) {
-	for _, page := range c.Pages {
-		for _, s := range page.Sections {
-			if slices.ContainsFunc(s.Frames, func(f canvas.Frame) bool { return f.ID == frame }) {
-				return s.ID, s.Choose
-			}
-		}
-	}
-	return "", false
 }
 
 func addressIn(now *workspace.Snapshot, name, address string) string {

@@ -13,7 +13,10 @@ type textStyle struct {
 	written, resolved TextStyle
 }
 
-var textFields = []string{"font", "size", "weight", "line", "spacing"}
+var (
+	variableFields = []string{"size", "weight", "line", "spacing"}
+	textFields     = append([]string{"font"}, variableFields...)
+)
 
 func (t *TextStyle) field(name string) *string {
 	switch name {

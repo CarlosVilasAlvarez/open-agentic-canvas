@@ -32,13 +32,13 @@ func (m *measurer) visit(node ast.Node, nesting int) bool {
 		m.structure(nesting)
 		m.branches(n, nesting)
 	case *ast.ForStmt:
-		m.nest(nesting, n.Body, stmt(n.Init), expr(n.Cond), stmt(n.Post))
+		m.nest(nesting, n.Body, n.Init, n.Cond, n.Post)
 	case *ast.RangeStmt:
 		m.nest(nesting, n.Body, n.X)
 	case *ast.SwitchStmt:
-		m.nest(nesting, n.Body, stmt(n.Init), expr(n.Tag))
+		m.nest(nesting, n.Body, n.Init, n.Tag)
 	case *ast.TypeSwitchStmt:
-		m.nest(nesting, n.Body, stmt(n.Init), n.Assign)
+		m.nest(nesting, n.Body, n.Init, n.Assign)
 	case *ast.SelectStmt:
 		m.nest(nesting, n.Body)
 	case *ast.FuncLit:
@@ -116,17 +116,3 @@ func (m *measurer) logical(root *ast.BinaryExpr, nesting int) {
 }
 
 func isLogical(n *ast.BinaryExpr) bool { return n.Op == token.LAND || n.Op == token.LOR }
-
-func stmt(part ast.Stmt) ast.Node {
-	if part == nil {
-		return nil
-	}
-	return part
-}
-
-func expr(part ast.Expr) ast.Node {
-	if part == nil {
-		return nil
-	}
-	return part
-}

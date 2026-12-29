@@ -13,6 +13,9 @@ import (
 
 const DesignDir = "design"
 
+// PrivateDir is inside DesignDir.
+const PrivateDir = ".oac"
+
 // The server's port is taken from this range.
 const (
 	FirstPort = 4700

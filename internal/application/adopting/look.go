@@ -22,11 +22,11 @@ func (l *look) note(text string) { l.notes = append(l.notes, text) }
 
 const listedNames = 8
 
-func some(names []string) string {
-	if len(names) <= listedNames {
+func abridged(names []string, limit int) string {
+	if len(names) <= limit {
 		return strings.Join(names, ", ")
 	}
-	return fmt.Sprintf("%s and %d more", strings.Join(names[:listedNames], ", "), len(names)-listedNames)
+	return fmt.Sprintf("%s and %d more", strings.Join(names[:limit], ", "), len(names)-limit)
 }
 
 func translate(s sources) look {
@@ -78,7 +78,7 @@ func (l *look) styles(s sources) (string, bool) {
 
 func (l *look) finish(flat tokens.Flat, css string) {
 	if added := flat.NameColors(); len(added) > 0 {
-		l.note("variables that hold a color are named color.*, so use var(--color-<name>): " + some(added))
+		l.note("variables that hold a color are named color.*, so use var(--color-<name>): " + abridged(added, listedNames))
 	}
 	l.outside(flat, css)
 	for path := range flat[""] {
@@ -114,7 +114,7 @@ func (l *look) config(f file) string {
 	}
 	l.read = append(l.read, f.path)
 	if len(theme.Skipped) > 0 {
-		l.note(fmt.Sprintf("%s: not read, since it would have to run: %s", f.path, some(theme.Skipped)))
+		l.note(fmt.Sprintf("%s: not read, since it would have to run: %s", f.path, abridged(theme.Skipped, listedNames)))
 	}
 	return theme.CSS
 }
@@ -172,11 +172,11 @@ func (l *look) outside(flat tokens.Flat, css string) {
 	}
 	u.ownFonts(flat, css)
 	if len(u.Fonts) > 0 {
-		l.note("name these fonts, which the framework sets outside the CSS: " + some(slices.Sorted(maps.Keys(u.Fonts))) +
+		l.note("name these fonts, which the framework sets outside the CSS: " + abridged(slices.Sorted(maps.Keys(u.Fonts)), listedNames) +
 			`. Find the family in the code, then tokens {"set":{"font.sans":"'Name', sans-serif"}} and load it in styles.css`)
 	}
 	if len(u.Others) > 0 {
-		l.note("these use variables that the CSS does not define, set them: " + some(slices.Sorted(maps.Keys(u.Others))))
+		l.note("these use variables that the CSS does not define, set them: " + abridged(slices.Sorted(maps.Keys(u.Others)), listedNames))
 	}
 }
 
