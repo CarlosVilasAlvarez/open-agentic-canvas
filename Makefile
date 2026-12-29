@@ -82,7 +82,7 @@ dist: $(PLATFORMS:%=dist-%)
 dist-%: web
 	GOOS=$(word 1,$(subst _, ,$*)) GOARCH=$(word 2,$(subst _, ,$*)) CGO_ENABLED=0 \
 		go build -trimpath -ldflags="$(LDFLAGS)" -o dist/$*/oac ./cmd/oac
-	tar -czf dist/oac_$(VERSION)_$*.tar.gz LICENSE THIRD_PARTY_NOTICES.md README.md -C dist/$* oac
+	tar -czf dist/oac_$(VERSION)_$*.tar.gz LICENSE.md THIRD_PARTY_NOTICES.md README.md -C dist/$* oac
 
 install: build
 	mkdir -p $(PREFIX)/bin && install -m 755 bin/oac $(PREFIX)/bin/oac

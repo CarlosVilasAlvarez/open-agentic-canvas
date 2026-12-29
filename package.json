@@ -2,7 +2,7 @@
   "name": "open-agentic-canvas",
   "version": "0.0.0",
   "private": true,
-  "license": "SEE LICENSE IN LICENSE",
+  "license": "SEE LICENSE IN LICENSE.md",
   "type": "module",
   "packageManager": "pnpm@12.30.1",
   "engines": {

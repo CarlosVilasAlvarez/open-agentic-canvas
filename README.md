@@ -105,7 +105,7 @@ when each is dealt with: notes {"done":[1],"reply":"what you did"}
 
 ## Licence
 
-[PolyForm Strict 1.0.0](LICENSE). You may use `oac` for any noncommercial purpose, including personal projects, research, and work for charities, schools and public institutions. You may not use it commercially, modify it, build on it or redistribute it. This makes it source-available software; it doesn't meet the open source definition. For other uses, ask for a separate licence.
+[PolyForm Strict 1.0.0](LICENSE.md). You may use `oac` for any noncommercial purpose, including personal projects, research, and work for charities, schools and public institutions. You may not use it commercially, modify it, build on it or redistribute it. This makes it source-available software; it doesn't meet the open source definition. For other uses, ask for a separate licence.
 
 Your designs belong to you, and so does the code generated from them. A prototype exported as a single file contains the player, which you may pass on unchanged for noncommercial purposes.
 

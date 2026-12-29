@@ -73,7 +73,7 @@ func packed(t *testing.T) []byte {
 	var out bytes.Buffer
 	zipped := gzip.NewWriter(&out)
 	archive := tar.NewWriter(zipped)
-	for name, data := range map[string][]byte{"LICENSE": []byte("licence"), "oac": binary(t)} {
+	for name, data := range map[string][]byte{"LICENSE.md": []byte("licence"), "oac": binary(t)} {
 		if err := archive.WriteHeader(&tar.Header{Name: name, Mode: 0o755, Size: int64(len(data))}); err != nil {
 			t.Fatal(err)
 		}
