@@ -1,6 +1,8 @@
 # Architecture
 
-This document is for people who want to read or change the code. It starts with the path that one edit follows, then lists the packages and the rules that hold between them. The protocols between the server and the browser pages are at the end.
+This document is for people who want to read or change the code. It starts with the path that one edit follows, then lists the packages, the rules that hold between them and the reasons behind the design.
+
+Two companion pages have the details: the [protocol](protocol.md) between the server, the browser pages and the boards, and [who can do what](../SECURITY.md#who-can-do-what).
 
 ## Overview
 
@@ -107,107 +109,3 @@ The linter enforces the first two, and a test the fourth.
 **People can't edit on the canvas.** You ask for a change instead of making it, and the agent stays responsible for the result. Notes, choices and requests to go back exist so that asking is quick and points at the exact element. Someone who does want to make a change can edit the files.
 
 **One document for everything.** `board.Build` expands the components, gives each element an address (`data-oid`) and returns a complete HTML document. The viewer shows it, the player plays it, Chromium measures it and `export` writes it. There is no second renderer whose output could drift from the first. The hash of the document is the cache key for pictures and measurements.
-
-## The pages
-
-| Page                                     | What a person does there                                                                |
-| ---------------------------------------- | --------------------------------------------------------------------------------------- |
-| `/`                                      | Looks at the canvas, leaves notes, and picks a frame in the sections that have `choose` |
-| `/play/{flow or frame}`                  | Plays a flow or uses a board, at any width                                              |
-| `/compare/{section}`, `/history/{frame}` | Compares designs, picks one, or asks to go back to an earlier version                   |
-
-## The built document
-
-The document that `board.Build` returns loads `/_oac/board.js` first in the head and carries this JSON in `<script type="application/json" id="oac-boot">`:
-
-```json
-{
-  "board": "cart",
-  "frame": "cart-error",
-  "state": {},
-  "set": { "status": "error" },
-  "app": {},
-  "size": "phone"
-}
-```
-
-`state` is what the board declares, `set` the values that the frame gives, and `app` the state shared by all boards.
-
-A prototype exported as one file uses the same documents and the same player. The page carries them in `<script type="application/json" id="oac-shared">` and shows each board through `srcdoc`, and a content security policy blocks the network.
-
-## Who can do what
-
-The server listens on the loopback address. It rejects requests with a foreign `Host` header and, on `/api` and `/view`, those with a foreign `Origin`. Host names in `*.ts.net` are accepted because `tailscale serve` passes them on, but `/api` is closed to them.
-
-| Request                                                           | See the canvas and its history | Leave and remove notes | Operations (`/api`) |
-| ----------------------------------------------------------------- | ------------------------------ | ---------------------- | ------------------- |
-| From this computer, with the token in `design/.oac/server.json`   | yes                            | yes                    | yes                 |
-| From this computer without the token, including other users of it | yes                            | yes                    | no                  |
-| Through Tailscale, from a user identified by `tailscale serve`    | yes                            | yes                    | no                  |
-| Through Tailscale without an identity, or from Funnel             | yes                            | no                     | no                  |
-
-The token is readable only by the owner of the project, which keeps other users, web pages and the boards themselves away from the operations. Notes don't need it: they need a JSON body and an `Origin` that belongs to the server, which browsers always send. A board can't leave notes, because its sandbox gives it an opaque origin and its policy has `connect-src 'none'`. The text of a note reaches the agent in quotes, on one line and without control characters.
-
-`design/.oac` is opened in a way that no symbolic link can lead out of it, and a `design` folder that is a link to somewhere outside the project is refused. The lock `design/.oac/serve.lock` ensures there is one server per project.
-
-## Endpoints for the browser
-
-Agents should use [the operations](operations.md). These endpoints serve our own pages and may change in any version.
-
-| Endpoint                                         | Returns                                                                                                                                      |
-| ------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| `GET /` , `GET /play/{flow or frame}`            | viewer, player (`?full` fills the window)                                                                                                    |
-| `GET /compare/{section}`, `GET /history/{frame}` | the page that compares designs                                                                                                               |
-| `GET /_oac/{file}`                               | bundles                                                                                                                                      |
-| `GET /render/{frame}`                            | the built document, `ETag` = hash. `?size=&theme=&state=<JSON>` override; a board id works too                                               |
-| `GET /render/at/{rev}/{frame}`                   | the same as it was after a revision, with its assets under `/render/at/{rev}/assets/`                                                        |
-| `GET /assets/{path}`                             | design assets; a sandboxed board may use fonts and SVG masks, nothing else is shared across origins                                          |
-| `GET /_fonts/{css or files}/{path}`              | web fonts, downloaded once and kept in `design/.oac/fonts`                                                                                   |
-| `GET /view/canvas`                               | what the viewer draws (below)                                                                                                                |
-| `GET /view/flow/{id}`                            | a flow, frame or board, resolved for the player (below)                                                                                      |
-| `GET /view/thumb/{frame}?w=<px>&v=<hash>`        | WebP picture of the frame; `&rev=` as it was                                                                                                 |
-| `GET /view/history/{frame}`                      | `{"frame", "looks": [{"rev","time","summary","hash","width","height"}]}`, newest first                                                       |
-| `GET /view/notes`                                | `{"notes": [...]}`, all of them                                                                                                              |
-| `POST /view/notes`                               | takes `{"kind": "comment"\|"choice"\|"return", "frame", "element", "x", "y", "text", "rev"}`, answers 201 with the note                      |
-| `DELETE /view/notes/{id}`                        | 204                                                                                                                                          |
-| `GET /health`                                    | `{ok, version, pid, project}`                                                                                                                |
-| `GET /view/events`                               | server-sent events: `canvas` (redraw from `/view/canvas`), `frames` `{"frames":[{"id","hash","height"}]}`, `show` `{"target"}`, `notes` `{}` |
-
-```json
-{ "title": "Shop", "rev": 12,
-  "pages": [ { "id", "title", "sections": [ { "id", "title", "note", "choose",
-    "frames": [ { "id", "board", "title", "width": 390, "height": 844, "auto": false, "hash": "…", "theme": "" } ] } ] } ],
-  "flows": [ { "id", "title", "start", "steps": 7 } ] }
-```
-
-`/view/flow/{id}` returns `{ id, title, start, board, width, height, size, theme, state, steps, boards }`: `board` is the board of `start`, `size` goes back in `/render` addresses, and `boards` maps every board to its title. A frame or board has no steps.
-
-## Messages between a page and its boards
-
-Each board runs in `<iframe sandbox="allow-scripts allow-forms">`, so the page and the board can only talk through `postMessage`. The `name` of the iframe tells the board where it is: `hand` for a phone or tablet in the player, where the mouse scrolls like a finger and there are no scroll bars; `window` for larger designs; and no name on the canvas. Until the board says `ready`, the page shows its picture.
-
-All messages have the form `{ oac: 1, type, ... }`. From the page to the board:
-
-| Message                        | Effect                                                        |
-| ------------------------------ | ------------------------------------------------------------- |
-| `update {html}`                | Patches the page to a new build, keeping state and scroll     |
-| `pause`, `resume`              | Stops and continues animations and timers                     |
-| `speed {rate}`                 | Changes how fast time passes                                  |
-| `do {id, step}`                | Performs one step of a flow and answers with `done`           |
-| `set {values}`, `app {values}` | Changes the state of the board, or the state all boards share |
-| `at {id, x, y}`                | Asks which element is at a point                              |
-
-From the board to the page:
-
-| Message                                 | Meaning                                                              |
-| --------------------------------------- | -------------------------------------------------------------------- |
-| `ready {board, height}`                 | The first picture is complete, fonts included                        |
-| `height {height}`                       | The content grew or shrank                                           |
-| `go {board, transition}`, `back`        | The person or a step followed a link                                 |
-| `app {values}`                          | The shared state changed                                             |
-| `done {id, ok, message}`                | The step finished, or why it couldn't                                |
-| `pointer {x, y, kind}`                  | A step is about to act at this point, so the player can show it      |
-| `touched`                               | Someone used the board by hand, and the player gives them control    |
-| `key {key}`                             | A key meant for the player was pressed while the board had the focus |
-| `at {id, element, x, y, width, height}` | The answer to `at`                                                   |
-| `error {message}`                       | A script or expression failed                                        |

@@ -17,6 +17,8 @@ design/
 
 Names are `[a-z0-9][a-z0-9-]*`. A **board** is a source. A **frame** shows a board on the canvas at one size, state and theme, so one board can be on the canvas many times without copies.
 
+This guide goes from the inside out: a board, what makes it react (state), the pieces it shares with others (components, tokens), its place on the canvas, and the flows that play it.
+
 ## Boards
 
 A board is an HTML fragment, not a document. The tool adds the head, tokens, styles and runtime.

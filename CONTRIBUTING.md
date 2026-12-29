@@ -6,15 +6,21 @@ Pull requests are not accepted, because the [licence](LICENSE) doesn't allow mod
 
 ## Build and check
 
-You need the tools of `mise.toml` (`mise install` brings them) and Chromium or Chrome.
+You need Go, Node and pnpm at the versions in `mise.toml`, and Chromium or Chrome. If you use [mise](https://mise.jdx.dev), `mise install` brings the tools.
+
+This builds `oac` and puts it in `~/.local/bin`:
 
 ```bash
-make setup
+make setup && make install
 ```
+
+This runs the linters and the unit tests, in about a minute:
 
 ```bash
 make check
 ```
+
+This tests every operation against real files and a real browser:
 
 ```bash
 make test-integration
