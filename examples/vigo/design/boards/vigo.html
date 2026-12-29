@@ -1,0 +1,336 @@
+<script type="application/json" data-state>
+  {
+    "hour": { "values": ["morning", "midday", "sunset", "night"], "default": "midday" },
+    "hourIndex": { "is": "hour == 'morning' ? 0 : hour == 'midday' ? 1 : hour == 'sunset' ? 2 : 3" },
+    "place": { "values": ["cies", "castro", "samil", "rande"], "default": "cies" },
+    "season": { "values": ["high", "rest"], "default": "high" },
+    "stay": { "values": ["afternoon", "day", "weekend"], "default": "day" },
+    "stayIndex": { "is": "stay == 'afternoon' ? 0 : stay == 'day' ? 1 : 2" },
+    "menu": false,
+    "plans": {
+      "afternoon": [
+        { "when": "Lunch", "what": "Oysters in Rúa Pescadería", "how": "In the old town, a short walk from the port.", "x": 56.7, "y": 29.6, "lift": 150 },
+        { "when": "Sunset", "what": "The walls of O Castro", "how": "Less than 2 km on foot, about an hour and a half with stops.", "x": 59, "y": 28.9, "lift": 60 }
+      ],
+      "day": [
+        { "when": "Morning", "what": "Ferry to the Cíes Islands", "how": "From the Estación Marítima. Be there 15 minutes before it leaves.", "x": 37.9, "y": 53.0, "lift": 60 },
+        { "when": "Afternoon", "what": "Walk to the lighthouse", "how": "There is no transport on the islands. Wear proper shoes.", "x": 41, "y": 58.3, "lift": 110 },
+        { "when": "Evening", "what": "Dinner in the old town", "how": "The boat leaves you a short walk away.", "x": 57.2, "y": 29.6, "lift": 110 }
+      ],
+      "weekend": [
+        { "when": "Saturday", "what": "The Cíes Islands", "how": "The whole day, with the permit asked for in advance.", "x": 37.9, "y": 53.0, "lift": 60 },
+        { "when": "Saturday night", "what": "Dinner in the old town", "how": "The boat leaves you a short walk away.", "x": 56.4, "y": 29.6, "lift": 150 },
+        { "when": "Sunday morning", "what": "The walls of O Castro", "how": "Come down past the houses of the 2nd century BC.", "x": 59, "y": 28.9, "lift": 85 },
+        { "when": "Sunday lunch", "what": "Terraces in Samil", "how": "A drink before lunch on a sunny day is a custom here, in winter too.", "x": 59.1, "y": 37.9, "lift": 50 }
+      ]
+    },
+    "plan": { "is": "stay == 'afternoon' ? plans.afternoon : stay == 'day' ? plans.day : plans.weekend" }
+  }
+</script>
+<style>
+  .wrap { width: 100%; max-width: 1360px; margin-inline: auto; padding-inline: var(--space-10); }
+  section { scroll-margin-top: var(--space-6); }
+
+  /* Hours */
+  .hero { --back: var(--color-midday); --scene: min(100vw, 1760px); --stem: 34px; position: relative; overflow: clip; background: var(--back); transition: background-color 900ms ease, color 600ms ease; }
+  .hero[data-hour='morning'] { --back: var(--color-morning); --shift: calc(-100% + 16px); --x: 37.9; --y: 53.0; }
+  .hero[data-hour='midday'] { --x: 56.7; --y: 29.6; }
+  .hero[data-hour='sunset'] { --back: var(--color-sunset); --x: 59; --y: 28.9; }
+  .hero[data-hour='night'] { --back: var(--color-night); --x: 57.2; --y: 29.6; color: var(--color-on-night); }
+
+  .bar { position: relative; z-index: 3; display: flex; align-items: center; justify-content: space-between; min-height: 80px; }
+  .mark { display: inline-flex; align-items: center; gap: var(--space-3); min-height: 48px; font: var(--text-item); font-weight: 600; letter-spacing: -0.04em; text-decoration: none; }
+  .links { display: flex; gap: var(--space-2); }
+  .links button { min-height: 48px; padding: 0 var(--space-4); font: var(--text-strong); }
+  .bar .open { display: none; }
+
+  .hero[data-hour='night'] .plan { background: var(--color-paper); color: var(--color-ink); }
+
+  .intro { position: relative; z-index: 2; display: grid; gap: var(--space-4); justify-items: center; padding-top: var(--space-4); text-align: center; }
+  .intro h1 { animation: rise 700ms cubic-bezier(0.2, 0.7, 0.1, 1) both; }
+  .intro p { max-width: 46em; text-wrap: balance; animation: rise 700ms 90ms cubic-bezier(0.2, 0.7, 0.1, 1) both; }
+
+  .scene { position: relative; width: var(--scene); aspect-ratio: 2560 / 1136; margin: var(--space-8) auto 0; animation: settle 1100ms cubic-bezier(0.2, 0.7, 0.1, 1) both; }
+  .scene picture { position: absolute; inset: 0; opacity: 0; visibility: hidden; transition: opacity 900ms ease, visibility 900ms; }
+  .scene picture.on { opacity: 1; visibility: visible; }
+  .scene img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .scene img { mask-image: linear-gradient(transparent, #000 14%); }
+  @media (min-width: 1761px) {
+    .scene picture { mask-image: linear-gradient(90deg, transparent, #000 9%, #000 91%, transparent); }
+  }
+
+  .route { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 500ms ease; pointer-events: none; }
+  .route.on { opacity: 1; }
+  .route path { fill: none; stroke: var(--color-paper); stroke-width: 0.28; stroke-linecap: round; stroke-dasharray: 0.01 0.95; }
+  .route circle { fill: var(--color-paper); animation: sail 9s linear infinite; }
+  .route.wide circle { offset-path: path('M90.4 50 C86.8 51.2 82.8 53.7 78.2 57 S71.5 61 65.6 64.4 S61.3 66.1 61.2 66.2'); }
+  .route.tall { display: none; }
+  .route.tall circle { offset-path: path('M67.7 63.2 C63 64.7 57 68 49.9 72.7 S40 78 31.9 82.5 L26.5 84.6'); }
+
+  .pin { position: absolute; left: calc(var(--x) * 1%); top: calc(var(--y) * 1%); width: 0; height: 0; color: var(--color-ink); transition: left 900ms cubic-bezier(0.6, 0, 0.1, 1), top 900ms cubic-bezier(0.6, 0, 0.1, 1); }
+  .pin::before { content: ''; position: absolute; left: -1px; bottom: 0; width: 2px; height: var(--stem); background: var(--color-ink); }
+  .pin::after { content: ''; position: absolute; left: -6px; top: -6px; width: 12px; height: 12px; border-radius: 50%; background: var(--color-ink); border: 2px solid var(--color-paper); }
+  .hero[data-hour='night'] .pin::before { background: var(--color-lamp); }
+  .hero[data-hour='night'] .pin::after { background: var(--color-lamp); }
+  .tip { position: absolute; left: 0; bottom: var(--stem); width: 288px; transform: translateX(var(--shift, -16px)); padding: var(--space-4); border-radius: var(--radius-label); background: var(--color-paper); box-shadow: 0 1px 2px rgb(18 20 23 / 0.08), 0 14px 34px -10px rgb(18 20 23 / 0.32); animation: tip 420ms 260ms cubic-bezier(0.2, 0.7, 0.1, 1) both; }
+  .tip h2 { font: var(--text-strong); font-weight: 600; }
+  .tip p { margin-top: 2px; color: var(--color-quiet); font: var(--text-small); }
+
+  .tabs { --i: 0; position: relative; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); padding: 5px; border-radius: var(--radius-pill); background: var(--track, #e9e9e6); color: var(--color-ink); }
+  .thumb { position: absolute; inset: 5px auto 5px 5px; width: calc((100% - 10px) / var(--n)); border-radius: var(--radius-pill); background: var(--color-paper); box-shadow: 0 1px 3px rgb(18 20 23 / 0.16); transform: translateX(calc(var(--i) * 100%)); transition: transform 420ms cubic-bezier(0.3, 0.9, 0.2, 1); }
+  .tabs svg { flex: none; }
+  .hours { --n: 4; --track: color-mix(in srgb, var(--back) 40%, var(--color-paper)); position: absolute; z-index: 2; left: 50%; bottom: var(--space-8); width: 540px; translate: -50% 0; }
+  .hero[data-hour='night'] .hours { --track: #c9cfde; }
+
+  /* Places */
+  .places { padding-block: var(--space-32); background: var(--color-mist); }
+  .places .wrap { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: clamp(40px, 7vw, 112px); align-items: center; }
+  .list { margin-top: var(--space-12); border-top: 1px solid var(--color-line); }
+  .list li { border-bottom: 1px solid var(--color-line); }
+  .row { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 72px; padding: 0; color: var(--color-quiet); font: var(--text-item); letter-spacing: -0.02em; transition: color 200ms; }
+  .row[aria-expanded='true'] { color: var(--color-ink); }
+  .row svg { transition: rotate 320ms cubic-bezier(0.2, 0.7, 0.1, 1); }
+  .row[aria-expanded='true'] svg { rotate: 45deg; }
+  .about { padding: 0 var(--space-12) var(--space-6) 0; animation: rise 360ms cubic-bezier(0.2, 0.7, 0.1, 1) both; }
+  .view { position: relative; aspect-ratio: 7 / 6; overflow: hidden; border-radius: var(--radius-card); background: var(--color-morning); }
+  .view img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; visibility: hidden; scale: 1.05; transition: opacity 700ms ease, visibility 700ms, scale 1400ms cubic-bezier(0.2, 0.7, 0.1, 1); }
+  .view img.on { opacity: 1; visibility: visible; scale: 1; }
+
+  /* The Cíes */
+  .islands { padding-block: var(--space-32); }
+  .islands .wrap { display: grid; gap: var(--space-12); justify-items: center; }
+  .islands h2 { max-width: 15em; text-align: center; }
+  .seasons { --n: 2; width: 380px; }
+  .panel { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: clamp(32px, 6vw, 96px); align-items: center; width: 100%; padding: clamp(28px, 5vw, 80px); border-radius: var(--radius-card); background: var(--color-mist); }
+  .limit { display: grid; gap: var(--space-8); justify-items: start; animation: rise 420ms cubic-bezier(0.2, 0.7, 0.1, 1) both; }
+  .chip { padding: var(--space-2) var(--space-4); border-radius: var(--radius-pill); background: var(--color-paper); font: var(--text-small); }
+  .limit .text-number { margin-left: -0.04em; color: var(--color-sea); }
+  .steps { border-radius: var(--radius-card); background: var(--color-paper); animation: rise 420ms 80ms cubic-bezier(0.2, 0.7, 0.1, 1) both; }
+  .steps li { display: grid; grid-template-columns: 36px minmax(0, 1fr); padding: var(--space-6); }
+  .steps li + li { border-top: 1px solid var(--color-line); }
+  .steps b { font: var(--text-strong); line-height: 26px; color: var(--color-sea); }
+  .steps h3 { font: var(--text-body); font-weight: 500; }
+  .steps p { margin-top: 2px; color: var(--color-quiet); font: var(--text-small); }
+
+  /* Plan */
+  .stay { position: relative; overflow: clip; background: var(--color-night); color: var(--color-on-night); }
+  .stay .wrap { position: relative; display: grid; grid-template-columns: minmax(0, 460px) minmax(0, 1fr); gap: var(--space-16); min-height: 820px; padding-block: var(--space-32) var(--space-16); }
+  .stays { --n: 3; --track: #34405d; margin-top: var(--space-8); color: var(--color-on-night); }
+  .stays .thumb { background: var(--color-paper); }
+  .stays button { transition: color 300ms; }
+  .stays button[aria-pressed='true'] { color: var(--color-ink); }
+  .stops { margin-top: var(--space-8); }
+  .stop { display: grid; grid-template-columns: 52px minmax(0, 1fr); padding-bottom: var(--space-8); animation: rise 420ms cubic-bezier(0.2, 0.7, 0.1, 1) both; }
+  .number { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--color-lamp); color: var(--color-ink); font: var(--text-strong); font-weight: 600; }
+  .stop h3 { font: var(--text-item); letter-spacing: -0.02em; }
+  .stop p { color: var(--color-on-night-quiet); }
+  .stop .when { margin-bottom: 2px; color: var(--color-lamp); font: var(--text-small); }
+  .map { position: relative; align-self: end; width: 1200px; aspect-ratio: 2560 / 1136; }
+  .map img { display: block; width: 100%; height: 100%; mask-image: linear-gradient(transparent, #000 18%, #000 80%, transparent), linear-gradient(90deg, transparent, #000 4%); mask-composite: intersect; }
+  .flag { position: absolute; width: 0; height: 0; animation: tip 420ms cubic-bezier(0.2, 0.7, 0.1, 1) both; }
+  .flag i { position: absolute; left: -1px; bottom: 0; width: 2px; background: var(--color-lamp); }
+  .flag .number { position: absolute; left: -17px; }
+
+  footer { padding-block: var(--space-16); }
+  footer .wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: var(--space-12); }
+  footer p { color: var(--color-quiet); font: var(--text-small); }
+  footer p + p { margin-top: var(--space-3); }
+
+  .menu { position: absolute; z-index: 10; inset: 0 0 auto; height: 100vh; padding: 0 var(--space-5); background: var(--color-paper); color: var(--color-ink); animation: fade 200ms both; }
+  .menu li { border-top: 1px solid var(--color-line); }
+  .menu li button { width: 100%; min-height: 84px; padding: 0; font: var(--text-headline); letter-spacing: -0.035em; }
+
+  @keyframes rise { from { opacity: 0; transform: translateY(18px); } }
+  @keyframes settle { from { opacity: 0; transform: translateY(40px) scale(0.985); } }
+  @keyframes tip { from { opacity: 0; translate: 0 12px; } }
+  @keyframes fade { from { opacity: 0; } }
+  @keyframes sail { from { offset-distance: 0%; } to { offset-distance: 100%; } }
+
+  @media (max-width: 1099px) {
+    .places .wrap, .stay .wrap { grid-template-columns: minmax(0, 1fr); }
+    .places, .islands { padding-block: var(--space-24); }
+    .stay .wrap { min-height: 0; gap: var(--space-8); padding-block: var(--space-24) var(--space-8); }
+    .map { width: calc(100% + 80px); margin-top: var(--space-16); margin-inline: calc(-1 * var(--space-10)); }
+  }
+  @media (max-width: 899px) {
+    .panel { grid-template-columns: minmax(0, 1fr); }
+  }
+  @media (max-width: 699px) {
+    .wrap { padding-inline: var(--space-5); }
+    .bar { min-height: 68px; }
+    .links, .bar .plan { display: none; }
+    .bar .open { display: grid; place-items: center; width: 48px; height: 48px; margin-right: calc(-1 * var(--space-3)); padding: 0; }
+    .hero { --scene: 100vw; padding-bottom: var(--space-6); }
+    .hero[data-hour='morning'] { --x: 25.6; --y: 53.5; --stem: 74px; }
+    .hero[data-hour='midday'] { --x: 68.4; --y: 30.7; }
+    .hero[data-hour='sunset'] { --x: 71.1; --y: 30.8; }
+    .hero[data-hour='night'] { --x: 69.4; --y: 30.3; }
+    .intro { justify-items: start; text-align: left; padding-top: var(--space-3); }
+    .intro .text-lead { font-size: 18px; }
+    .scene { aspect-ratio: 1000 / 962; margin-top: var(--space-24); }
+    .scene picture { mask-image: linear-gradient(#000 88%, transparent); }
+    .route.wide { display: none; }
+    .route.tall { display: block; }
+    .route path { stroke-width: 0.7; stroke-dasharray: 0.01 2.2; }
+    .tip { width: 250px; transform: translateX(calc(var(--x) * -1%)); }
+    .hours { position: relative; left: auto; bottom: auto; width: calc(100% - 40px); margin: var(--space-2) var(--space-5) 0; translate: none; }
+    .hours svg { display: none; }
+    .seasons { width: 100%; }
+    .about { padding-right: 0; }
+    .places, .islands { padding-block: var(--space-16); }
+    .stay .wrap { padding-top: var(--space-16); }
+    .panel { margin-inline: -8px; width: calc(100% + 16px); padding: var(--space-6) var(--space-3) var(--space-3); }
+    .limit { padding-inline: var(--space-3); }
+    .steps li { padding: var(--space-5); }
+    .map { width: 170vw; margin: var(--space-24) 0 0 -62vw; }
+    footer .wrap { grid-template-columns: minmax(0, 1fr); }
+  }
+</style>
+
+<header class="hero" data-hour="{{hour}}">
+  <div class="wrap bar">
+    <span class="mark"><svg width="30" height="22" viewBox="0 0 30 22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 20h26M6 14.5h18M10 9h11M14 3.5h4" /></svg>Vigo</span>
+    <nav class="links" aria-label="Sections">
+      <button type="button" data-on-click="scroll('places')">Places</button>
+      <button type="button" data-on-click="scroll('islands')">Cíes Islands</button>
+      <button type="button" data-on-click="scroll('stay')">Plans</button>
+    </nav>
+    <c-link-button class="plan" data-id="plan" label="Plan a visit" data-on-click="scroll('stay')"></c-link-button>
+    <button type="button" class="open" data-id="open" aria-label="Open the menu" data-on-click="menu = true"><svg width="26" height="18" viewBox="0 0 26 18" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M2 2h22M2 9h22M2 16h22" /></svg></button>
+  </div>
+  <div class="wrap intro">
+    <h1 class="text-display" data-id="title">Vigo, hour by hour</h1>
+    <p class="text-lead" data-id="summary">A port city on the Atlantic coast of Galicia, with a national park at the mouth of its bay.</p>
+  </div>
+  <div class="scene" data-id="scene">
+    <picture class="{{hour == 'morning' ? 'on' : ''}}"><source media="(max-width: 699px)" srcset="assets/phone-morning.webp" /><img src="assets/morning.webp" alt="Paper model of the bay of Vigo: the Cíes Islands in front, the city on the right and the narrows of Rande at the back, in the morning" /></picture>
+    <picture class="{{hour == 'midday' ? 'on' : ''}}"><source media="(max-width: 699px)" srcset="assets/phone-midday.webp" /><img src="assets/midday.webp" alt="Paper model of the bay of Vigo: the Cíes Islands in front, the city on the right and the narrows of Rande at the back, at midday" /></picture>
+    <picture class="{{hour == 'sunset' ? 'on' : ''}}"><source media="(max-width: 699px)" srcset="assets/phone-sunset.webp" /><img src="assets/sunset.webp" alt="Paper model of the bay of Vigo: the Cíes Islands in front, the city on the right and the narrows of Rande at the back, at sunset" /></picture>
+    <picture class="{{hour == 'night' ? 'on' : ''}}"><source media="(max-width: 699px)" srcset="assets/phone-night.webp" /><img src="assets/night.webp" alt="Paper model of the bay of Vigo: the Cíes Islands in front, the city on the right and the narrows of Rande at the back, at night" /></picture>
+    <svg class="route wide {{hour == 'morning' ? 'on' : ''}}" viewBox="0 29 160 71" aria-hidden="true"><path d="M90.4 50C86.8 51.2 82.8 53.7 78.2 57S71.5 61 65.6 64.4S61.3 66.1 61.2 66.2" /><circle r="0.6" /></svg>
+    <svg class="route tall {{hour == 'morning' ? 'on' : ''}}" viewBox="0 33.8 100 96.2" aria-hidden="true"><path d="M67.7 63.2C63 64.7 57 68 49.9 72.7S40 78 31.9 82.5L26.5 84.6" /><circle r="1.3" /></svg>
+    <div class="pin">
+      <div class="tip" data-id="tip-morning" data-if="hour == 'morning'"><h2>Cíes Islands</h2><p>Take the ferry to the national park. Ask for the permit before you buy the ticket.</p></div>
+      <div class="tip" data-id="tip-midday" data-if="hour == 'midday'"><h2>Rúa Pescadería</h2><p>Oysters from Arcade, brought from the rafts that same morning.</p></div>
+      <div class="tip" data-id="tip-sunset" data-if="hour == 'sunset'"><h2>O Castro</h2><p>Walk up to the 17th-century walls and see the whole bay.</p></div>
+      <div class="tip" data-id="tip-night" data-if="hour == 'night'"><h2>Old town</h2><p>Dinner in the streets above the port.</p></div>
+    </div>
+  </div>
+  <div class="tabs hours" role="group" aria-label="Hour of the day" style="--i: {{hourIndex}}">
+    <span class="thumb"></span>
+    <c-tab data-id="morning" label="Morning" on="{{hour == 'morning'}}" data-on-click="hour = 'morning'"></c-tab>
+    <c-tab data-id="midday" label="Midday" on="{{hour == 'midday'}}" data-on-click="hour = 'midday'"></c-tab>
+    <c-tab data-id="sunset" label="Sunset" on="{{hour == 'sunset'}}" data-on-click="hour = 'sunset'"></c-tab>
+    <c-tab data-id="night" label="Night" on="{{hour == 'night'}}" data-on-click="hour = 'night'"></c-tab>
+  </div>
+</header>
+
+<div class="menu" data-id="menu" data-if="menu" role="dialog" aria-label="Menu">
+  <div class="bar"><span class="mark">Vigo</span><button type="button" class="open" data-id="close" aria-label="Close the menu" data-on-click="menu = false"><svg width="22" height="22" viewBox="0 0 22 22" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M3 3l16 16M19 3L3 19" /></svg></button></div>
+  <ul>
+    <li><button type="button" data-on-click="menu = false; scroll('places')">Places</button></li>
+    <li><button type="button" data-on-click="menu = false; scroll('islands')">Cíes Islands</button></li>
+    <li><button type="button" data-on-click="menu = false; scroll('stay')">Plans</button></li>
+  </ul>
+</div>
+
+<main>
+  <section class="places" data-id="places">
+    <div class="wrap">
+      <div>
+        <h2 class="text-headline">Four places on one bay</h2>
+        <ul class="list">
+          <li>
+            <button type="button" class="row" data-id="place-cies" aria-expanded="{{place == 'cies' ? 'true' : 'false'}}" data-on-click="place = 'cies'"><span>Cíes Islands</span><svg width="18" height="18" viewBox="0 0 18 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 2v14M2 9h14" /></svg></button>
+            <p class="about" data-id="about-cies" data-if="place == 'cies'">Three islands that close the bay. The beaches look at the city, and cliffs of more than 150 metres look at the ocean.</p>
+          </li>
+          <li>
+            <button type="button" class="row" data-id="place-castro" aria-expanded="{{place == 'castro' ? 'true' : 'false'}}" data-on-click="place = 'castro'"><span>O Castro</span><svg width="18" height="18" viewBox="0 0 18 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 2v14M2 9h14" /></svg></button>
+            <p class="about" data-id="about-castro" data-if="place == 'castro'">The hill in the middle of the city. Round stone houses from the 2nd century BC on its side, a 17th-century fortress at the top.</p>
+          </li>
+          <li>
+            <button type="button" class="row" data-id="place-samil" aria-expanded="{{place == 'samil' ? 'true' : 'false'}}" data-on-click="place = 'samil'"><span>Samil</span><svg width="18" height="18" viewBox="0 0 18 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 2v14M2 9h14" /></svg></button>
+            <p class="about" data-id="about-samil" data-if="place == 'samil'">The largest beach in the city, more than a kilometre long, with pools, courts and terraces. City buses go there.</p>
+          </li>
+          <li>
+            <button type="button" class="row" data-id="place-rande" aria-expanded="{{place == 'rande' ? 'true' : 'false'}}" data-on-click="place = 'rande'"><span>Rande</span><svg width="18" height="18" viewBox="0 0 18 18" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 2v14M2 9h14" /></svg></button>
+            <p class="about" data-id="about-rande" data-if="place == 'rande'">The narrows under the bridge. In 1702 a battle here sank much of the fleet that brought gold and silver from America.</p>
+          </li>
+        </ul>
+      </div>
+      <div class="view">
+        <img class="{{place == 'cies' ? 'on' : ''}}" src="assets/cies.webp" alt="Model of the Cíes Islands in the morning" />
+        <img class="{{place == 'castro' ? 'on' : ''}}" src="assets/castro.webp" alt="Model of the city and O Castro at sunset" />
+        <img class="{{place == 'samil' ? 'on' : ''}}" src="assets/samil.webp" alt="Model of the coast of Samil at midday" />
+        <img class="{{place == 'rande' ? 'on' : ''}}" src="assets/rande.webp" alt="Model of the narrows and the bridge of Rande at night" />
+      </div>
+    </div>
+  </section>
+
+  <section class="islands" data-id="islands">
+    <div class="wrap">
+      <h2 class="text-headline">Before you sail to the Cíes</h2>
+      <div class="tabs seasons" role="group" aria-label="Season" style="--i: {{season == 'high' ? 0 : 1}}">
+        <span class="thumb"></span>
+        <c-tab data-id="high" label="High season" on="{{season == 'high'}}" data-on-click="season = 'high'"></c-tab>
+        <c-tab data-id="rest" label="Rest of the year" on="{{season == 'rest'}}" data-on-click="season = 'rest'"></c-tab>
+      </div>
+      <div class="panel" data-if="season == 'high'">
+        <div class="limit" data-id="limit-high">
+          <p class="chip">Easter, and 15 May to 15 September</p>
+          <p class="text-number">1,800</p>
+          <p class="text-lead">visitors a day at most, so ask for the permit before you buy the ticket.</p>
+        </div>
+        <ol class="steps">
+          <li><b>1</b><div><h3>Ask the Xunta for the permit</h3><p>Up to 90 days before, for 10 people at most.</p></div></li>
+          <li><b>2</b><div><h3>Buy the ferry ticket with its code</h3><p>You have two hours. After that the code expires.</p></div></li>
+          <li><b>3</b><div><h3>Go to the Estación Marítima</h3><p>Boarding is 15 minutes before the ferry leaves.</p></div></li>
+        </ol>
+      </div>
+      <div class="panel" data-if="season == 'rest'">
+        <div class="limit" data-id="limit">
+          <p class="chip">The rest of the year</p>
+          <p class="text-number">25</p>
+          <p class="text-lead">people at most with each guide. Outside high season you can only visit in a group.</p>
+        </div>
+        <ol class="steps">
+          <li><b>1</b><div><h3>Choose an authorised ferry company</h3><p>The national park has the list on its website.</p></div></li>
+          <li><b>2</b><div><h3>Book a place in its group</h3><p>The company arranges the visit and the guide.</p></div></li>
+          <li><b>3</b><div><h3>Bring what you need for the day</h3><p>Proper shoes too: you go everywhere on foot.</p></div></li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <section class="stay" data-id="stay">
+    <div class="wrap">
+      <div>
+        <h2 class="text-headline">How long are you staying?</h2>
+        <div class="tabs stays" role="group" aria-label="Length of the stay" style="--i: {{stayIndex}}">
+          <span class="thumb"></span>
+          <c-tab data-id="afternoon" label="Afternoon" on="{{stay == 'afternoon'}}" data-on-click="stay = 'afternoon'"></c-tab>
+          <c-tab data-id="day" label="One day" on="{{stay == 'day'}}" data-on-click="stay = 'day'"></c-tab>
+          <c-tab data-id="weekend" label="Weekend" on="{{stay == 'weekend'}}" data-on-click="stay = 'weekend'"></c-tab>
+        </div>
+        <ol class="stops">
+          <li class="stop" data-id="stop" data-each="stop, i in plan"><span class="number">{{i + 1}}</span><div><p class="when">{{stop.when}}</p><h3>{{stop.what}}</h3><p>{{stop.how}}</p></div></li>
+        </ol>
+      </div>
+      <div class="map" aria-hidden="true">
+        <img src="assets/night.webp" alt="" />
+        <span class="flag" data-each="stop, i in plan" style="left: {{stop.x}}%; top: {{stop.y}}%"><i style="height: {{stop.lift}}px"></i><span class="number" style="bottom: {{stop.lift}}px">{{i + 1}}</span></span>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <span class="mark">Vigo</span>
+    <div>
+      <p>A design example made with oac. It is not a page of the city or of the national park.</p>
+      <p>Facts from Turismo de Vigo and the Parque Nacional das Illas Atlánticas de Galicia, checked in December 2026. Look at their websites before you travel.</p>
+      <p>Relief: produced using Copernicus data and information funded by the European Union, EU-DEM layers. Heights are exaggerated, and the route of the ferry is approximate.</p>
+    </div>
+  </div>
+</footer>

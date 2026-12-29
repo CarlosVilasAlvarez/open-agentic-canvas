@@ -5,114 +5,82 @@
 
 # open-agentic-canvas
 
-`oac` is a design canvas that your coding agent draws on and you watch in a browser. The agent writes screens, prototypes, documents and posters as HTML files in your repository. You see them side by side, play the prototypes, and leave notes on whatever should change.
+Ask your coding agent for a design and watch it appear in your browser. You don't draw, edit files or type commands. The agent sets up the canvas, designs, checks its own work in a real browser, plays the prototype to prove that it works, and turns it into code when you say so. You look, and you say what to change.
 
-It is made for people who already build software with an agent such as Claude Code, Codex or Antigravity, and who want to see and correct a design before it becomes code. Everything runs on your computer (Linux, macOS or WSL), from a single binary.
+![A canvas with a landing page for the city of Vigo: at midday and at night on a desktop, and at every hour on a phone](docs/canvas.webp)
 
-![The canvas with the bakery example: seven frames in two sections](docs/canvas.webp)
+That is the [Vigo example](examples/vigo): one page, drawn once and shown at several hours and sizes. You can play each of them.
+
+`oac` works with Claude Code, Codex, Antigravity and other agents. It runs on your computer (Linux, macOS or WSL) from a single binary, and the designs are plain HTML and JSON files in your repository.
 
 > [!IMPORTANT]
 > The source is public, but the [licence](#licence) allows noncommercial use only, and it does not allow changed versions or redistribution.
 
-## How it works
+## Get started
 
-Suppose you ask your agent for a small shop that takes bread orders for the next day. This is what happens, taken from the [bakery example](examples/bakery).
+Open your agent in the folder of your project and paste this:
 
-**1. The agent draws.** A design is a folder of small HTML and JSON files called `design/`, and every element in it has a name. The agent changes the heading of the payment screen like this, and you see the change in the browser at once:
-
-```console
-$ oac edit pay --changes '[{"at": "title", "text": "Pay now, collect tomorrow", "style": {"color": "#c3cbdb"}}]'
-rev 2: boards/pay.html
+```text
+Set up the design canvas by following
+https://raw.githubusercontent.com/CarlosVilasAlvarez/open-agentic-canvas/main/docs/setup.md
+Then design a landing page for my city, for desktop and phone, and give me the address of the canvas.
 ```
 
-**2. It checks its own work.** An agent that only edits HTML can't tell whether the result looks right. `oac` measures the page in Chromium and answers in text. It also tries the widths and states that the canvas doesn't show, so a page that breaks on a tablet is found before you see it. Here, the new color is too light:
+Change the last sentence to whatever you want to see. The agent installs `oac`, creates the canvas in your project, connects itself and starts to design. It may ask for your permission to run commands. If your computer has no Chromium or Chrome, it gives you the command that installs one, because that usually needs your password.
+
+If you would rather do it yourself, the [same page](docs/setup.md) has the commands.
+
+## What you do, and what your agent does
+
+| You                                                                    | Your agent                                                                              |
+| ---------------------------------------------------------------------- | --------------------------------------------------------------------------------------- |
+| Say what you want, in your own words                                   | Writes the screens, their states and the prototype                                      |
+| Look at the canvas while it changes                                    | Takes screenshots and fixes what is cut, overlaps or can't be read, from 320 to 2560 px |
+| Play the prototype, or let it play by itself                           | Plays every flow from start to finish before it tells you that it is ready              |
+| Click on something, write what you'd change and tell the agent to look | Reads the note, makes the change and answers on the canvas                              |
+| Choose between versions                                                | Keeps the one you chose and removes the others                                          |
+| Say "build it"                                                         | Writes the code and compares the finished page with the design                          |
+
+You can always go back, because every change is kept.
+
+## What happens behind the canvas
+
+You never see this part unless you want to. These are the commands that the agent runs, here on the Vigo example.
+
+**It draws.** A design is a folder of small files called `design/`, and every element in it has a name. To change the summary of the page, the agent names it and says what is different:
 
 ```console
-$ oac check pay
-1 error, 0 warnings in 3 frames, from 320 to 480 px wide, and 1 state that no frame shows: pay with card = "bad"
-pay, pay-sending, pay-declined
-  error contrast pay/title: contrast 1.44:1 of #c3cbdb on #eef1f6, needs 3:1 → Use a darker or lighter text color, or change the background
+$ oac edit vigo --changes '[{"at": "summary", "style": {"color": "#c9c4bb"}}]'
+rev 2: boards/vigo.html
 ```
 
-Prototypes are tested in the same way. A flow is a list of steps, and `play` runs them in a real browser:
+**It checks what it drew.** An agent that only edits HTML can't tell whether the result looks right. `oac` measures the page in Chromium and answers in text, also for the widths and states that the canvas doesn't show. That grey was a mistake, and the agent finds out before you do:
 
 ```console
-$ oac play order
-Order bread for tomorrow: all 9 steps work, ends on ready
-watch: http://127.0.0.1:5378/play/order
+$ oac check midday
+1 error, 0 warnings in 1 frame, from 320 to 2560 px wide
+midday
+  error contrast vigo/summary: contrast 1.36:1 of #c9c4bb on #e4e4e3, needs 4.5:1 → Use a darker or lighter text color, or change the background
 ```
 
-**3. You look, play and comment.** You open that address and watch the order being placed, or take over and place it yourself. If something should change, press `N`, click on it and write a note. The agent reads it together with the name of the element:
+**It plays the prototype.** A flow is a list of steps that runs in a real browser. The address is the one it gives you, to watch it or take over:
+
+```console
+$ oac play visit
+Plan a visit to Vigo: all 11 steps work, ends on vigo
+watch: http://127.0.0.1:4934/play/visit
+```
+
+**It listens.** When you press `N` on the canvas, click on something and write, the agent gets your words with the name of the element:
 
 ```console
 $ oac notes
 what the person says on the canvas:
-2. pay/pay: "Say how much it is"
-when each is dealt with: notes {"done":[2],"reply":"what you did"}
+1. vigo/title in the frame midday: "A little smaller, so that the model stands out"
+when each is dealt with: notes {"done":[1],"reply":"what you did"}
 ```
 
-**4. The design becomes code.** `oac handoff` gives the agent the layout, tokens (the named colors, sizes and fonts of the design), states and flows to build it in React with Tailwind or in plain HTML. `oac compare` then finds where the finished page differs from the design. The bakery is [built both ways](examples/bakery/web).
-
-## Get started
-
-**1. Install Chromium or Chrome**, if you don't have it. The agent needs it to take screenshots, measure pages and test prototypes. `oac` runs it in the background without a window, so a server without a screen works too.
-
-| System | Command                                                                                                                                    |
-| ------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| macOS  | `brew install --cask google-chrome`, or the [download](https://www.google.com/chrome/). Edge also works                                    |
-| Debian | `sudo apt install chromium`                                                                                                                |
-| Ubuntu | The `.deb` file from the [Chrome download page](https://www.google.com/chrome/). We haven't tested the `chromium` package, which is a snap |
-| Fedora | `sudo dnf install chromium`                                                                                                                |
-| Arch   | `sudo pacman -S chromium`                                                                                                                  |
-| WSL    | As in the Linux distribution you use. The browser of Windows doesn't count                                                                 |
-
-In a container, Chromium needs a normal user and `docker run --security-opt seccomp=unconfined`, because Docker blocks its sandbox by default.
-
-If yours is in an unusual place, set `OAC_CHROMIUM` to its full path.
-
-**2. Install `oac`.**
-
-```bash
-curl -fsSL https://raw.githubusercontent.com/CarlosVilasAlvarez/open-agentic-canvas/main/install.sh | sh
-```
-
-The [script](install.sh) downloads the latest release, verifies its checksum and puts `oac` in `~/.local/bin`. It doesn't use `sudo` or edit your shell profile. You can also [build it from source](CONTRIBUTING.md#build-and-check).
-
-**3. Create the canvas.** In the folder of your project:
-
-```bash
-oac init
-```
-
-If something is missing, `oac doctor` finds out what and tells you how to fix it:
-
-```console
-$ oac doctor
-ok: oac v0.1.0 on linux/amd64
-problem: browser, no Chromium or Chrome was found on this computer. The canvas works without it, but oac needs one to take screenshots, check designs and play flows
-  fix: To install it, run `sudo apt install chromium`. Then try again. If you have one in an unusual place, set OAC_CHROMIUM to its full path
-ok: canvas, at http://127.0.0.1:5173/
-```
-
-**4. Connect your agent.** For Claude Code:
-
-```bash
-claude mcp add canvas -- oac mcp
-```
-
-[Codex, Antigravity and other agents](docs/agents.md) are set up in a similar way.
-
-**5. Open the canvas and ask for something.** This prints the address to open in your browser:
-
-```bash
-oac open
-```
-
-Then tell your agent what you want, for example:
-
-> Design a booking page for a hairdresser, on a phone and on a laptop, and a flow that plays the booking.
-
-If you would rather look around first, clone this repository and run `oac open` in `examples/bakery`.
+**It builds.** `oac handoff` gives the agent the layout, tokens (the named colors, sizes and fonts of the design), states and flows, for React with Tailwind or plain HTML. `oac compare` then finds where the finished page differs from the design. The [bakery example](examples/bakery/web) is a small shop built both ways.
 
 ## When not to use it
 
@@ -126,8 +94,9 @@ If you would rather look around first, clone this repository and run `oac open` 
 | If you want to                                                                   | Read                                                                                                               |
 | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
 | Look at designs, comment on them, choose between variants or send one to someone | [Using the canvas](docs/canvas.md)                                                                                 |
-| Connect an agent, and know what to ask it for                                    | [Working with an agent](docs/agents.md)                                                                            |
-| Write designs or scripts yourself                                                | [Operations](docs/operations.md) and the [design format](internal/infrastructure/guide/format.md)                  |
+| Install it yourself, or see what your agent will run                             | [Setting up](docs/setup.md)                                                                                        |
+| Connect another agent, and know what to ask it for                               | [Working with an agent](docs/agents.md)                                                                            |
+| Write designs or scripts by hand                                                 | [Operations](docs/operations.md) and the [design format](internal/infrastructure/guide/format.md)                  |
 | Know what it can access, or share it on a network                                | [Security](SECURITY.md)                                                                                            |
 | Read the code                                                                    | [Architecture](docs/architecture.md), then the [protocol](docs/protocol.md) and [performance](docs/performance.md) |
 | Report a problem                                                                 | [Contributing](CONTRIBUTING.md)                                                                                    |

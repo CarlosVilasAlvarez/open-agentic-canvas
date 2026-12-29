@@ -1,0 +1,18 @@
+<script type="application/json" data-props>
+  { "label": "Plan a visit" }
+</script>
+<style>
+  .link-button {
+    display: inline-flex;
+    align-items: center;
+    min-height: 48px;
+    padding: 0 var(--space-6);
+    border-radius: var(--radius-pill);
+    background: var(--color-ink);
+    color: var(--color-paper);
+    font: var(--text-strong);
+    transition: transform 160ms ease-out;
+  }
+  .link-button:active { transform: scale(0.97); }
+</style>
+<button type="button" class="link-button"><span data-id="label">{{label}}</span></button>

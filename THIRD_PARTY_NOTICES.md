@@ -95,3 +95,9 @@ ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 ```
+
+## In the examples, not in the binary
+
+The pictures of the bay in `examples/vigo` were rendered for this project from open elevation data. Produced using Copernicus data and information funded by the European Union, EU-DEM layers.
+
+`examples/vigo` uses the typeface [Host Grotesk](https://github.com/Element-Type/HostGrotesk), under the [SIL Open Font License 1.1](examples/vigo/design/assets/host-grotesk-OFL.txt).

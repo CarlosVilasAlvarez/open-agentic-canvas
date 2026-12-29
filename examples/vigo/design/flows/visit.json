@@ -1,0 +1,17 @@
+{
+  "title": "Plan a visit to Vigo",
+  "start": "midday",
+  "steps": [
+    { "note": "The page opens at midday, when the oysters are on the table." },
+    { "tap": "sunset", "note": "Another hour changes the light, the place and the advice." },
+    { "expect": "tip-sunset", "text": "O Castro" },
+    { "tap": "morning", "note": "In the morning the route of the ferry appears." },
+    { "expect": "tip-morning", "text": "Cíes" },
+    { "tap": "place-rande", "note": "Each place is the same model, seen from closer." },
+    { "expect": "about-rande", "text": "1702" },
+    { "tap": "rest", "note": "The rules for the islands depend on the season." },
+    { "expect": "limit", "text": "25" },
+    { "tap": "weekend", "note": "The plan grows with the time you have." },
+    { "expect": "stop:3", "text": "Samil" }
+  ]
+}

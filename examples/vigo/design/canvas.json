@@ -1,0 +1,45 @@
+{
+  "title": "Vigo",
+  "pages": [
+    {
+      "id": "landing",
+      "title": "Landing page",
+      "sections": [
+        {
+          "id": "hours",
+          "title": "Hour by hour",
+          "note": "A model of the bay, cut from its real relief. The hour changes the light and the place.",
+          "frames": [
+            { "id": "midday", "board": "vigo", "size": "desktop", "title": "Midday" },
+            { "id": "night", "board": "vigo", "size": "desktop", "state": { "hour": "night" }, "title": "Night" }
+          ]
+        },
+        {
+          "id": "phone",
+          "title": "On a phone",
+          "frames": [
+            { "id": "phone-morning", "board": "vigo", "size": "phone", "state": { "hour": "morning" }, "title": "Morning" },
+            { "id": "phone-midday", "board": "vigo", "size": "phone", "title": "Midday" },
+            { "id": "phone-sunset", "board": "vigo", "size": "phone", "state": { "hour": "sunset" }, "title": "Sunset" },
+            { "id": "phone-night", "board": "vigo", "size": "phone", "state": { "hour": "night" }, "title": "Night" },
+            { "id": "phone-menu", "board": "vigo", "size": "phone", "state": { "menu": true }, "title": "Menu" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "whole",
+      "title": "Whole page",
+      "sections": [
+        {
+          "id": "whole",
+          "title": "From top to bottom",
+          "frames": [
+            { "id": "page", "board": "vigo", "size": "1440xauto", "state": { "hour": "morning" }, "title": "Desktop" },
+            { "id": "page-phone", "board": "vigo", "size": "390xauto", "state": { "hour": "sunset", "place": "rande", "season": "rest", "stay": "weekend" }, "title": "Phone" }
+          ]
+        }
+      ]
+    }
+  ]
+}

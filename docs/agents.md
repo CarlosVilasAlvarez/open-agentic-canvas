@@ -1,6 +1,6 @@
 # Working with an agent
 
-This page connects your agent to the canvas and then suggests what to ask it for. Before you start, [install a browser and `oac`](../README.md#get-started) and run `oac init` once in your project.
+Your agent can set up the canvas by itself: the [README](../README.md#get-started) has the message to paste. This page has the details of each agent, and then suggests what to ask for. If you do it by hand, start with [Setting up](setup.md).
 
 The agent doesn't open the browser itself. `oac` does, on the computer where it runs. If your agent works on a remote machine or in a container, that is where Chromium has to be.
 
