@@ -6,6 +6,8 @@ import (
 	"reflect"
 	"slices"
 	"strings"
+
+	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/slug"
 )
 
 func value(p *string) string {
@@ -27,7 +29,7 @@ func stateName(state map[string]any) string {
 			}
 		}
 	}
-	return slug(strings.Join(words, " "))
+	return slug.Make(strings.Join(words, " "), 0, 0)
 }
 
 func (e *editor) frameID(f Frame, state string) string {
@@ -41,9 +43,9 @@ func (e *editor) frameID(f Frame, state string) string {
 		parts = append(parts, state)
 	}
 	if base.Size != f.Size {
-		parts = append(parts, slug(f.Size))
+		parts = append(parts, slug.Make(f.Size, 0, 0))
 	}
-	if theme := slug(f.Theme); theme != "" && base.Theme != f.Theme {
+	if theme := slug.Make(f.Theme, 0, 0); theme != "" && base.Theme != f.Theme {
 		parts = append(parts, theme)
 	}
 	return free(strings.Join(parts, "-"), taken)

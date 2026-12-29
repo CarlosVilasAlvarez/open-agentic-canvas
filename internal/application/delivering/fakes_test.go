@@ -97,6 +97,7 @@ type fixture struct {
 	design  *workspace.Workspace
 	disk    *testdoubles.Disk
 	answers map[string]any
+	layouts measure
 }
 
 var shop = map[string]string{
@@ -124,7 +125,7 @@ func open(t *testing.T, design map[string]string) *fixture {
 		browser: &testdoubles.Browser{}, design: w, disk: disk, answers: map[string]any{},
 	}
 	f.browser.Answer = f.answer
-	layouts := measure{
+	f.layouts = measure{
 		"cart": {Width: 390, Height: 844, Elements: []delivering.Measured{
 			{ID: "cart/main", Tag: "main", Width: 390, Height: 844, Styles: map[string]delivering.Style{"color": {Value: "rgb(16, 32, 48)", Token: "color-ink"}}},
 			{ID: "cart/pay", Depth: 1, Tag: "button", Text: "Pay", Styles: map[string]delivering.Style{"display": {Value: "block"}}},
@@ -136,7 +137,7 @@ func open(t *testing.T, design map[string]string) *fixture {
 	}
 	f.service = delivering.New(delivering.Deps{
 		Workspace: w, Browser: painted{f.browser}, BaseURL: func() string { return "http://boards" },
-		Project: f.project, Shots: f.project, Measure: layouts, Fetcher: f.project,
+		Project: f.project, Shots: f.project, Measure: f.layouts, Fetcher: f.project,
 		CaptureScript: "capture", RuntimeScript: "runtime",
 	})
 	return f

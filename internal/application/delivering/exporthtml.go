@@ -108,8 +108,9 @@ var (
 	assetInURL  = regexp.MustCompile(`(url\(\s*(?:&quot;|&#39;)?)(?:\./|/)?(assets/[^\s"'()<>,?#&]+)(?:\?[^\s"'()<>#&]*)?`)
 	remoteCSS   = regexp.MustCompile(`@import\s+(?:url\(\s*)?["']?(https://[^"')\s]+)["']?\s*\)?\s*;`)
 	// In a style attribute a double quote is written &quot;.
-	remoteURL  = regexp.MustCompile(`url\(\s*(?:["']|&quot;)?(https://[^"')\s]+?)(?:["']|&quot;)?\s*\)`)
-	endOfStyle = regexp.MustCompile(`(?i)</(style)`)
+	remoteURL   = regexp.MustCompile(`url\(\s*(?:["']|&quot;)?(https://[^"')\s]+?)(?:["']|&quot;)?\s*\)`)
+	endOfStyle  = regexp.MustCompile(`(?i)</(style)`)
+	endOfScript = regexp.MustCompile(`(?i)</(script)`)
 )
 
 func (in *Inliner) note(text string) {
@@ -160,7 +161,7 @@ func (in *Inliner) files(ctx context.Context, doc string) (string, error) {
 
 // scriptElement writes a script into a page: its text must not end the element.
 func scriptElement(code string) string {
-	return "<script>" + strings.ReplaceAll(code, "</script", `<\/script`) + "</script>"
+	return "<script>" + endOfScript.ReplaceAllString(code, `<\/$1`) + "</script>"
 }
 
 func dataURI(kind string, data []byte) string {

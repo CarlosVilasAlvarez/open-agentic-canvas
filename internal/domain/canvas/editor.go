@@ -82,13 +82,6 @@ func humanise(id string) string {
 	return strings.ToUpper(title[:1]) + title[1:]
 }
 
-func slug(text string) string {
-	words := strings.FieldsFunc(strings.ToLower(text), func(r rune) bool {
-		return (r < 'a' || r > 'z') && (r < '0' || r > '9')
-	})
-	return strings.Join(words, "-")
-}
-
 func free(id string, taken seen) string {
 	candidate := id
 	for n := 2; taken[candidate]; n++ {

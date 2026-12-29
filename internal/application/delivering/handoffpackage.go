@@ -87,7 +87,7 @@ func (p *Packager) board(sc Screen) error {
 	styles, _ := p.now.File(workspace.StylesFile)
 	html := oidAttr.ReplaceAllString(markup.Render(doc.Content), "")
 	page := "<!doctype html>\n<meta charset=\"utf-8\">\n<link rel=\"stylesheet\" href=\"../tokens.css\">\n" +
-		"<style>\n*,*::before,*::after{box-sizing:border-box}body{margin:0}\n" + string(styles.Data) + css + "</style>\n" +
+		"<style>\n*,*::before,*::after{box-sizing:border-box}body{margin:0}\n" + endOfStyle.ReplaceAllString(string(styles.Data)+css, `<\/$1`) + "</style>\n" +
 		strings.ReplaceAll(html, "assets/", "../assets/") + "\n"
 	p.add("boards/"+sc.board+".html", page)
 	p.add("boards/"+sc.board+".source.html", boardText(p.now, sc.board))

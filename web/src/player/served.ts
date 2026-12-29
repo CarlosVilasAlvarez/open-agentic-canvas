@@ -1,13 +1,12 @@
+import { tryFetch, whyNot } from '../shared/http.ts';
 import { PlayableError } from './playable.ts';
 import type { Playable } from './playable.ts';
 import type { Source } from './source.ts';
 
 async function fetchPlayable(id: string): Promise<Playable> {
-  const response = await fetch(`/view/flow/${encodeURIComponent(id)}`);
-  if (!response.ok) {
-    const { message = response.statusText } = (await response.json()) as { message?: string };
-    throw new PlayableError(message);
-  }
+  const response = await tryFetch(`/view/flow/${encodeURIComponent(id)}`);
+  if (response === undefined) throw new PlayableError('the canvas server does not answer');
+  if (!response.ok) throw new PlayableError(await whyNot(response));
   return (await response.json()) as Playable;
 }
 

@@ -246,3 +246,13 @@ func TestSize_mediumSaysWhereADesignIsSeen(t *testing.T) {
 		}
 	}
 }
+
+func TestApply_foldsAccentsInTheIDsItDerives(t *testing.T) {
+	c := parse(t, "")
+	if _, err := c.Apply(changes(t, `[{"op":"add-page","title":"Añadir más"},{"op":"add-section","title":"Envío","page":"anadir-mas"}]`)); err != nil {
+		t.Fatal(err)
+	}
+	if p := c.Pages[1]; p.ID != "anadir-mas" || p.Sections[0].ID != "envio" {
+		t.Errorf("got %s", c.Encode())
+	}
+}

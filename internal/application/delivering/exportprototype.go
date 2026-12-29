@@ -176,7 +176,7 @@ func (s *Service) playerPage(data *shared) ([]byte, error) {
 	page := strings.NewReplacer(
 		playerCharset, playerCharset+"\n"+policyTag,
 		playerIcon, `href="`+icon+`"`,
-		playerStyle, "<style>"+strings.ReplaceAll(files.Style, "</style", `<\/style`)+"</style>",
+		playerStyle, "<style>"+endOfStyle.ReplaceAllString(files.Style, `<\/$1`)+"</style>",
 		playerScript, `<script type="application/json" id="oac-shared">`+string(encoded)+"</script>\n"+scriptElement(files.Script),
 	).Replace(files.Page)
 	return []byte(page), nil

@@ -5,6 +5,7 @@ import (
 	"slices"
 
 	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/fault"
+	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/slug"
 )
 
 func (c *Canvas) sectionIDs() seen {
@@ -40,7 +41,7 @@ func (e *editor) addSection(ch Change) error {
 	if err != nil {
 		return err
 	}
-	id, err := chooseID("section", ch.ID, cmp.Or(slug(title), "section"), e.canvas.sectionIDs())
+	id, err := chooseID("section", ch.ID, cmp.Or(slug.Make(title, 0, 0), "section"), e.canvas.sectionIDs())
 	if err != nil {
 		return err
 	}
@@ -107,7 +108,7 @@ func (e *editor) addPage(ch Change) error {
 	for _, p := range e.canvas.Pages {
 		taken[p.ID] = true
 	}
-	id, err := chooseID("page", ch.ID, cmp.Or(slug(title), "page"), taken)
+	id, err := chooseID("page", ch.ID, cmp.Or(slug.Make(title, 0, 0), "page"), taken)
 	if err != nil {
 		return err
 	}

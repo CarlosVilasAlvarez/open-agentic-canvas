@@ -138,7 +138,7 @@ func (a *Assets) resolve(ctx context.Context, page *Captured) (html, css string)
 		data, kind, err := a.read(ctx, asset.URL)
 		at := markup.EscapeAttr(asset.URL)
 		if err != nil || len(data) > maxAsset {
-			a.notes = append(a.notes, "not copied: "+short(asset.URL))
+			a.notes = append(a.notes, "not copied: "+clip(asset.URL, 80))
 		} else {
 			name := assetName(taken, "assets/"+a.board+"/", suggestedName(asset.URL, kind))
 			a.files[name] = data
@@ -148,13 +148,6 @@ func (a *Assets) resolve(ctx context.Context, page *Captured) (html, css string)
 	}
 	replace := strings.NewReplacer(pairs...)
 	return replace.Replace(page.HTML), replace.Replace(page.CSS)
-}
-
-func short(address string) string {
-	if len(address) > 80 {
-		return address[:77] + "..."
-	}
-	return address
 }
 
 func (a *Assets) read(ctx context.Context, address string) ([]byte, string, error) {

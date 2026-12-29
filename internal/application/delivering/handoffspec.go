@@ -105,10 +105,7 @@ func compact(value any) string {
 	if err != nil {
 		return fmt.Sprint(value)
 	}
-	if len(data) > 120 {
-		return string(data[:117]) + "..."
-	}
-	return string(data)
+	return clip(string(data), 120)
 }
 
 func describeValue(value any) string {

@@ -53,12 +53,20 @@ function fromAnimation(animation: Animation): Moving[] {
   ];
 }
 
-/** A subset of the clock values of SVG; the others count as 0. */
+const TIMECOUNT = /^(\d+(?:\.\d*)?|\.\d+)\s*(h|min|s|ms)?$/;
+const CLOCK = /^(?:(\d+):)?([0-5]?\d):([0-5]\d(?:\.\d+)?)$/;
+const MILLISECONDS: Record<string, number> = { h: 3_600_000, min: 60_000, s: 1000, ms: 1 };
+
+/** 0 when `value` is not a clock value of SVG, such as "indefinite". */
 export function svgMilliseconds(value: string | null): number {
-  const match = /^\s*([\d.]+)\s*(ms|s|min)?\s*$/.exec(value ?? '');
-  if (match === null) return 0;
-  const factor = { ms: 1, s: 1000, min: 60000 }[match[2] ?? 's'] ?? 1000;
-  return Number(match[1]) * factor;
+  const text = (value ?? '').trim();
+  const clock = CLOCK.exec(text);
+  if (clock !== null) {
+    const [, hours = 0, minutes, seconds] = clock;
+    return ((Number(hours) * 60 + Number(minutes)) * 60 + Number(seconds)) * 1000;
+  }
+  const [, count = 0, unit = 's'] = TIMECOUNT.exec(text) ?? [];
+  return Number(count) * (MILLISECONDS[unit] ?? 0);
 }
 
 function fromSvg(element: Element): Moving {

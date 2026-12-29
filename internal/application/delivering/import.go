@@ -145,7 +145,7 @@ func (s *Service) boardOf(ctx context.Context, brought Assets, page *Captured) I
 	for _, sheet := range slices.Backward(page.Imports) {
 		css = importRule(sheet) + css
 	}
-	text := "<style>\n" + strings.ReplaceAll(css, "</style", `<\/style`) + "\n</style>\n" + html + "\n"
+	text := "<style>\n" + endOfStyle.ReplaceAllString(css, `<\/$1`) + "\n</style>\n" + html + "\n"
 	return Imported{Text: text, Title: page.Title, Files: brought.files, Notes: brought.notes}
 }
 

@@ -1,4 +1,5 @@
 // docs/protocol.md, "Browser endpoints".
+import { tryFetch, whyNot } from './http.ts';
 
 export interface Note {
   readonly id: number;
@@ -24,29 +25,13 @@ export class NoteError extends Error {}
 const ADDRESS = '/view/notes';
 
 async function ask(address: string, request?: RequestInit): Promise<Response> {
-  let response: Response;
-  try {
-    response = await fetch(address, request);
-  } catch (error) {
-    if (!(error instanceof TypeError)) throw error;
-    throw new NoteError('The canvas server does not answer');
-  }
+  const response = await tryFetch(address, request);
+  if (response === undefined) throw new NoteError('The canvas server does not answer');
   if (!response.ok) {
     const message = await whyNot(response);
     throw new NoteError(message.charAt(0).toUpperCase() + message.slice(1));
   }
   return response;
-}
-
-/** A proxy in front of the server may not answer in JSON. */
-async function whyNot(response: Response): Promise<string> {
-  try {
-    const { message = response.statusText } = (await response.json()) as { message?: string };
-    return message;
-  } catch (error) {
-    if (!(error instanceof SyntaxError)) throw error;
-    return response.statusText;
-  }
 }
 
 export async function fetchNotes(): Promise<Note[]> {

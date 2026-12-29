@@ -25,10 +25,7 @@ func named(value Style) string {
 	if value.Token != "" {
 		return value.Token
 	}
-	if len(value.Value) > 48 {
-		return value.Value[:45] + "..."
-	}
-	return value.Value
+	return clip(value.Value, 48)
 }
 
 func stylesOf(e Measured) string {
