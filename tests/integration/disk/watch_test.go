@@ -211,7 +211,7 @@ func TestWorkspace_followsTheFolderAndKeepsItsHistory(t *testing.T) {
 			return workspace.Event{}
 		}
 	}
-	d.put("boards/cart.html", "<main>two, edited</main>")
+	d.replace("boards/cart.html", "<main>two, edited</main>")
 	if e := next(); !slices.Equal(e.Paths(), []string{"boards/cart.html"}) || e.After.Rev != 2 {
 		t.Errorf("event = %v at %d", e.Paths(), e.After.Rev)
 	}

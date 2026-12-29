@@ -44,6 +44,14 @@ func (d design) put(name, text string) {
 	d.must(os.WriteFile(d.path(name), []byte(text), 0o644))
 }
 
+// replace saves a file at once, as editors do: a watcher never finds it half written.
+func (d design) replace(name, text string) {
+	d.t.Helper()
+	whole := filepath.Join(d.t.TempDir(), "whole")
+	d.must(os.WriteFile(whole, []byte(text), 0o644))
+	d.must(os.Rename(whole, d.path(name)))
+}
+
 func (d design) must(err error) {
 	d.t.Helper()
 	if err != nil {
