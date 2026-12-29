@@ -5,13 +5,15 @@
 
 # open-agentic-canvas
 
-Ask your coding agent for a design and watch it appear in your browser. You don't draw, edit files or type commands. The agent sets up the canvas, designs, checks its own work in a real browser, plays the prototype to prove that it works, and turns it into code when you say so. You look, and you say what to change.
+A local design canvas for coding agents. Ask your agent for a design and watch it appear in your browser.
+
+You don't draw, edit files or type commands. The agent sets up the canvas, designs, checks its own work in a real browser, plays the prototype to prove that it works, and turns it into code when you say so. You look, and you say what to change.
 
 ![A canvas with a landing page for the city of Vigo: at midday and at night on a desktop, and at every hour on a phone](docs/canvas.webp)
 
 That is the [Vigo example](examples/vigo): one page, drawn once and shown at several hours and sizes. You can play each of them.
 
-`oac` works with Claude Code, Codex, Antigravity and other agents. It runs on your computer (Linux, macOS or WSL) from a single binary, and the designs are plain HTML and JSON files in your repository.
+The designs are plain HTML and JSON files in your repository. `oac`, a single binary for Linux, macOS and WSL, shows them on your computer and gives your agent the operations to work on them. Any agent that uses MCP or runs commands can do it, such as Codex, Claude Code or Antigravity.
 
 > [!IMPORTANT]
 > The source is public, but the [licence](#licence) allows noncommercial use only, and it does not allow changed versions or redistribution.
