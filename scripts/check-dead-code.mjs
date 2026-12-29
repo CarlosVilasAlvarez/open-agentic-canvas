@@ -6,7 +6,6 @@ import { execFileSync } from 'node:child_process';
 import { findDeadFunctions, parseUnreachable } from './dead-code.mjs';
 import { isProduction, ROOT } from './sources.mjs';
 
-const DEADCODE = 'golang.org/x/tools/cmd/deadcode@v0.54.0';
 const INTEGRATION = ['-test', '-tags', 'integration', './tests/...'];
 const MAX_OUTPUT_BYTES = 64 * 1024 * 1024;
 
@@ -17,7 +16,8 @@ const go = (...args) =>
     maxBuffer: MAX_OUTPUT_BYTES,
     stdio: ['ignore', 'pipe', 'inherit'],
   });
-const unreachable = (...args) => parseUnreachable(go('run', DEADCODE, '-json', ...args));
+const unreachable = (...args) =>
+  parseUnreachable(go('tool', '-modfile=go.tool.mod', 'deadcode', '-json', ...args));
 
 const dead = findDeadFunctions({
   unreachableFromBinaries: unreachable('./...'),

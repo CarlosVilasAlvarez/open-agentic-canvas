@@ -10,6 +10,7 @@ PREFIX ?= $(HOME)/.local
 setup:
 	pnpm install --frozen-lockfile
 	go mod download
+	go mod download -modfile=go.tool.mod
 
 # Bundles the viewer, the player and the in-board runtime into the Go binary's assets.
 web:
