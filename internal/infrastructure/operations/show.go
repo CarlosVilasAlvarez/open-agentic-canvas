@@ -10,12 +10,10 @@ import (
 	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/canvas"
 )
 
-// Design gives the design as it is now.
 type Design interface{ Snapshot() *workspace.Snapshot }
 
-// Viewers are the people watching.
 type Viewers interface {
-	// Show moves their view to a frame and returns how many there are.
+	// Show returns the number of viewers.
 	Show(frame string) int
 }
 
@@ -28,7 +26,6 @@ type shown struct {
 	Viewers int    `json:"viewers"`
 }
 
-// Text says whether anybody saw it.
 func (s shown) Text() string {
 	if s.Viewers == 0 {
 		return fmt.Sprintf("Nobody is watching. Give them the address of the viewer, which status says: %s is on the canvas.", s.Frame)
@@ -36,7 +33,6 @@ func (s shown) Text() string {
 	return fmt.Sprintf("Showing %s to %d viewer(s).", s.Frame, s.Viewers)
 }
 
-// Show is the operation that moves the person's view.
 func Show(design Design, viewers Viewers) Operation {
 	return Define(Operation{
 		Name: "show", Summary: "Moves the person's view to a frame or a section", Positional: []string{"target"},
@@ -50,7 +46,7 @@ func Show(design Design, viewers Viewers) Operation {
 	})
 }
 
-// frameOf finds what to show for a target: a frame, the first one of a board, or a whole section.
+// For a section the result is its ID, not that of a frame.
 func frameOf(snapshot *workspace.Snapshot, target string) (string, error) {
 	name, _, _ := strings.Cut(target, "/")
 	c, err := snapshot.Canvas()

@@ -19,7 +19,6 @@ const (
 	findLimit = 20
 )
 
-// FindInput says what the elements must match, all of it.
 type FindInput struct {
 	Text      string `json:"text,omitempty" doc:"Text it shows or is labelled with, ignoring case and accents"`
 	Role      string `json:"role,omitempty" doc:"button, link, heading, textbox, checkbox, image, list..."`
@@ -31,7 +30,6 @@ type FindInput struct {
 	Limit     int    `json:"limit,omitempty" doc:"Most results (default 20)"`
 }
 
-// Match is one element found.
 type Match struct {
 	Address string      `json:"address"`
 	Role    string      `json:"role,omitempty"`
@@ -41,13 +39,11 @@ type Match struct {
 	Box     *ports.Rect `json:"box,omitempty"`
 }
 
-// FindOutput is what matched.
 type FindOutput struct {
 	Matches []Match `json:"matches"`
 	Total   int     `json:"total"`
 }
 
-// Text is one line per element.
 func (o FindOutput) Text() string {
 	if o.Total == 0 {
 		return "nothing matches\n"
@@ -86,7 +82,6 @@ func checkFind(in FindInput) error {
 	return err
 }
 
-// Find returns the elements that match everything given.
 func (s *Service) Find(ctx context.Context, in FindInput) (FindOutput, error) {
 	matches, err := s.matching(ctx, in)
 	if err != nil {
@@ -99,7 +94,6 @@ func (s *Service) Find(ctx context.Context, in FindInput) (FindOutput, error) {
 	return FindOutput{Matches: matches[:min(len(matches), limit)], Total: len(matches)}, nil
 }
 
-// matching lists every element that matches, however many.
 func (s *Service) matching(ctx context.Context, in FindInput) ([]Match, error) {
 	if err := checkFind(in); err != nil {
 		return nil, err
@@ -127,7 +121,6 @@ func (s *Service) matching(ctx context.Context, in FindInput) ([]Match, error) {
 	return all, nil
 }
 
-// group is what matched in one board, and the frame or board that stands for it.
 type group struct {
 	shownAs string
 	matches []Match
@@ -143,7 +136,6 @@ func (q query) inBoards(now *workspace.Snapshot, covered scope) []group {
 	return groups
 }
 
-// restrict keeps the matches shown in an area of their frame.
 func (s *Service) restrict(ctx context.Context, groups []group, area string) ([]Match, error) {
 	kept := []Match{}
 	for _, g := range groups {
@@ -160,15 +152,13 @@ func (s *Service) restrict(ctx context.Context, groups []group, area string) ([]
 	return kept, nil
 }
 
-// scope is where a find looks: the files, the address results must be under and the frame named.
 type scope struct {
 	boards, components []string
-	// withComponents says to search the components themselves, not only where they are used.
+	// withComponents also searches component sources, not only their uses.
 	withComponents bool
 	under, frame   string
 }
 
-// shownAs is the frame or board that stands for a board when places are asked about.
 func (s scope) shownAs(board string) string {
 	if s.frame != "" {
 		return s.frame
@@ -203,7 +193,6 @@ func scopeOf(now *workspace.Snapshot, in string) (scope, error) {
 	return covered, nil
 }
 
-// frameOf is how a board or frame is shown: a board at its first frame on the canvas.
 func frameOf(now *workspace.Snapshot, name string) (canvas.Frame, error) {
 	if c, err := now.Canvas(); err == nil {
 		if frames := c.FramesOf(name); len(frames) > 0 {

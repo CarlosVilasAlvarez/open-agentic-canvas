@@ -9,7 +9,6 @@ import (
 	"github.com/nemetoncollective/open-agentic-canvas/internal/infrastructure/disk"
 )
 
-// Report writes what failed and how to fix it, and returns the exit code.
 func Report(to io.Writer, err error) int {
 	var usage *usageError
 	if errors.As(err, &usage) {
@@ -41,7 +40,6 @@ func explained(err error) *fault.Error {
 	return fault.New(fault.Unavailable, "internal", err.Error(), "Run `oac doctor`. If it finds nothing, this is a failure of oac: please report it")
 }
 
-// warnOfBrowser says early what screenshots and checks would say later.
 func (a *App) warnOfBrowser(c config.Config) {
 	if err := a.Browser(c); err != nil {
 		f := explained(err)

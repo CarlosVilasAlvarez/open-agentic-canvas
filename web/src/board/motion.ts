@@ -5,14 +5,12 @@ const isFinite = (animation: Animation): boolean =>
 
 const drawings = (): SVGSVGElement[] => [...document.querySelectorAll('svg')];
 
-/** Pauses, slows down, finishes or steps everything that moves on the board. */
 export class Motion {
   readonly #clock: Clock;
   readonly #paused = new Set<Animation>();
-  /** When each animation started, while the board is stepped by hand. */
   readonly #started = new Map<Animation, number>();
 
-  /** What moved when the board appeared. On a busy computer some end before anybody can ask. */
+  /** Kept because on a busy computer some entrances end before anybody can ask. */
   #entrances: Animation[] = [];
 
   constructor(clock: Clock) {
@@ -24,12 +22,10 @@ export class Motion {
     }
   }
 
-  /** Remembers what moves now that the board has appeared. */
   appeared(): void {
     this.#entrances = document.getAnimations();
   }
 
-  /** Everything that moves, with the entrances that are over. */
   all(): Animation[] {
     const there = this.#entrances.filter(({ playState }) => playState !== 'idle');
     return [...new Set([...there, ...document.getAnimations()])];
@@ -73,7 +69,6 @@ export class Motion {
     }
   }
 
-  /** Starts the animations of an element and what it holds again. */
   replay(element: Element): void {
     for (const animation of element.getAnimations({ subtree: true })) {
       animation.cancel();
@@ -84,7 +79,6 @@ export class Motion {
     }
   }
 
-  /** Waits until nothing with an end is moving, or for `limit` milliseconds. */
   async settled(limit: number): Promise<void> {
     const end = this.#clock.now() + limit;
     const isMoving = (): boolean =>
@@ -96,7 +90,6 @@ export class Motion {
     }
   }
 
-  /** Jumps to how the board looks once its entrances are over, and holds it there. */
   settle(): void {
     for (const animation of document.getAnimations()) {
       if (isFinite(animation)) {
@@ -106,10 +99,7 @@ export class Motion {
     this.pause();
   }
 
-  /**
-   * Moves a board that has just loaded to the picture it shows after `milliseconds`, the same one
-   * every time. Can be called again to go further.
-   */
+  /** Adds to earlier calls, and gives the same picture every time. */
   advance(milliseconds: number): void {
     if (this.#clock.running) {
       this.#clock.pause();
@@ -124,7 +114,6 @@ export class Motion {
     }
   }
 
-  /** Puts every animation at the time of the clock. A new one starts now. */
   #hold(): void {
     const now = this.#clock.now();
     for (const animation of this.all()) {

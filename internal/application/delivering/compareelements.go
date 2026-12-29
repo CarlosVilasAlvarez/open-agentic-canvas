@@ -6,7 +6,7 @@ import (
 	"strings"
 )
 
-// keys are the ways two elements can be the same one, best first.
+// keys are the ways to match two elements, best first.
 var keys = []func(Seen) string{
 	func(e Seen) string { return lastPart(e.OID) },
 	func(e Seen) string { return e.TestID },
@@ -18,7 +18,6 @@ func lastPart(oid string) string {
 	return oid[strings.LastIndexByte(oid, '/')+1:]
 }
 
-// matcher finds the elements of the other side by each key, when only one has it.
 type matcher []map[string][]Seen
 
 func newMatcher(elements []Seen) matcher {
@@ -53,8 +52,7 @@ func firstOf(values ...string) string {
 	return ""
 }
 
-// pairs matches each element with its counterpart, by the best key first. A counterpart is taken
-// once, so that the label inside a button is not matched with the button that has its text.
+// A counterpart is taken once, so that the label inside a button is not matched with the button.
 func (m matcher) pairs(elements []Seen) map[int]Seen {
 	pairs, taken := map[int]Seen{}, map[Seen]bool{}
 	for k, key := range keys {
@@ -69,12 +67,11 @@ func (m matcher) pairs(elements []Seen) map[int]Seen {
 	return pairs
 }
 
-// tolerance is how far a position or size may be off without being worth telling.
+// In CSS pixels.
 const tolerance = 2
 
 func off(a, b int) bool { return a-b > tolerance || b-a > tolerance }
 
-// changesBetween says what differs in one element.
 func changesBetween(a, b Seen) []string {
 	var changes []string
 	if off(a.Box.X, b.Box.X) || off(a.Box.Y, b.Box.Y) {
@@ -96,7 +93,6 @@ func changesBetween(a, b Seen) []string {
 
 const changeLimit = 20
 
-// elementChanges compares the elements that both sides have.
 func elementChanges(target, other []Seen) []string {
 	if len(other) == 0 {
 		return nil

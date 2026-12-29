@@ -17,20 +17,18 @@ const (
 	codeHidden = "element.hidden"
 	codeStart  = "board.start"
 
-	// longestPage is the tallest page shown whole.
+	// In CSS pixels; what is below is cut off.
 	longestPage = 40000
 	// longestShot is the longest side of a picture that models accept.
 	longestShot = 8000
 
 	settle = "window.__oac.settle()"
 
-	// Heights of a viewport for boards that have none of their own.
 	narrowWidth  = 500
 	narrowHeight = 844
 	wideHeight   = 900
 )
 
-// viewport is how tall the window of a frame is.
 func viewport(size canvas.Size) int {
 	switch {
 	case !size.Auto:
@@ -41,7 +39,6 @@ func viewport(size canvas.Size) int {
 	return wideHeight
 }
 
-// address is where the server shows the frame with its overrides.
 func (s *Service) address(v view) (string, error) {
 	frame := v.frame
 	query := url.Values{"size": {frame.Size}}
@@ -62,7 +59,6 @@ func (s *Service) address(v view) (string, error) {
 	return s.deps.BaseURL() + at + url.PathEscape(frame.ID) + "?" + query.Encode(), nil
 }
 
-// open loads the frame of a view and puts the inspect bundle in it.
 func (s *Service) open(ctx context.Context, v view, scale float64) (ports.Page, error) {
 	address, err := s.address(v)
 	if err != nil {
@@ -79,8 +75,6 @@ func (s *Service) open(ctx context.Context, v view, scale float64) (ports.Page, 
 	return page, nil
 }
 
-// openStarted loads the frame of a view to run it. A board whose scripts keep it from starting is
-// refused with what they did wrong.
 func (s *Service) openStarted(ctx context.Context, v view, scale float64) (ports.Page, error) {
 	page, err := s.open(ctx, v, scale)
 	if err != nil {
@@ -100,7 +94,6 @@ func (s *Service) openStarted(ctx context.Context, v view, scale float64) (ports
 	return page, nil
 }
 
-// documentHeight is the height of the whole page, and remembers it for a frame that grows.
 func (s *Service) documentHeight(ctx context.Context, page ports.Page, v view) (int, error) {
 	if !v.doc.Size.Auto {
 		return v.doc.Size.Height, nil
@@ -114,12 +107,10 @@ func (s *Service) documentHeight(ctx context.Context, page ports.Page, v view) (
 	return height, nil
 }
 
-// fitting is the scale, at most the one wanted, at which no side of an area is over the limit.
 func fitting(limit int, area ports.Rect, wanted float64) float64 {
 	return min(wanted, float64(limit)/max(area.Width, area.Height))
 }
 
-// elementBox is where an element is, in document coordinates.
 func elementBox(ctx context.Context, page ports.Page, address string) (ports.Rect, error) {
 	selector, err := json.Marshal(`[data-oid="` + address + `"]`)
 	if err != nil {

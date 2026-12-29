@@ -14,10 +14,8 @@ const (
 	codeExists = "deliver.exists"
 )
 
-// designDir is where the sources are: what is delivered never goes over them.
 const designDir = "design"
 
-// outside refuses a destination inside the design folder.
 func outside(out string) error {
 	first, _, _ := strings.Cut(path.Clean(out), "/")
 	// Some filesystems take Design for design.
@@ -28,8 +26,6 @@ func outside(out string) error {
 		WithFix("Send a folder or file outside it, such as exports")
 }
 
-// publish writes files of the project at their names. It writes none when one of them cannot go
-// where it is named, or would replace a file without being told to.
 func (s *Service) publish(ctx context.Context, files []Content, overwrite bool) ([]Exported, error) {
 	for _, file := range files {
 		if err := s.free(ctx, file.name, overwrite); err != nil {
@@ -60,8 +56,7 @@ func (s *Service) free(ctx context.Context, at string, overwrite bool) error {
 	return nil
 }
 
-// isFile says whether a file can be read there. When the read fails for another reason, the
-// write that follows reports it.
+// When the read fails for another reason than a missing file, the write that follows reports it.
 func (s *Service) isFile(ctx context.Context, at string) bool {
 	_, err := s.deps.Project.ReadProject(ctx, at)
 	return err == nil

@@ -13,13 +13,11 @@ import (
 	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/canvas"
 )
 
-// Spec writes the description of boards.
 type Spec struct {
 	strings.Builder
-	now    *workspace.Snapshot
-	canvas *canvas.Canvas
-	react  bool
-	// components are the ones the boards use, in order.
+	now        *workspace.Snapshot
+	canvas     *canvas.Canvas
+	react      bool
 	components []string
 }
 
@@ -96,7 +94,6 @@ func (w *Spec) shared() {
 	w.declarations(app)
 }
 
-// declarations lists state or props: a value, its choices or how it is computed.
 func (w *Spec) declarations(declared map[string]any) {
 	for _, name := range slices.Sorted(maps.Keys(declared)) {
 		w.line("- %s: %s", name, describeValue(declared[name]))
@@ -130,7 +127,6 @@ func describeValue(value any) string {
 	return compact(value)
 }
 
-// describeScreen writes one board with all its frames.
 func (s *Service) describeScreen(ctx context.Context, w *Spec, sc Screen) error {
 	source, err := w.now.Board(sc.board)
 	if err != nil {
@@ -167,7 +163,6 @@ func (w *Spec) use(components []string) {
 	}
 }
 
-// context says what the screen is for: the canvas titles and notes around its frames.
 func (w *Spec) context(sc Screen) {
 	for _, frame := range sc.frames {
 		text := fmt.Sprintf("- frame %s: %s", frame.ID, frame.Size)
@@ -213,7 +208,6 @@ func noted(note string) string {
 	return ": " + note
 }
 
-// behaviour lists what appears, repeats and reacts, from the source.
 func (w *Spec) behaviour(source *board.Board) {
 	var lines []string
 	for _, root := range source.Content {
@@ -265,7 +259,6 @@ func (w *Spec) props(c *board.Component) {
 	}
 }
 
-// parts writes what the elements of a component do and where its slots are.
 func (w *Spec) parts(c *board.Component) {
 	var slots []string
 	for _, root := range c.Content {

@@ -1,4 +1,4 @@
-// What GET /view/canvas and GET /view/events carry (docs/protocol.md, "Browser endpoints").
+// docs/protocol.md, "Browser endpoints".
 
 export interface Frame {
   id: string;
@@ -15,7 +15,6 @@ export interface Section {
   id: string;
   title: string;
   note: string;
-  /** The person is asked to pick one of the frames. */
   choose: boolean;
   frames: Frame[];
 }

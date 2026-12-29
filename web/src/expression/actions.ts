@@ -3,7 +3,6 @@ import type { Environment, Expression } from './expression.ts';
 import { Scanner } from './scanner.ts';
 import type { Value } from './values.ts';
 
-/** A place in the state: `items[0].name` is a root and the steps that follow it. */
 export interface Path {
   readonly source: string;
   readonly root: string;
@@ -25,9 +24,7 @@ export type ActionName =
 
 export interface Action {
   readonly do: ActionName;
-  /** What `set`, `toggle`, `push` and `remove` change. */
   readonly path: Path | null;
-  /** The arguments, or the new value of `set`. */
   readonly args: readonly Expression[];
 }
 
@@ -52,7 +49,6 @@ const CALLS: Readonly<Record<Exclude<ActionName, 'set'>, Shape>> = {
 
 const isCall = (name: string): name is keyof typeof CALLS => Object.hasOwn(CALLS, name);
 
-/** Parses `qty = qty + 1; go('receipt')`. */
 export function parseActions(source: string): Action[] {
   const scanner = new Scanner(source);
   const actions: Action[] = [];
@@ -108,6 +104,5 @@ function readSteps(scanner: Scanner, root: string, from: number): Path {
   }
 }
 
-/** The names and indexes a path goes through after its root. */
 export const resolveSteps = (path: Path, environment: Environment): Value[] =>
   path.steps.map((step) => step(environment));

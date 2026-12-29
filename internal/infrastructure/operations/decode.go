@@ -24,8 +24,8 @@ const (
 	codeValue    = "input.value"
 )
 
-// decode reads the input of an operation. It refuses what it does not understand, and accepts the
-// slips that have only one meaning: one value for a list, a number, boolean or JSON value as text.
+// Strict, but accepts slips with only one meaning: one value for a list; a number, boolean or
+// JSON value as text.
 func decode(raw json.RawMessage, into any) error {
 	tree, err := parse(raw)
 	if err != nil {
@@ -66,15 +66,12 @@ func syntaxFault(reason string) error {
 	return fault.New(fault.Invalid, codeSyntax, "the input is not valid JSON: "+reason, "Send one JSON object with the fields of the operation")
 }
 
-// slot is one value being read: what was given, what the field takes and where it is.
 type slot struct {
 	value any
 	field
 	path string
 }
 
-// reader reads one shape of value. It is an interface so that lists and objects can read what
-// they hold without knowing its shape.
 type reader interface {
 	read(s slot) (any, error)
 }
@@ -110,7 +107,6 @@ func readerOf(s shape) reader {
 
 func (anyReader) read(s slot) (any, error) { return s.value, nil }
 
-// coerce returns the value in the form the type reads, or says what is wrong at its path.
 func coerce(s slot) (any, error) {
 	if s.value == nil {
 		if nullable(s.typ) {
@@ -172,7 +168,6 @@ func (numberReader) read(s slot) (any, error) {
 	return nil, s.wrong()
 }
 
-// unquoted reads a list or object that was sent as JSON text.
 func unquoted(value any, open string) any {
 	text, ok := value.(string)
 	if !ok || !strings.HasPrefix(strings.TrimSpace(text), open) {
@@ -243,7 +238,6 @@ func (structReader) read(s slot) (any, error) {
 	return clean, nil
 }
 
-// inside names a field: bare at the top of the input, else after its parent.
 func inside(path, name string) string {
 	if path == "input" {
 		return name
@@ -260,7 +254,6 @@ func missing(f field, path string) error {
 	return fault.New(fault.Invalid, codeRequired, message, fix)
 }
 
-// unknown refuses fields that the type does not have, pointing at the one that was probably meant.
 func unknown(object map[string]any, fields []field, path string) error {
 	names := make([]string, len(fields))
 	for i, f := range fields {
@@ -283,7 +276,6 @@ func unknown(object map[string]any, fields []field, path string) error {
 	return nil
 }
 
-// closest returns the name fewest edits away, when it is near enough to be a slip.
 func closest(word string, names []string) (string, bool) {
 	best, distance := "", len(word)
 	for _, name := range names {
@@ -294,7 +286,6 @@ func closest(word string, names []string) (string, bool) {
 	return best, best != "" && distance <= 2
 }
 
-// describe names a type the way an agent writes it.
 func describe(t reflect.Type) string {
 	switch s := shapeOf(t); s {
 	case anyShape:
@@ -330,7 +321,6 @@ func typeFault(path string, expected reflect.Type, got any) error {
 	return fault.New(fault.Invalid, codeType, message, "Send "+path+" as "+describe(expected))
 }
 
-// kindOf names a JSON value.
 func kindOf(value any) string {
 	switch v := value.(type) {
 	case nil:

@@ -101,7 +101,6 @@ func TestMatch_recognisesAnHSLTokenInWhatABrowserMeasures(t *testing.T) {
 	}
 }
 
-// A variable used thousands of times must not be written out thousands of times.
 func TestInline_doesNotGrowAValueWithoutEnd(t *testing.T) {
 	flat := tokens.Flatten(tokens.ImportCSS(`:root{--a-b:` + strings.Repeat("x", 4000) + `;--color-x:` +
 		strings.Repeat("var(--a-b) ", 20_000) + `}`))

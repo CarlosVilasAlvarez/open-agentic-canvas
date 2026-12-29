@@ -1,4 +1,4 @@
-// What the person says to the agent (docs/protocol.md, "Browser endpoints").
+// docs/protocol.md, "Browser endpoints".
 
 export interface Note {
   readonly id: number;
@@ -18,7 +18,7 @@ export interface Note {
 export type NewNote = Pick<Note, 'kind' | 'frame'> &
   Partial<Pick<Note, 'element' | 'x' | 'y' | 'text' | 'rev'>>;
 
-/** The server did not take a note. Its message is for the person. */
+/** Its message is shown to the person. */
 export class NoteError extends Error {}
 
 const ADDRESS = '/view/notes';
@@ -38,7 +38,7 @@ async function ask(address: string, request?: RequestInit): Promise<Response> {
   return response;
 }
 
-/** The message of an error response. A proxy in front of the server may not answer in JSON. */
+/** A proxy in front of the server may not answer in JSON. */
 async function whyNot(response: Response): Promise<string> {
   try {
     const { message = response.statusText } = (await response.json()) as { message?: string };
@@ -67,7 +67,6 @@ export async function removeNote(id: number): Promise<void> {
   await ask(`${ADDRESS}/${String(id)}`, { method: 'DELETE' });
 }
 
-/** What the person is told about where a note is. */
 export function progress(note: Note): string {
   if (note.done) return note.reply ? `Done: ${note.reply}` : 'Done';
   return note.seen
@@ -75,6 +74,5 @@ export function progress(note: Note): string {
     : 'Waiting for your agent. If it is not working now, tell it to read your notes';
 }
 
-/** The frame chosen in a section, until the agent has dealt with it. */
 export const chosenIn = (notes: readonly Note[], section: string): string | undefined =>
   notes.find((note) => note.kind === 'choice' && !note.done && note.section === section)?.frame;

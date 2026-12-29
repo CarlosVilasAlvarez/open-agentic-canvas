@@ -15,29 +15,25 @@ import (
 )
 
 const (
-	// quiet is how long after the last event a batch is reported, patience how long at most
-	// after the first one, so a program that never stops writing is still followed.
+	// A batch is reported quiet after its last event, and at most patience after its first, so that
+	// a program that never stops writing is still followed.
 	quiet    = 30 * time.Millisecond
 	patience = 200 * time.Millisecond
 )
 
-// wait is how much longer to collect events, given when the first of the batch came.
 func wait(first, now time.Time) time.Duration {
 	return max(0, min(quiet, first.Add(patience).Sub(now)))
 }
 
-// watching is the state of one Watch.
 type watching struct {
 	folder *Folder
 	notify *fsnotify.Watcher
-	// known has the files last seen, to report those of a folder that was deleted.
-	known map[string]stamp
-	// pending are the files and folders with events not yet reported.
+	// Kept to report the files of a deleted folder.
+	known   map[string]stamp
 	pending map[string]bool
 	first   time.Time
 }
 
-// Watch implements workspace.Disk. It starts by reporting what changed since the last Load.
 func (f *Folder) Watch(ctx context.Context, changed func(paths []string)) (err error) {
 	notify, err := fsnotify.NewWatcher()
 	if err != nil {
@@ -104,8 +100,7 @@ func (w *watching) queue(name string, timer *time.Timer) {
 	timer.Reset(wait(w.first, now))
 }
 
-// unwatch drops the watches of a folder that left its place: a renamed one would keep reporting
-// under its old name.
+// A renamed folder would keep reporting under its old name.
 func (w *watching) unwatch(name string) {
 	gone := filepath.Join(w.folder.path, filepath.FromSlash(name))
 	for _, watched := range w.notify.WatchList() {
@@ -116,7 +111,6 @@ func (w *watching) unwatch(name string) {
 	}
 }
 
-// scan watches the folders at and under start, adds their files to found and returns the paths.
 func (w *watching) scan(start string, found map[string]stamp) ([]string, error) {
 	var names []string
 	_, err := w.folder.walk(start, func(name string, info fs.FileInfo) error {
@@ -135,8 +129,6 @@ func (w *watching) scan(start string, found map[string]stamp) ([]string, error) 
 	return names, err
 }
 
-// flush turns the pending events into the paths that may have changed: what was known at each
-// place and what is there now.
 func (w *watching) flush() ([]string, error) {
 	report := map[string]bool{}
 	for _, name := range slices.Sorted(maps.Keys(w.pending)) {
@@ -156,7 +148,6 @@ func (w *watching) flush() ([]string, error) {
 	return w.readable(report), nil
 }
 
-// under lists the known files at a path or inside it.
 func under(known map[string]stamp, name string) []string {
 	if _, ok := known[name]; ok {
 		return []string{name}
@@ -172,8 +163,7 @@ func under(known map[string]stamp, name string) []string {
 
 func (w *watching) readable(report map[string]bool) []string { return w.folder.readable(report) }
 
-// readable leaves out what Read would refuse, such as files of a folder that is now a link to
-// somewhere outside.
+// Drops what Read would refuse, such as files under a folder that became a link.
 func (f *Folder) readable(report map[string]bool) []string {
 	var names []string
 	for _, name := range slices.Sorted(maps.Keys(report)) {
@@ -184,7 +174,6 @@ func (f *Folder) readable(report map[string]bool) []string {
 	return names
 }
 
-// sinceLoad lists what differs from what the last Load saw: nobody was watching in between.
 func (w *watching) sinceLoad() []string {
 	w.folder.mutex.Lock()
 	defer w.folder.mutex.Unlock()

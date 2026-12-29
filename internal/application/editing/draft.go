@@ -11,20 +11,18 @@ import (
 	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/markup"
 )
 
-// draft is a file while it is being edited. It follows where each element of the original file
-// goes, so that every change can use the names from before the call.
+// draft tracks where each original element moves, so every change can use the names from before the call.
 type draft struct {
 	snapshot *workspace.Snapshot
 	target   target.Target
 	src      string
-	// marks are the current offsets of the elements that have been there from the start, by
-	// their name then. A removed element has no mark.
+	// marks are current offsets by original name. A removed element has none.
 	marks map[string]int
 }
 
 func newDraft(s *workspace.Snapshot, found target.Target, src string) *draft {
 	d := &draft{snapshot: s, target: found, src: src, marks: map[string]int{}}
-	// A file that cannot be read has no marks: it can still be repaired with find and replace.
+	// A file that cannot be parsed has no marks: find and replace can still repair it.
 	if parsed, _, err := found.File(s); err == nil {
 		for _, name := range parsed.Names() {
 			node, _ := parsed.Element(name)
@@ -34,7 +32,6 @@ func newDraft(s *workspace.Snapshot, found target.Target, src string) *draft {
 	return d
 }
 
-// mapped tells where an offset lands after edits, and false when they replace it.
 func mapped(edits []markup.Edit, offset int) (int, bool) {
 	moved := offset
 	for _, e := range edits {
@@ -48,7 +45,6 @@ func mapped(edits []markup.Edit, offset int) (int, bool) {
 	return moved, true
 }
 
-// change applies edits to the source and keeps the marks on their elements.
 func (d *draft) change(edits ...markup.Edit) error {
 	next, err := markup.Apply(d.src, edits)
 	if err != nil {
@@ -69,8 +65,7 @@ func (d *draft) parse() (*markup.Document, error) {
 	return markup.Parse(d.target.Path, d.src)
 }
 
-// element finds an element by its name from before the call, or by the data-id of one that an
-// earlier change inserted.
+// name is one from before the call, or the data-id of an element inserted earlier.
 func (d *draft) element(name string) (*markup.Document, *markup.Node, error) {
 	if d.target.Kind != workspace.Boards && d.target.Kind != workspace.Components {
 		return nil, nil, fault.Newf(fault.Invalid, codeNotMarkup, "%s has no elements", d.target.Path).
@@ -101,7 +96,7 @@ func (d *draft) missing(name string) error {
 		WithFix("Order the changes so that it is used before, or give the new element that data-id")
 }
 
-// local reads an element name sent as a whole address, such as cart/pay, or with a repeat position.
+// local reads "cart/pay" and "pay:0" as "pay".
 func (d *draft) local(name string) string {
 	if name == "" {
 		return d.target.Element
@@ -136,8 +131,7 @@ func (d *draft) apply(c Change) error {
 
 type step func(doc *markup.Document, node *markup.Node) error
 
-// steps lists what a change does, one edit of the file each, in an order where none undoes the
-// element that the next one needs.
+// Order matters: no step may remove the element that a later one needs.
 func (d *draft) steps(c Change) []step {
 	return slices.Concat(d.restyleSteps(c), d.insertSteps(c), d.lastSteps(c))
 }
@@ -169,7 +163,6 @@ func (d *draft) insertSteps(c Change) []step {
 	return steps
 }
 
-// lastSteps takes the element away from where it was.
 func (d *draft) lastSteps(c Change) []step {
 	switch {
 	case c.HTML != nil:
@@ -182,7 +175,6 @@ func (d *draft) lastSteps(c Change) []step {
 	return nil
 }
 
-// finish pins the names that the changes would alter and lists the addresses of new elements.
 func (d *draft) finish() []string {
 	if d.target.Kind != workspace.Boards && d.target.Kind != workspace.Components {
 		return nil
@@ -214,8 +206,7 @@ func (d *draft) survivors() []int {
 	return offsets
 }
 
-// named parses the draft as what it is, to know the names of its elements. It is nil when the draft
-// is not valid, which the commit then reports.
+// named returns nil for an invalid draft, which the commit then reports.
 func (d *draft) named() (target.Source, *markup.Document) {
 	if d.target.Kind == workspace.Components {
 		c, err := board.ParseComponent(d.target.Name, d.target.Path, d.src)

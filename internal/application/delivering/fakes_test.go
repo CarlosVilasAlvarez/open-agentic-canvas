@@ -18,7 +18,6 @@ import (
 	"github.com/nemetoncollective/open-agentic-canvas/internal/testdoubles"
 )
 
-// project is the files of a project in memory, with the pictures kept and the web.
 type project struct {
 	mutex sync.Mutex
 	files map[string]string
@@ -64,8 +63,6 @@ func (m measure) Measure(_ context.Context, frame string) (delivering.Layout, er
 	return m[frame], nil
 }
 
-// painted is a browser whose pictures are real PNG files: white, with a black square on the
-// pages of the web.
 type painted struct{ *testdoubles.Browser }
 
 type paintedPage struct {
@@ -145,7 +142,6 @@ func open(t *testing.T, design map[string]string) *fixture {
 	return f
 }
 
-// answer gives the value of the first key that the expression contains.
 func (f *fixture) answer(_ ports.PageSpec, expression string) (any, error) {
 	for _, key := range slices.Sorted(maps.Keys(f.answers)) {
 		if strings.Contains(expression, key) {
@@ -171,7 +167,6 @@ func wantFault(t *testing.T, err error, code string) {
 	}
 }
 
-// minimalPDF is a one page file the way a browser writes it.
 func minimalPDF() []byte {
 	objects := []string{
 		"<</Type/Catalog/Pages 2 0 R>>", "<</Type/Pages/Count 1/Kids[3 0 R]>>",

@@ -8,7 +8,6 @@ import (
 	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/jsliteral"
 )
 
-// show writes a value compactly, "?" for what cannot be read.
 func show(v jsliteral.Value) string {
 	switch v.Type {
 	case jsliteral.Text:

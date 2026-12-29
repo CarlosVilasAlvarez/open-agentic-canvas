@@ -27,7 +27,6 @@ import (
 	"github.com/nemetoncollective/open-agentic-canvas/internal/infrastructure/webassets"
 )
 
-// project reads and writes a folder; a path may be absolute, to read designs from elsewhere.
 type project struct{ root string }
 
 func (p project) at(name string) string {
@@ -83,7 +82,6 @@ func (fetcher) Fetch(ctx context.Context, url string) ([]byte, string, error) {
 	return data, response.Header.Get("Content-Type"), err
 }
 
-// measurer adapts the inspection of the rendering feature.
 type measurer struct{ service *rendering.Service }
 
 func (m measurer) Measure(ctx context.Context, frame string) (delivering.Layout, error) {
@@ -112,7 +110,6 @@ func (m measurer) Measure(ctx context.Context, frame string) (delivering.Layout,
 	return layout, nil
 }
 
-// harness is the feature over a real folder and a real browser.
 type harness struct {
 	t       *testing.T
 	root    string
@@ -131,7 +128,6 @@ func script(t *testing.T, name string) string {
 	return string(data)
 }
 
-// boards serves what the server of the tool would: the built frames and the assets.
 func boards(design *workspace.Workspace, runtime string) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
 		if r.URL.Path == "/_oac/board.js" {

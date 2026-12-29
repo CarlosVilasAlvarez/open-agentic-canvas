@@ -1,5 +1,3 @@
-// Pointer, wheel and touch on the stage: pan, zoom at the pointer, and plain clicks.
-
 import { pan, type Point, zoomAt } from './camera.ts';
 import type { Motion } from './motion.ts';
 
@@ -9,7 +7,6 @@ const WHEEL_STEP_MAX = 50;
 const ZOOM_PER_PX = 0.01;
 
 export interface StageEvents {
-  /** A press that did not drag, on a frame or on the empty canvas. */
   click(frameId: string | null, at: Point): void;
   hover(frameId: string | null): void;
 }
@@ -116,7 +113,6 @@ export class Gestures {
     }
   }
 
-  /** Two fingers: the midpoint drags the canvas and their distance zooms it. */
   private pinch(last: Point, now: Point, other: Point): void {
     const before = Math.hypot(last.x - other.x, last.y - other.y);
     const after = Math.hypot(now.x - other.x, now.y - other.y);

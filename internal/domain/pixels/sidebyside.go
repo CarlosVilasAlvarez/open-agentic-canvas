@@ -2,8 +2,7 @@ package pixels
 
 const gap = 16
 
-// SideBySide puts the first picture, the second and the second faded with the differences in red
-// next to each other, with a box around every region.
+// SideBySide draws a, b and a faded b with the differences marked.
 func SideBySide(a, b Image, r Result) Image {
 	out := New(3*r.Width+2*gap, r.Height)
 	for i := 0; i < len(out.Pix); i += 4 {
@@ -17,7 +16,6 @@ func SideBySide(a, b Image, r Result) Image {
 	return out
 }
 
-// mark paints the differences over the third picture and boxes every region on the three.
 func (r Result) mark(out Image, third int) {
 	for y := range r.Height {
 		for x := range r.Width {
@@ -42,7 +40,6 @@ func paste(out, source Image, left int) {
 	}
 }
 
-// faded is a picture washed out, so that what is painted over it stands out.
 func faded(source Image) Image {
 	out := New(source.Width, source.Height)
 	for i := 0; i < len(out.Pix); i += 4 {

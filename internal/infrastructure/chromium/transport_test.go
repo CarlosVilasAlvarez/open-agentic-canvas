@@ -12,7 +12,6 @@ import (
 	"github.com/nemetoncollective/open-agentic-canvas/internal/infrastructure/chromium"
 )
 
-// peer plays Chromium's end of the pipes.
 type peer struct {
 	commands *bufio.Reader
 	replies  *io.PipeWriter

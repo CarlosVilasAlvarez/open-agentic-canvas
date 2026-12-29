@@ -1,14 +1,4 @@
 #!/usr/bin/env node
-//
-// Verifies that no function of the production code is too complex to follow: cognitive complexity
-// of 15 at most, counting the helpers that are only fragments of it, so splitting a function is
-// not a way around the limit. The rules live in scripts/complexity.mjs.
-//
-// The functions that were over the limit when the rule was introduced are in
-// complexity-baseline.json. They can only improve: `--update` (`make complexity-baseline`) records
-// improvements and refuses anything else. Tests and their doubles are out of scope.
-//
-// Needs go on the PATH. Run from the repo root via `make lint`.
 
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -26,10 +16,8 @@ const WEB = 'web';
 const TEST_SUPPORT = /^(tests|internal\/testdoubles)\//;
 const MAX_OUTPUT_BYTES = 64 * 1024 * 1024;
 
-/** The measured code has no function, so the check would pass without looking. */
 class MissingSourcesError extends Error {}
 
-/** The TypeScript configuration of the web app cannot be read. */
 class WebConfigError extends Error {}
 
 function measureGo() {

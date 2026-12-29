@@ -89,7 +89,6 @@ func TestExamples(t *testing.T) {
 	}
 }
 
-// TestExampleApp compares the app written from the handoff of the bakery with its design.
 func TestExampleApp(t *testing.T) {
 	const example = "../../../examples/bakery/"
 	app := http.NewServeMux()

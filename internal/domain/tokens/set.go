@@ -25,13 +25,11 @@ const (
 	textKey   = "text"
 )
 
-// Token is one value. Path is "color.ink", Name is "color-ink", Value is as written and
-// Resolved has its {references} followed.
+// Path is "color.ink" and Name "color-ink"; Resolved is Value with its {references} followed.
 type Token struct {
 	Path, Name, Value, Resolved string
 }
 
-// TextStyle is one entry of "text", with references followed.
 type TextStyle struct {
 	Name, Font, Size, Weight, Line, Spacing string
 }
@@ -41,7 +39,6 @@ type theme struct {
 	tokens []Token
 }
 
-// Set is a validated tokens.json that keeps the order of the file.
 type Set struct {
 	path   string
 	root   *jsonfile.Object
@@ -52,7 +49,7 @@ type Set struct {
 
 var segment = regexp.MustCompile(`^[a-z0-9][a-zA-Z0-9-]*$`)
 
-// Parse reads and validates tokens.json. Empty data is an empty set.
+// Empty data is an empty set.
 func Parse(path string, data []byte) (*Set, error) {
 	root := jsonfile.NewObject()
 	if len(strings.TrimSpace(string(data))) > 0 {
@@ -73,13 +70,11 @@ func syntaxFault(path, reason string) error {
 	return fault.New(fault.Invalid, codeSyntax, path+": "+reason, "")
 }
 
-// Encode writes the file, in the same order.
 func (s *Set) Encode() []byte { return jsonfile.Encode(s.root) }
 
-// All returns every token outside "themes" and "text".
+// All leaves out themes and text styles.
 func (s *Set) All() []Token { return slices.Clone(s.tokens) }
 
-// TextStyles returns the entries of "text".
 func (s *Set) TextStyles() []TextStyle {
 	styles := make([]TextStyle, len(s.texts))
 	for i, t := range s.texts {
@@ -88,7 +83,7 @@ func (s *Set) TextStyles() []TextStyle {
 	return styles
 }
 
-// ThemeTokens returns the values a theme overrides or adds.
+// Only what the theme overrides or adds.
 func (s *Set) ThemeTokens(name string) []Token {
 	for _, t := range s.themes {
 		if t.name == name {
@@ -98,7 +93,6 @@ func (s *Set) ThemeTokens(name string) []Token {
 	return nil
 }
 
-// Themes returns the theme names.
 func (s *Set) Themes() []string {
 	names := make([]string, len(s.themes))
 	for i, t := range s.themes {
@@ -109,7 +103,6 @@ func (s *Set) Themes() []string {
 
 type leaf struct{ path, value string }
 
-// flatten lists the leaves under an object, checking names and value types.
 func flatten(file string, o *jsonfile.Object, prefix []string) ([]leaf, error) {
 	var leaves []leaf
 	for _, key := range o.Keys() {
@@ -144,7 +137,6 @@ func badValue(file string, path []string, reason string) error {
 	return fault.New(fault.Invalid, codeValue, message, "")
 }
 
-// group returns a top-level object, which may be absent.
 func group(file string, root *jsonfile.Object, key string) (*jsonfile.Object, error) {
 	v, ok := root.Get(key)
 	if !ok {
@@ -172,7 +164,7 @@ func build(file string, root *jsonfile.Object) (*Set, error) {
 	return s, s.checkNames()
 }
 
-// checkNames refuses two entries that would be written as the same CSS variable.
+// Refuses two entries that would be written as the same CSS variable.
 func (s *Set) checkNames() error {
 	taken := map[string]string{}
 	claim := func(name, path string) error {
@@ -204,7 +196,6 @@ func (s *Set) checkNames() error {
 	return nil
 }
 
-// readTokens reads the values outside themes and text, and returns what references can see.
 func (s *Set) readTokens() (*scope, error) {
 	plain := s.root.Clone()
 	plain.Delete(themesKey)

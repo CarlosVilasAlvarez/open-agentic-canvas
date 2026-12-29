@@ -1,5 +1,3 @@
-// One design running at its own size, drawn at the scale of the row.
-
 import { create } from '../shared/dom.ts';
 import { readBoardMessage } from '../shared/messages.ts';
 import type { Design } from './data.ts';

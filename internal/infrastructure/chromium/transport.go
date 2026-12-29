@@ -11,14 +11,12 @@ import (
 	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/fault"
 )
 
-// ProtocolError is Chromium refusing a DevTools command.
 type ProtocolError struct {
 	Method  string
 	Code    int
 	Message string
 }
 
-// Error implements error.
 func (e *ProtocolError) Error() string {
 	return fmt.Sprintf("chromium: %s: %s (%d)", e.Method, e.Message, e.Code)
 }
@@ -27,7 +25,6 @@ func lostBrowser() error {
 	return fault.New(fault.Unavailable, "browser.crashed", "Chromium stopped while working", "send the request again")
 }
 
-// message is any frame of the DevTools protocol: a command, its reply or an event.
 type message struct {
 	ID        int64           `json:"id,omitempty"`
 	SessionID string          `json:"sessionId,omitempty"`
@@ -40,11 +37,10 @@ type message struct {
 	} `json:"error,omitempty"`
 }
 
-// eventHandler receives the events of one session. It runs on the reading goroutine and must not
-// block.
+// eventHandler runs on the reading goroutine and must not block.
 type eventHandler func(method string, params json.RawMessage)
 
-// conn speaks NUL-delimited JSON over a pair of pipes and matches replies to commands.
+// conn speaks NUL-delimited JSON, as --remote-debugging-pipe does.
 type conn struct {
 	writing sync.Mutex
 	out     io.Writer
@@ -54,7 +50,6 @@ type conn struct {
 	pending  map[int64]chan message
 	handlers map[string]eventHandler
 
-	// done is closed when nothing more can be read.
 	done chan struct{}
 }
 
@@ -74,7 +69,7 @@ func (c *conn) read(in *bufio.Reader) {
 	for {
 		frame, err := in.ReadBytes(0)
 		if err != nil {
-			// Whatever the reason, the browser is unreachable: waiting callers learn it from done.
+			// The browser is unreachable: waiting callers learn it from done.
 			return
 		}
 		var m message
@@ -100,7 +95,7 @@ func (c *conn) dispatch(m message) {
 	}
 }
 
-// listen sends the events of a session to handler; a nil handler stops it.
+// A nil handler stops listening.
 func (c *conn) listen(sessionID string, handler eventHandler) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
@@ -120,7 +115,7 @@ func (c *conn) alive() bool {
 	}
 }
 
-// call sends a command and decodes its reply into result (nil to ignore it).
+// A nil result ignores the reply.
 func (c *conn) call(ctx context.Context, sessionID, method string, params, result any) error {
 	if ctx.Err() != nil {
 		return context.Cause(ctx)

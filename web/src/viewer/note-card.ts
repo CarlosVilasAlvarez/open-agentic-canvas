@@ -1,5 +1,3 @@
-// The card next to a pin: to write a note, or to read one and what the agent answered.
-
 import { create } from '../shared/dom.ts';
 import { leaveNote, type Note, NoteError, progress, removeNote } from '../shared/notes.ts';
 import type { Point, Size } from './camera.ts';
@@ -9,14 +7,12 @@ import { beside, moveTo, type Place } from './placing.ts';
 const WRITING_ROOM = 0.32;
 
 export class NoteCard {
-  /** What the card is about, or null while it is closed. */
   place: Place | null = null;
   /** The note it shows, or 0. */
   private reading = 0;
   private readonly box = create('div', 'card');
   private readonly isTouch = window.matchMedia('(hover: none)');
   private size: Size = { width: 0, height: 0 };
-  /** What had the focus when the card opened, to give it back. */
   private opener: Element | null = null;
 
   constructor(
@@ -48,7 +44,6 @@ export class NoteCard {
         this.close();
       } catch (error) {
         if (!(error instanceof NoteError)) throw error;
-        // What was written stays, to send it again.
         trouble.textContent = `${error.message}.`;
         send.disabled = false;
         this.measure();
@@ -69,7 +64,6 @@ export class NoteCard {
     field.focus({ preventScroll: true });
   }
 
-  /** Shows again a note that changed while it is being read. */
   follow(notes: readonly Note[]): void {
     const note = notes.find(({ id }) => id === this.reading);
     if (note !== undefined) this.read(note);
@@ -110,7 +104,6 @@ export class NoteCard {
     this.reading = 0;
     this.box.hidden = true;
     this.closed();
-    // Back to the pin it was opened from, when it is still there.
     if (this.opener instanceof HTMLElement && this.opener.isConnected)
       this.opener.focus({ preventScroll: true });
   }
@@ -142,7 +135,6 @@ export class NoteCard {
     this.size = { width: this.box.offsetWidth, height: this.box.offsetHeight };
   }
 
-  /** A button that closes the card. */
   private closing(text: string): HTMLButtonElement {
     const made = button(text);
     made.addEventListener('click', () => {

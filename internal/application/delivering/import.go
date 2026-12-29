@@ -21,7 +21,6 @@ const (
 	codeImportExists = "import.exists"
 )
 
-// ImportInput says what to bring in.
 type ImportInput struct {
 	From      string `json:"from" required:"true" doc:"An http or https page, or an HTML file or fragment of the project"`
 	As        string `json:"as" doc:"Name of the new board"`
@@ -33,7 +32,6 @@ type ImportInput struct {
 	Overwrite bool   `json:"overwrite,omitempty" doc:"replace boards of the same name; without it the import is refused"`
 }
 
-// ImportOutput says what came in.
 type ImportOutput struct {
 	Boards []string `json:"boards"`
 	Assets int      `json:"assets,omitempty"`
@@ -42,7 +40,6 @@ type ImportOutput struct {
 
 const listed = 30
 
-// Text is the short form.
 func (o ImportOutput) Text() string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "imported %s", strings.Join(o.Boards, ", "))
@@ -58,7 +55,6 @@ func (o ImportOutput) Text() string {
 
 func (in ImportInput) isAddress() bool { return strings.Contains(in.From, "://") }
 
-// Import brings a web page or an HTML file into the design.
 func (s *Service) Import(ctx context.Context, in ImportInput) (ImportOutput, error) {
 	if in.From == "" {
 		return ImportOutput{}, fault.New(fault.Invalid, codeImport, "from is missing",
@@ -92,7 +88,6 @@ func (s *Service) checkName(in ImportInput) error {
 	return nil
 }
 
-// replaceable refuses to import over a board that is there, unless told to.
 func (s *Service) replaceable(in ImportInput, board string) error {
 	if _, taken := s.deps.Workspace.Snapshot().File(workspace.Boards.Path(board)); !taken || in.Overwrite {
 		return nil
@@ -101,15 +96,12 @@ func (s *Service) replaceable(in ImportInput, board string) error {
 		WithFix(`Send another name, or "overwrite": true to replace it`)
 }
 
-// Imported is one board on its way into the design.
 type Imported struct {
-	// Size is the frame it gets, Text the file of the board.
 	Size, Text, Title string
 	Files             map[string][]byte
 	Notes             []string
 }
 
-// importPage turns a web page or an HTML file into one board.
 func (s *Service) importPage(ctx context.Context, in ImportInput) (ImportOutput, error) {
 	if err := s.checkName(in); err != nil {
 		return ImportOutput{}, err
@@ -125,7 +117,6 @@ func (s *Service) importPage(ctx context.Context, in ImportInput) (ImportOutput,
 	if err != nil {
 		return ImportOutput{}, err
 	}
-	// A file that is a board already is taken as it is.
 	if from.html != "" && isBoard(in.As, from.html) {
 		return s.commitBoard(ctx, in, Imported{Size: frame, Text: from.html})
 	}
@@ -138,7 +129,6 @@ func (s *Service) importPage(ctx context.Context, in ImportInput) (ImportOutput,
 	return s.commitBoard(ctx, in, brought)
 }
 
-// origin reads the file to import, when it is one.
 func (s *Service) origin(ctx context.Context, in ImportInput) (Origin, error) {
 	if in.isAddress() {
 		return Origin{url: in.From}, nil
@@ -150,7 +140,6 @@ func (s *Service) origin(ctx context.Context, in ImportInput) (Origin, error) {
 	return Origin{file: in.From, html: string(data)}, nil
 }
 
-// boardOf writes the board of a captured page, with its files.
 func (s *Service) boardOf(ctx context.Context, brought Assets, page *Captured) Imported {
 	html, css := brought.resolve(ctx, page)
 	for _, sheet := range slices.Backward(page.Imports) {
@@ -160,7 +149,6 @@ func (s *Service) boardOf(ctx context.Context, brought Assets, page *Captured) I
 	return Imported{Text: text, Title: page.Title, Files: brought.files, Notes: brought.notes}
 }
 
-// isBoard tells whether a file already is a board as it is.
 func isBoard(name, text string) bool {
 	_, err := board.Parse(name, workspace.Boards.Path(name), text)
 	return err == nil
@@ -170,7 +158,6 @@ func importRule(address string) string {
 	return `@import url("` + strings.ReplaceAll(address, `"`, "%22") + `");` + "\n"
 }
 
-// commitBoard saves one imported board, its files and its frame.
 func (s *Service) commitBoard(ctx context.Context, in ImportInput, brought Imported) (ImportOutput, error) {
 	changes := []workspace.Change{{Path: workspace.Boards.Path(in.As), Data: []byte(brought.Text)}}
 	for _, name := range slices.Sorted(maps.Keys(brought.Files)) {
@@ -188,7 +175,6 @@ func (s *Service) commitBoard(ctx context.Context, in ImportInput, brought Impor
 	return ImportOutput{Boards: []string{in.As}, Assets: len(brought.Files), Notes: brought.Notes}, nil
 }
 
-// newFrame adds the frame of a board that has none.
 func (s *Service) newFrame(in ImportInput, size string) ([]workspace.Change, error) {
 	c, err := s.deps.Workspace.Snapshot().Canvas()
 	if err != nil || len(c.FramesOf(in.As)) > 0 {

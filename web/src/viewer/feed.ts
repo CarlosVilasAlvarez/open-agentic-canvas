@@ -1,5 +1,3 @@
-// The canvas document from the server, kept current by its events.
-
 import type { Canvas, FrameChange } from './data.ts';
 
 const RETRY_MS = 2000;
@@ -8,12 +6,10 @@ export interface FeedEvents {
   canvas(canvas: Canvas): void;
   frames(changes: FrameChange[]): void;
   show(target: string): void;
-  /** The notes changed, or may have. */
   notes(): void;
   offline(offline: boolean): void;
 }
 
-/** The server answered /view/canvas with a failure status. */
 class CanvasRequestError extends Error {}
 
 export class Feed {
@@ -26,7 +22,7 @@ export class Feed {
     this.connect();
   }
 
-  /** Fetches the canvas; requests made meanwhile are folded into one more fetch. */
+  /** Requests made during a fetch are folded into one more. */
   private async refetch(): Promise<void> {
     this.stale = true;
     if (this.fetching) return;

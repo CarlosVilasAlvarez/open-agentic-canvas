@@ -12,11 +12,10 @@ import (
 
 const problemLength = 300
 
-// problems collects what went wrong in the page of one tab, without repeats and in order.
 type problems struct {
 	mu   sync.Mutex
 	list []string
-	// paths maps a request in flight to the path it asked for.
+	// Path asked for, by request ID.
 	paths map[string]string
 }
 
@@ -32,7 +31,7 @@ func (p *problems) all() []string {
 	return slices.Clone(p.list)
 }
 
-// add records a problem; the caller holds the lock.
+// The caller holds the lock.
 func (p *problems) add(format string, args ...any) {
 	text := fmt.Sprintf(format, args...)
 	if len(text) > problemLength {
@@ -43,7 +42,6 @@ func (p *problems) add(format string, args ...any) {
 	}
 }
 
-// remoteValue is a JavaScript value as the protocol describes it.
 type remoteValue struct {
 	Value       json.RawMessage `json:"value"`
 	Description string          `json:"description"`
@@ -81,7 +79,7 @@ func (e exceptionDetails) message() string {
 	return e.Exception.text()
 }
 
-// latin mends a text whose Latin-1 letters Chromium sent as negative bytes: ñ, 0xF1, as U+FFF1.
+// Chromium sends Latin-1 letters as negative bytes: ñ, 0xF1, arrives as U+FFF1.
 func latin(text string) string {
 	const firstNegative = 0xFF80
 	letters := []rune(text)
@@ -96,7 +94,7 @@ func latin(text string) string {
 	return string(letters)
 }
 
-// pathOf keeps only the path of a URL: hosts and ports change between runs.
+// Only the path: hosts and ports change between runs.
 func pathOf(address string) string {
 	u, err := url.Parse(address)
 	switch {
@@ -109,7 +107,6 @@ func pathOf(address string) string {
 	}
 }
 
-// observe takes one protocol event and records the problem it reports, if any.
 func (p *problems) observe(method string, params json.RawMessage) {
 	record, known := recorders[method]
 	if !known {
@@ -124,7 +121,6 @@ func (p *problems) observe(method string, params json.RawMessage) {
 	record(p, event)
 }
 
-// pageEvent is the union of the fields read from the events that can report a problem.
 type pageEvent struct {
 	ExceptionDetails exceptionDetails `json:"exceptionDetails"`
 	Type             string           `json:"type"`

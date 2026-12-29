@@ -20,14 +20,12 @@ const (
 	allHistory = 1 << 30
 )
 
-// HistoryInput says which revisions.
 type HistoryInput struct {
 	Rev    int    `json:"rev,omitempty" doc:"Show what this revision changed, as a diff"`
 	Target string `json:"target,omitempty" doc:"Only revisions that changed this board, component, flow or file"`
 	Limit  int    `json:"limit,omitempty" doc:"How many revisions to list (default 10)"`
 }
 
-// Entry is one revision in short.
 type Entry struct {
 	Rev     int       `json:"rev"`
 	Time    time.Time `json:"time"`
@@ -35,13 +33,11 @@ type Entry struct {
 	Summary string    `json:"summary"`
 }
 
-// HistoryOutput is a list of revisions, or the diff of one.
 type HistoryOutput struct {
 	Revisions []Entry `json:"revisions,omitempty"`
 	Diff      string  `json:"diff,omitempty"`
 }
 
-// Text lists newest first, or is the diff.
 func (o HistoryOutput) Text() string {
 	if o.Diff != "" {
 		return o.Diff
@@ -56,7 +52,6 @@ func (o HistoryOutput) Text() string {
 	return b.String()
 }
 
-// History lists the latest revisions or shows what one changed.
 func (s *Service) History(ctx context.Context, in HistoryInput) (HistoryOutput, error) {
 	path, err := s.historyPath(in.Target)
 	if err != nil {
@@ -82,7 +77,6 @@ func (s *Service) History(ctx context.Context, in HistoryInput) (HistoryOutput, 
 	return out, nil
 }
 
-// historyPath is the file a target names, which may be gone by now.
 func (s *Service) historyPath(name string) (string, error) {
 	if name == "" {
 		return "", nil

@@ -17,21 +17,20 @@ import (
 	"github.com/nemetoncollective/open-agentic-canvas/internal/infrastructure/disk"
 )
 
-// ownFiles keeps what is the tool's own: pictures, web fonts and notes. Its root is design/.oac.
+// ownFiles is rooted at design/.oac.
 type ownFiles struct{ root *os.Root }
 
 const (
 	shots  = "shots"
 	thumbs = "thumbs"
 	fonts  = "fonts"
-	// notes are not design files: undoing a change must not take back what the person said.
+	// Notes are not design files: undo must not take back what the person said.
 	notes = "notes.json"
 )
 
-// mostKept is how much the pictures, or the fonts, of past runs may take on disk.
+// Bytes kept for thumbnails, and again for fonts.
 const mostKept = 200 << 20
 
-// tidy deletes the oldest pictures and fonts past the limit: every look of a frame leaves a picture.
 func (o ownFiles) tidy() error {
 	return errors.Join(o.trim(thumbs, mostKept), o.trim(fonts, mostKept))
 }
@@ -62,7 +61,6 @@ func (o ownFiles) trim(dir string, limit int64) error {
 	return failed
 }
 
-// SaveShot keeps a picture and says where.
 func (o ownFiles) SaveShot(_ context.Context, name string, data []byte) (string, error) {
 	saved := path.Join(shots, path.Base(name))
 	return path.Join(config.DesignDir, ".oac", saved), o.save(saved, data)
@@ -72,22 +70,19 @@ func thumbName(hash string, width int) string {
 	return path.Join(thumbs, fmt.Sprintf("%s-%d.webp", hash, width))
 }
 
-// LoadThumb says false when the thumbnail was never made.
 func (o ownFiles) LoadThumb(_ context.Context, hash string, width int) ([]byte, bool, error) {
 	return o.kept(thumbName(hash, width))
 }
 
-// LoadFont says false when the font was never downloaded.
 func (o ownFiles) LoadFont(_ context.Context, name string) ([]byte, bool, error) {
 	return o.kept(path.Join(fonts, name))
 }
 
-// SaveFont keeps a font for the next run.
 func (o ownFiles) SaveFont(_ context.Context, name string, data []byte) error {
 	return o.save(path.Join(fonts, name), data)
 }
 
-// kept reads a file that may not be there. A link counts as nothing: the project may have come with it.
+// A link counts as missing: the project may have arrived with it.
 func (o ownFiles) kept(name string) ([]byte, bool, error) {
 	if disk.Linked(o.root, name) {
 		return nil, false, nil
@@ -102,12 +97,10 @@ func (o ownFiles) kept(name string) ([]byte, bool, error) {
 	return data, true, nil
 }
 
-// SaveThumb keeps a thumbnail for the next run.
 func (o ownFiles) SaveThumb(_ context.Context, hash string, width int, data []byte) error {
 	return o.save(thumbName(hash, width), data)
 }
 
-// LoadNotes reads the notes of the person. A file that cannot be understood is set aside, not lost.
 func (o ownFiles) LoadNotes(context.Context) ([]noting.Note, error) {
 	data, there, err := o.kept(notes)
 	if err != nil || !there {
@@ -123,7 +116,6 @@ func (o ownFiles) LoadNotes(context.Context) ([]noting.Note, error) {
 	return nil, nil
 }
 
-// SaveNotes replaces the notes all at once.
 func (o ownFiles) SaveNotes(_ context.Context, kept []noting.Note) error {
 	data, err := json.MarshalIndent(kept, "", "  ")
 	if err != nil {
@@ -132,7 +124,7 @@ func (o ownFiles) SaveNotes(_ context.Context, kept []noting.Note) error {
 	return o.save(notes, data)
 }
 
-// save replaces a file all at once: half of one would be taken for good in the next run.
+// Write then rename: half a file would be taken for good in the next run.
 func (o ownFiles) save(name string, data []byte) error {
 	dir, fresh := path.Dir(name), name+".new"
 	if disk.Linked(o.root, dir) {
@@ -141,7 +133,7 @@ func (o ownFiles) save(name string, data []byte) error {
 	if err := o.root.MkdirAll(dir, 0o755); err != nil {
 		return fmt.Errorf("save %s: %w", name, err)
 	}
-	// What is there under that name may be a link, or left behind by a run that was killed.
+	// What is there may be a link, or left behind by a run that was killed.
 	if err := o.root.Remove(fresh); err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return fmt.Errorf("save %s: %w", name, err)
 	}

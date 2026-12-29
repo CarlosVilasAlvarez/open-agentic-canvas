@@ -12,11 +12,8 @@ import (
 
 const nameFix = "Use lowercase letters, digits and -, such as cart or c-button, or a path such as flows/buy.json"
 
-// assetTexts are the assets an agent can write as text.
 var assetTexts = []string{".svg", ".css", ".json"}
 
-// ResolveNew reads the target of a file that may not exist yet: "cart" is a board, "c-button" a
-// component, and anything else a path.
 func ResolveNew(target string) (Target, error) {
 	if fixed(target) {
 		return Target{Path: target}, nil

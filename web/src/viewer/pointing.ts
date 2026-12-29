@@ -1,12 +1,9 @@
-// The mode in which the person points at what a note is about: the element under the pointer is
-// framed, with its name.
-
 import { create } from '../shared/dom.ts';
 import { type Camera, type Point, type Rect, toScreen } from './camera.ts';
 import { frameAt } from './gestures.ts';
 import { moveTo } from './placing.ts';
 
-/** An element of a frame, in pixels of the frame. */
+/** In pixels of the frame. */
 export interface Marked extends Rect {
   element: string;
 }
@@ -14,11 +11,10 @@ export interface Marked extends Rect {
 export interface PointingHost {
   readonly camera: Camera;
   placed(frame: string): Rect | undefined;
-  /** What is at a place of a frame, or null when that frame cannot tell. */
+  /** Null when that frame cannot tell. */
   ask(frame: string, at: Point): Promise<Marked | null>;
 }
 
-/** A place of a frame and what is there. */
 export interface Pointed {
   readonly frame: string;
   readonly x: number;
@@ -28,11 +24,10 @@ export interface Pointed {
 
 export class Pointing {
   private isOn = false;
-  /** While a note is being written, the outline stays on what it is about. */
   held = false;
   private readonly outline = create('div', 'outline');
   private readonly name = create('span');
-  /** The last place of the pointer, while an answer for an earlier one is on its way. */
+  /** Only the latest is asked about while an answer is on its way. */
   private next: PointerEvent | null = null;
   private asking = false;
 
@@ -64,13 +59,11 @@ export class Pointing {
     if (!isOn) this.hide();
   }
 
-  /** The frame moved under the outline. */
   hide(): void {
     this.next = null;
     this.outline.hidden = true;
   }
 
-  /** What is at a place of the screen, inside a frame. */
   async at(frame: string, screen: Point): Promise<Pointed | null> {
     const box = this.host.placed(frame);
     if (box === undefined) return null;

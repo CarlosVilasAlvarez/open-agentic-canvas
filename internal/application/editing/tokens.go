@@ -20,13 +20,12 @@ const (
 	codeReshape = "tokens.reshape"
 )
 
-// TokenRename moves a token or a group.
 type TokenRename struct {
 	From string `json:"from" required:"true" doc:"dotted path, such as color.ink or color"`
 	To   string `json:"to" required:"true" doc:"new dotted path, such as color.text"`
 }
 
-// TokenImport reads tokens from CSS or a W3C design tokens file. Set one of css, json and path.
+// Exactly one of CSS, JSON and Path must be set.
 type TokenImport struct {
 	CSS   string `json:"css,omitempty" doc:"CSS with custom properties"`
 	JSON  string `json:"json,omitempty" doc:"W3C design tokens or a nested object of values"`
@@ -34,20 +33,18 @@ type TokenImport struct {
 	Merge *bool  `json:"merge,omitempty" doc:"default true; false replaces all tokens with the imported ones"`
 }
 
-// TokensInput reads or changes tokens. Without fields it reads them.
+// With no field set, the tokens are only read.
 type TokensInput struct {
 	Set    map[string]any `json:"set,omitempty" doc:"values by dotted path, such as {\"color.ink\":\"#111\"}; null deletes"`
 	Rename *TokenRename   `json:"rename,omitempty" doc:"renames a token or group and every use of it"`
 	Import *TokenImport   `json:"import,omitempty" doc:"reads tokens from CSS or design tokens"`
 }
 
-// TokensOutput is what changed, or the tokens.
 type TokensOutput struct {
 	Output
 	Listing string `json:"tokens,omitempty"`
 }
 
-// Text is the listing when tokens were read.
 func (o TokensOutput) Text() string {
 	if o.Listing != "" {
 		return o.Listing
@@ -55,7 +52,7 @@ func (o TokensOutput) Text() string {
 	return o.Output.Text()
 }
 
-// Tokens reads or changes the design tokens: it imports, then renames, then sets.
+// Tokens imports, then renames, then sets.
 func (s *Service) Tokens(ctx context.Context, in TokensInput) (TokensOutput, error) {
 	snapshot := s.workspace.Snapshot()
 	set, err := snapshot.Tokens()
@@ -92,8 +89,7 @@ func (s *Service) Tokens(ctx context.Context, in TokensInput) (TokensOutput, err
 	return TokensOutput{Output: out}, err
 }
 
-// updated sets the values, and refuses those that would turn a group into a value or back: that
-// drops every token of the group without saying so.
+// Turning a group into a value, or back, would silently drop every token of the group.
 func updated(set *tokens.Set, values map[string]any) (*tokens.Set, error) {
 	next, err := set.Update(values)
 	if err != nil {
@@ -110,8 +106,6 @@ func updated(set *tokens.Set, values map[string]any) (*tokens.Set, error) {
 	return next, nil
 }
 
-// reshaped finds a path that is a group in one tree and a value in the other, unless the call
-// deletes it first.
 func reshaped(was, is map[string]any, prefix string, asked map[string]any) (string, bool) {
 	for _, key := range slices.Sorted(maps.Keys(was)) {
 		now, kept := is[key]
@@ -131,7 +125,7 @@ func reshaped(was, is map[string]any, prefix string, asked map[string]any) (stri
 	return "", false
 }
 
-// summary says what the input changes, empty when it only reads.
+// An empty summary means the input only reads.
 func (in TokensInput) summary() string {
 	var did []string
 	if in.Import != nil {
@@ -169,7 +163,6 @@ func (s *Service) imported(ctx context.Context, set *tokens.Set, in TokenImport)
 	return set.Update(changes)
 }
 
-// importText returns what to import, as CSS or as JSON.
 func (s *Service) importText(ctx context.Context, in TokenImport) (css, json string, err error) {
 	sent := 0
 	for _, value := range []string{in.CSS, in.JSON, in.Path} {
@@ -201,7 +194,6 @@ func (s *Service) importText(ctx context.Context, in TokenImport) (css, json str
 	return "", string(data), nil
 }
 
-// restyle rewrites every use of renamed variables and text classes.
 func restyle(b *batch, names map[string]string) error {
 	for _, p := range append(b.sources(), workspace.StylesFile) {
 		if err := retoken(b, p, names); err != nil {
@@ -211,7 +203,6 @@ func restyle(b *batch, names map[string]string) error {
 	return nil
 }
 
-// moved returns the path after a rename, and false when the rename does not touch it.
 func moved(dotted, from, to string) (string, bool) {
 	rest, ok := strings.CutPrefix(dotted, from)
 	if !ok || rest != "" && rest[0] != '.' {
@@ -220,8 +211,7 @@ func moved(dotted, from, to string) (string, bool) {
 	return to + rest, true
 }
 
-// renames maps the CSS variables that a rename changes. A text style has a class of the same name
-// as its variable, so the map serves both.
+// A text style has a class with the same name as its variable, so one map serves both.
 func renames(set *tokens.Set, in TokenRename) map[string]string {
 	names := map[string]string{}
 	dashed := func(dotted string) string { return strings.ReplaceAll(dotted, ".", "-") }

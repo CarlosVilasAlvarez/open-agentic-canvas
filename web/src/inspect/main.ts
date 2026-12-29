@@ -1,4 +1,3 @@
-// Injected into a page that shows a built board, to measure it and to find what is wrong with it.
 import { movements } from './animations.ts';
 import { readPage } from './facts.ts';
 import { measureElements } from './measure.ts';
@@ -10,7 +9,6 @@ interface Runtime {
   __oac?: { settle(): void };
 }
 
-/** Ends entrances, so that the page is measured as it stays. */
 const settle = (): void => {
   (window as Runtime).__oac?.settle();
 };
@@ -27,7 +25,6 @@ function measure(): Measurement {
   };
 }
 
-/** How the page is used: held in the hand, printed, or on a large monitor. */
 interface Use {
   touch?: boolean;
   paper?: boolean;
@@ -46,10 +43,7 @@ function check({ touch = false, paper = false, monitor = false }: Use = {}): Pro
   ];
 }
 
-/**
- * Resolves once the page has been laid out again. The board stops its own clock, and with it
- * requestAnimationFrame, but not an observer, which always answers its first time.
- */
+/** The board stops requestAnimationFrame, but an observer still answers once after a layout. */
 const laidOut = (): Promise<void> =>
   new Promise((done) => {
     const observer = new ResizeObserver(() => {
@@ -59,7 +53,6 @@ const laidOut = (): Promise<void> =>
     observer.observe(document.documentElement);
   });
 
-/** Checks a page whose window has just changed size, once its scripts have had time to follow. */
 async function checkResized(use: Use): Promise<Problem[]> {
   await laidOut();
   return check(use);

@@ -15,13 +15,11 @@ import (
 	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/tokens"
 )
 
-// sources are the files of a scope, checked without a browser.
 type sources struct {
 	now     *workspace.Snapshot
 	covered scope
 }
 
-// findings is what can be told from the sources alone.
 func (s *sources) findings() ([]Finding, error) {
 	now, covered := s.now, s.covered
 	found := fileProblems(now, covered.paths())
@@ -45,12 +43,10 @@ func (s *sources) findings() ([]Finding, error) {
 	return append(found, flowTargets(now, covered.flows)...), nil
 }
 
-// projectFiles are all the files that have styles.
 func projectFiles(now *workspace.Snapshot) []string {
 	return slices.Concat(now.Paths("boards/"), now.Paths("components/"), []string{workspace.StylesFile})
 }
 
-// paths are all the files whose problems belong to the scope.
 func (s scope) paths() []string {
 	paths := slices.Clone(s.files)
 	for _, name := range s.flows {
@@ -59,7 +55,6 @@ func (s scope) paths() []string {
 	return append(paths, workspace.TokensFile, workspace.CanvasFile, workspace.AppFile)
 }
 
-// fileProblems tells which of the files cannot be read.
 func fileProblems(now *workspace.Snapshot, paths []string) []Finding {
 	var found []Finding
 	for _, p := range now.Problems() {
@@ -70,12 +65,11 @@ func fileProblems(now *workspace.Snapshot, paths []string) []Finding {
 	return found
 }
 
-// rawKind is a family of values that tokens usually name.
 type rawKind struct {
 	rule, what string
 	properties *regexp.Regexp
 	literals   func(string) []string
-	// groups are the token groups that show the project names this family.
+	// A value that matches no token is reported only if the project has one of these groups.
 	groups []string
 }
 
@@ -86,7 +80,7 @@ var rawKinds = []rawKind{
 	{"raw-size", "font size", regexp.MustCompile(`^font-size$`), stylesheet.Lengths, []string{"text", "size", "sizes"}},
 }
 
-// hairline is the largest length that is a line rather than a step of a scale.
+// In px. Lengths up to this are lines, not steps of a scale.
 const hairline = 2
 
 func isHairline(literal string) bool {
@@ -105,26 +99,22 @@ func hasGroup(set *tokens.Set, groups []string) bool {
 	})
 }
 
-// use is a raw value written somewhere.
 type use struct {
 	rule, what        string
 	literal, variable string
 }
 
-// often is how many times a value that matches no token is written before it looks like a step of
-// a scale that is missing: one-off values are normal.
+// How many times a value without a token is written before a step of a scale seems to be missing.
 const often = 3
 
-// computations take values apart from any scale.
+// Numbers inside calc, min, max and clamp belong to no scale.
 var computations = regexp.MustCompile(`(?i)\b(calc|min|max|clamp)\(([^()]|\((?:[^()]|\([^()]*\))*\))*\)`)
 
-// candidate is a raw value that may belong to a family.
 type candidate struct {
 	kind    rawKind
 	literal string
 }
 
-// candidates are the raw values of a declaration that tokens could name.
 func candidates(property, value string) []candidate {
 	var found []candidate
 	for _, kind := range rawKinds {
@@ -144,7 +134,6 @@ func candidates(property, value string) []candidate {
 	return found
 }
 
-// rawUses says what to write instead of each raw value of a declaration.
 func rawUses(set *tokens.Set, d stylesheet.Declaration) []use {
 	property := strings.ToLower(d.Property)
 	if strings.HasPrefix(property, "--") {
@@ -164,7 +153,6 @@ func rawUses(set *tokens.Set, d stylesheet.Declaration) []use {
 	return found
 }
 
-// tally counts how many times each file writes each raw value.
 type tally map[use]map[string]int
 
 func usesIn(set *tokens.Set, sheets []sheet) tally {
@@ -182,8 +170,7 @@ func usesIn(set *tokens.Set, sheets []sheet) tally {
 	return places
 }
 
-// offered are the boards that are on the canvas only for the person to choose, as copies of another
-// there, such as cart-b beside cart: they repeat its values.
+// Variants offered to choose from repeat the values of their board, so they do not count.
 func offered(now *workspace.Snapshot) map[string]bool {
 	c, err := now.Canvas()
 	if err != nil {
@@ -202,8 +189,6 @@ func offered(now *workspace.Snapshot) map[string]bool {
 	return copies
 }
 
-// isCopy says whether a board of a section is a copy of another: it is offered as a variant of one,
-// or is named after one of those shown beside it.
 func isCopy(board string, section canvas.Section) bool {
 	if of, variants := strings.CutSuffix(section.ID, canvas.VariantsSuffix); variants {
 		return board != of
@@ -211,7 +196,7 @@ func isCopy(board string, section canvas.Section) bool {
 	return slices.ContainsFunc(section.Frames, func(f canvas.Frame) bool { return strings.HasPrefix(board, f.Board+"-") })
 }
 
-// findings reports each raw value of the scope once, counted over the whole project.
+// t counts the whole project, scoped only what is checked.
 func (t tally) findings(scoped tally, copies map[string]bool) []Finding {
 	var found []Finding
 	for _, u := range slices.SortedFunc(maps.Keys(scoped), compareUses) {
@@ -227,7 +212,6 @@ func compareUses(a, b use) int {
 		strings.Compare(a.what, b.what), strings.Compare(a.variable, b.variable))
 }
 
-// finding says false for a value that matches no token and is seldom written.
 func (u use) finding(places map[string]int, copies map[string]bool) (Finding, bool) {
 	files := slices.Sorted(maps.Keys(places))
 	total, original := 0, 0
@@ -251,7 +235,6 @@ func (u use) finding(places map[string]int, copies map[string]bool) (Finding, bo
 
 var fallback = regexp.MustCompile(`var\(\s*--([\w-]+)\s*,`)
 
-// definitions are the custom properties that are set somewhere.
 type definitions struct {
 	names, themed map[string]bool
 	scripts       string
@@ -261,8 +244,7 @@ func (d definitions) has(name string) bool {
 	return d.names[name] || strings.Contains(d.scripts, "--"+name)
 }
 
-// definedVariables are what the tokens and any style or script of the project set. What only a
-// theme of the tokens sets is not there without it.
+// A property that only a theme sets is undefined outside that theme.
 func definedVariables(set *tokens.Set, project []sheet) definitions {
 	defined, themed := map[string]bool{}, map[string]bool{}
 	declare := func(declarations []stylesheet.Declaration) {
@@ -286,7 +268,6 @@ func definedVariables(set *tokens.Set, project []sheet) definitions {
 	return definitions{defined, themed, scripts.String()}
 }
 
-// missing says why a variable has no value.
 func (d definitions) missing(name string) (why, fix string) {
 	if d.themed[name] {
 		return "is defined only in a theme", "Give it a value outside the themes in tokens.json"
@@ -313,7 +294,6 @@ func unknownTokens(defined definitions, sheets []sheet) []Finding {
 	return found
 }
 
-// required lists the variables a value cannot do without: those with no fallback.
 func required(value string) []string {
 	optional := fallback.FindAllStringSubmatch(value, -1)
 	return slices.DeleteFunc(stylesheet.Variables(value), func(name string) bool {

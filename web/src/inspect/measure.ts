@@ -1,4 +1,3 @@
-// The measured tree of the page.
 import {
   ADDRESS,
   addressed,
@@ -25,7 +24,6 @@ function reader(element: Element): Read {
   return (property) => values.get(property) ?? style.getPropertyValue(property);
 }
 
-/** The nearest element above that has an address, or the body. */
 const above = (element: Element): Element =>
   element.parentElement?.closest(`[${ADDRESS}]`) ?? document.body;
 

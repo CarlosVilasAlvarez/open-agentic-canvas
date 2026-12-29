@@ -13,14 +13,12 @@ import (
 	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/stylesheet"
 )
 
-// assetAttributes are the attributes of each element that load a file.
 var assetAttributes = map[string][]string{
 	"img": {"src"}, "source": {"src"}, "video": {"src", "poster"}, "audio": {"src"}, "use": {"href"}, "image": {"href"},
 }
 
 var scheme = regexp.MustCompile(`^[a-zA-Z][a-zA-Z0-9+.-]*:|^//|^#`)
 
-// missingAsset says whether an address a design loads points at no file of the design.
 func missingAsset(now *workspace.Snapshot, address string) bool {
 	if address == "" || strings.Contains(address, "{{") || scheme.MatchString(address) {
 		return false
@@ -68,7 +66,6 @@ func brokenAssets(now *workspace.Snapshot, sheets []sheet) []Finding {
 
 var sizing = []string{"width", "height", "aspect-ratio", "inline-size", "block-size", "flex", "flex-basis", "max-width", "max-height"}
 
-// sizedInCSS says whether some rule that may reach the image gives it a size.
 func sizedInCSS(node *markup.Node, sheets []sheet) bool {
 	classes, _ := node.Attr("class")
 	names := []string{"img"}
@@ -139,7 +136,6 @@ func brokenLinks(now *workspace.Snapshot, sheets []sheet) ([]Finding, error) {
 	return found, nil
 }
 
-// deadEnds lists the places under a root that go to a board that does not exist.
 func deadEnds(boards []string, root *markup.Node) []Finding {
 	var found []Finding
 	for node := range root.Elements() {
@@ -160,7 +156,6 @@ func deadEnds(boards []string, root *markup.Node) []Finding {
 
 var hole = regexp.MustCompile(`\{\{.*?\}\}`)
 
-// code is every part of the sheets that can read state.
 func code(sheets []sheet) string {
 	var b strings.Builder
 	for _, s := range sheets {
@@ -172,7 +167,6 @@ func code(sheets []sheet) string {
 	return b.String()
 }
 
-// computed joins the expressions of the computed values of a state declaration.
 func computed(state map[string]any) string {
 	var b strings.Builder
 	for _, declared := range state {

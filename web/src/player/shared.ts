@@ -1,4 +1,3 @@
-// The prototype as a shared file carries it: nothing is asked for and nothing changes.
 import { sharedBoard } from './parts.ts';
 import type { Shared } from './parts.ts';
 import type { Source } from './source.ts';

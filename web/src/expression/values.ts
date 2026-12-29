@@ -1,4 +1,3 @@
-/** What a state value, a prop or an expression can hold: anything JSON can. */
 export type Value = null | boolean | number | string | Value[] | { [name: string]: Value };
 
 export const truthy = (value: Value): boolean => Boolean(value);
@@ -21,7 +20,6 @@ export function toNumber(value: Value): number {
   return typeof value === 'object' ? Number.NaN : Number(value);
 }
 
-/** How `{{value}}` reads on the screen. */
 export function format(value: Value): string {
   if (value === null) {
     return '';
@@ -32,7 +30,6 @@ export function format(value: Value): string {
   return typeof value === 'object' ? JSON.stringify(value) : String(value);
 }
 
-/** The value of `name` in `holder`, null when there is none. A list only takes a number. */
 export function member(holder: Value, name: Value): Value {
   if (Array.isArray(holder)) {
     return typeof name === 'number' ? (holder[name] ?? null) : null;
@@ -44,7 +41,6 @@ export function member(holder: Value, name: Value): Value {
   return Object.hasOwn(holder, key) ? (holder[key] ?? null) : null;
 }
 
-/** Strict, except that a number equals its text. */
 export function equal(a: Value, b: Value): boolean {
   if (typeof a === 'number' && typeof b === 'string') {
     return format(a) === b;

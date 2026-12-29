@@ -12,24 +12,20 @@ import (
 	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/stylesheet"
 )
 
-// searchable is what find compares of one element. It is worked out once per version of its file,
-// so that a search only compares.
 type searchable struct {
 	address, role, tag string
 	// roots are the components the element is an instance or the root of.
 	roots    []string
 	instance bool
-	// own is what the element itself says, whole all the text in it; folded for comparing.
+	// own is the text of the element itself, whole includes its descendants'.
 	own, whole             string
 	foldedOwn, foldedWhole string
-	// variables and textStyles are the tokens that style it.
-	variables, textStyles []string
-	// parent is the index of the element around it, -1 for a root.
+	variables, textStyles  []string
+	// parent is -1 for a root.
 	parent int
 }
 
-// boardFacts reads a board with its components expanded, so that text given to one is found. A
-// board that cannot be read or built has nothing to find: status says why.
+// A board that cannot be built has nothing to find: status says why.
 func boardFacts(now *workspace.Snapshot, name string) []searchable {
 	// What a board expands to also changes with its components.
 	var key strings.Builder
@@ -67,7 +63,6 @@ func boardFacts(now *workspace.Snapshot, name string) []searchable {
 	return facts
 }
 
-// componentFacts reads the source of a component, whose elements have only names.
 func componentFacts(now *workspace.Snapshot, name string) []searchable {
 	facts, err := workspace.Remember(now, "reading.find", workspace.Components.Path(name), func() ([]searchable, error) {
 		c, err := now.Component(name)
@@ -84,7 +79,6 @@ func componentFacts(now *workspace.Snapshot, name string) []searchable {
 	return facts
 }
 
-// reader collects the facts of a tree.
 type reader struct {
 	css     []rule
 	address func(*markup.Node) string
@@ -117,7 +111,6 @@ func describeElement(node *markup.Node) searchable {
 	}
 }
 
-// withLabels adds to a text what the attributes label the element with.
 func withLabels(node *markup.Node, text string) string {
 	for _, name := range append(slices.Clone(saying), "value") {
 		if value, _ := node.Attr(name); value != "" {
@@ -132,7 +125,6 @@ var accents = strings.NewReplacer(
 	"í", "i", "ì", "i", "ï", "i", "î", "i", "ó", "o", "ò", "o", "ö", "o", "ô", "o", "õ", "o",
 	"ú", "u", "ù", "u", "ü", "u", "û", "u", "ñ", "n", "ç", "c")
 
-// fold makes texts comparable whatever their case and accents.
 func fold(text string) string {
 	return accents.Replace(strings.Join(strings.Fields(strings.Map(unicode.ToLower, text)), " "))
 }
@@ -149,7 +141,6 @@ var inputRoles = map[string]string{
 	"reset": "button", "search": "searchbox", "submit": "button", "hidden": "",
 }
 
-// roleOf is the explicit role, or the one the tag implies.
 func roleOf(node *markup.Node) string {
 	if role, ok := node.Attr("role"); ok {
 		first, _, _ := strings.Cut(role, " ")
@@ -182,7 +173,6 @@ func textStyles(node *markup.Node) []string {
 	return found
 }
 
-// rule is one declaration and the component it is scoped to.
 type rule struct {
 	declaration stylesheet.Declaration
 	component   string
@@ -198,8 +188,6 @@ func rules(css, component string) []rule {
 	return found
 }
 
-// variablesOf lists the variables that style an element: by its style attribute or a rule that
-// reaches it.
 func variablesOf(node *markup.Node, css []rule) []string {
 	style, _ := node.Attr("style")
 	declarations := stylesheet.ScanInline(style)
@@ -215,7 +203,6 @@ func variablesOf(node *markup.Node, css []rule) []string {
 	return found
 }
 
-// within says whether an element belongs to an instance of the component.
 func within(node *markup.Node, component string) bool {
 	if component == "" {
 		return true
@@ -231,8 +218,7 @@ func within(node *markup.Node, component string) bool {
 
 var simple = regexp.MustCompile(`[.#]?[A-Za-z0-9_-]+`)
 
-// reaches compares the last part of each selector with the element's tag, classes and id. What the
-// selector says about ancestors is not looked at.
+// Only the last compound of each selector is matched; ancestors are ignored.
 func reaches(selectors string, node *markup.Node) bool {
 	class, _ := node.Attr("class")
 	id, _ := node.Attr("id")

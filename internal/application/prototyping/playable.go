@@ -12,28 +12,23 @@ import (
 	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/flow"
 )
 
-// Deps are what the service needs.
 type Deps struct {
 	Workspace *workspace.Workspace
 	Browser   ports.Browser
-	// BaseURL is where the boards are served.
-	BaseURL func() string
-	// PlayerURL is where a person can watch a flow.
+	BaseURL   func() string
 	PlayerURL func(id string) string
 }
 
-// Service is the feature.
 type Service struct {
 	deps Deps
-	// turn is held by the flow that plays. Each needs several pages of the few there are: two flows could
-	// take some each and wait for the other for ever.
+	// Held by the flow that plays. Each needs several of the few pages: two flows could take some
+	// each and wait for the other forever.
 	turn chan struct{}
 }
 
-// New returns the service.
 func New(deps Deps) *Service { return &Service{deps: deps, turn: make(chan struct{}, 1)} }
 
-// Playable describes a flow, a frame or a board. A flow wins when names are the same.
+// A flow wins over a frame or board of the same name.
 func (s *Service) Playable(id string) (*flow.Playable, error) {
 	now := s.deps.Workspace.Snapshot()
 	if _, ok := now.File(workspace.Flows.Path(id)); ok {
@@ -52,7 +47,6 @@ func (s *Service) Playable(id string) (*flow.Playable, error) {
 	return playable(now, id, &flow.Flow{Start: id})
 }
 
-// The height of a screen whose board has no height of its own.
 const (
 	phoneWidth  = 500
 	phoneHeight = 844

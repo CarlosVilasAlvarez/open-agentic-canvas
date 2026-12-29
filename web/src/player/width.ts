@@ -1,21 +1,17 @@
-// The width of the design, changed by the person while they use it.
 const NARROWEST = 280;
 const WIDEST = 3840;
-/** How far an arrow key moves the edge, and with the shift key. */
 const STEP = 10;
 const LEAP = 100;
 /** The design takes this long to get its new scale, as in the styles. */
 const SETTLING = 200;
 
 export interface WidthParts {
-  /** The edge that is dragged, and the list of usual widths. */
   readonly edge: HTMLElement;
   readonly list: HTMLSelectElement;
 }
 
 const within = (width: number): number => Math.round(Math.min(WIDEST, Math.max(NARROWEST, width)));
 
-/** The width after a key on the edge, or nothing when that key does not move it. */
 export function widthAfterKey(key: string, isShifted: boolean, width: number): number | undefined {
   const by = isShifted ? LEAP : STEP;
   const widths: Record<string, number> = {
@@ -32,7 +28,6 @@ export function widthAfterKey(key: string, isShifted: boolean, width: number): n
 export const widthAfterDrag = (width: number, moved: number, scale: number): number =>
   within(width + (2 * moved) / scale);
 
-/** Lets the person make the design wider and narrower, by its edge or from a list. */
 export class LiveWidth {
   readonly #parts: WidthParts;
   readonly #own: number;
@@ -59,7 +54,6 @@ export class LiveWidth {
     this.#tell();
   }
 
-  /** The width the person chose, or nothing while the design has its own. */
   get chosen(): number | undefined {
     return this.#chosen;
   }
@@ -69,7 +63,6 @@ export class LiveWidth {
     return this.#held;
   }
 
-  /** Puts the edge where the design ends. */
   place(shown: { readonly width: number; readonly scale: number }, room: number): void {
     const { edge } = this.#parts;
     this.#scale = shown.scale;

@@ -1,12 +1,4 @@
 #!/usr/bin/env node
-//
-// Verifies that production code silences no lint or type check: no `//nolint`,
-// `eslint-disable`, `@ts-ignore`, explicit `any`, `as unknown as`, `@public` (hides an export
-// from knip), ... The rule is zero, so the check needs no baseline. Tests and their doubles are out of scope.
-// The detection lives in scripts/suppressions.mjs.
-//
-// Plain Node ESM, no dependencies besides the root devDependencies. Run from the
-// repo root via `make lint`.
 
 import { readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';

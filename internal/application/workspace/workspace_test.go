@@ -283,7 +283,6 @@ func TestAt_showsTheDesignOfARevision(t *testing.T) {
 	}
 }
 
-// Looking at the past builds many designs and makes no revision.
 func TestAt_forgetsWhatWasNotAskedForInALongTime(t *testing.T) {
 	w, _ := open(t, shop())
 	write(t, w, cart, "<main>two</main>")

@@ -18,7 +18,7 @@ const (
 	revalidate = "no-cache"
 )
 
-// types is explicit so the answer does not depend on what the machine has registered.
+// Explicit, so the answer does not depend on what the machine has registered.
 var types = map[string]string{
 	".html": "text/html; charset=utf-8", ".js": "text/javascript; charset=utf-8",
 	".css": "text/css; charset=utf-8", ".json": "application/json", ".map": "application/json",
@@ -37,7 +37,6 @@ func typeOf(name string) string {
 	return "application/octet-stream"
 }
 
-// file sends a content with its tag, or says that the client's copy is current.
 func (s *Server) file(w http.ResponseWriter, r *http.Request, contentType, hash string, data []byte) {
 	tag := `"` + hash + `"`
 	w.Header().Set("ETag", tag)
@@ -54,7 +53,7 @@ func contentHash(data []byte) string {
 	return hex.EncodeToString(sum[:16])
 }
 
-// open lets sandboxed boards, whose origin is opaque, load fonts and scripts.
+// Sandboxed boards have an opaque origin: this lets them load fonts and scripts.
 func open(w http.ResponseWriter) { w.Header().Set("Access-Control-Allow-Origin", "*") }
 
 func (s *Server) page(name string) http.HandlerFunc {
@@ -84,8 +83,7 @@ func (s *Server) embedded(w http.ResponseWriter, r *http.Request, name, cache st
 	s.file(w, r, typeOf(name), contentHash(data), data)
 }
 
-// asset serves a file of the design. It is sandboxed so that opening one, such as an SVG with a
-// script, gives it no access to the server.
+// Sandboxed so that opening one, such as an SVG with a script, gives no access to the server.
 func (s *Server) asset(w http.ResponseWriter, r *http.Request) {
 	name := r.PathValue("path")
 	openToBoards(w, r, name)
@@ -105,7 +103,6 @@ func (s *Server) asset(w http.ResponseWriter, r *http.Request) {
 	s.sendAsset(w, r, file)
 }
 
-// assetAt serves a file of the design as it was after a revision.
 func (s *Server) assetAt(w http.ResponseWriter, r *http.Request) {
 	name := r.PathValue("path")
 	openToBoards(w, r, name)

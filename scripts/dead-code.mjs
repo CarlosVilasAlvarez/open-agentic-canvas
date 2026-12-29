@@ -1,13 +1,4 @@
-//
-// Decides which Go functions are dead from what the reachability analysis of
-// golang.org/x/tools/cmd/deadcode reports. Pure functions, no I/O:
-// scripts/check-dead-code.mjs runs the tool and feeds them its output.
-
-/**
- * Parses the output of `deadcode -json` into one entry per unreachable function. Marker methods
- * (empty, unexported, there to satisfy an interface) and generated code are left out, as the
- * tool itself does in its text output.
- */
+// Marker methods and generated code are left out, as the text output of deadcode does.
 export function parseUnreachable(json) {
   // The tool prints `null` when it finds nothing.
   return (JSON.parse(json) ?? []).flatMap(({ Path, Funcs }) =>
@@ -20,11 +11,8 @@ export function parseUnreachable(json) {
   );
 }
 
-/**
- * Returns the functions that neither the binaries nor the integration tests reach. The tool only
- * reports on the packages it loads, so a function of a package the integration tests do not
- * import (absent from `integrationPackages`) is one they do not reach.
- */
+// deadcode only reports on the packages it loads, so the integration tests do not reach a function
+// of a package they never import.
 export function findDeadFunctions({
   unreachableFromBinaries,
   unreachableFromIntegration,

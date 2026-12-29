@@ -1,18 +1,14 @@
-// Run via `make test-unit`.
-
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { compare, findClones, lowerBaseline, MAX_GAP, MIN_TOKENS } from './clones.mjs';
 
-/** Tokens no other call repeats, unless it gets the same `seed`. Every fourth one is a name. */
 const code = (seed, length, rename = (name) => name) =>
   Array.from({ length }, (_, index) =>
     index % 4 === 0
       ? { shape: 'name', name: rename(`${seed}${index % 12}`), line: index + 1 }
       : { shape: `${seed}-${index}`, line: index + 1 },
   );
-/** Tokens that equal no other, so they never lengthen a match. */
 const noise = (length) =>
   Array.from({ length }, (_, index) => ({ shape: `noise-${index}`, line: 1 }));
 const file = (path, ...functions) => ({

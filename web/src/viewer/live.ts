@@ -1,12 +1,9 @@
-// Which frames run as live iframes.
-
 import type { Seen } from './visibility.ts';
 
 export const MAX_LIVE = 12;
 export const MIN_LIVE_WIDTH = 240;
 export const DROP_AFTER_MS = 10_000;
 
-/** A mounted iframe: whether it is paused and since when it has been off screen. */
 export interface LiveState {
   paused: boolean;
   offSince: number | null;
@@ -17,7 +14,6 @@ export interface LiveInput {
   mounted: ReadonlyMap<string, LiveState>;
   /** Frames with no picture: they are live at any size, there is nothing else to show. */
   pictureless: ReadonlySet<string>;
-  /** The view has stopped moving, so iframes may be mounted. */
   still: boolean;
   now: number;
 }
@@ -27,7 +23,6 @@ export interface LivePlan {
   pause: string[];
   resume: string[];
   drop: string[];
-  /** When the next off-screen iframe is due to be dropped, or null. */
   nextDrop: number | null;
 }
 
@@ -50,7 +45,6 @@ function planOffScreen(plan: LivePlan, id: string, state: LiveState, now: number
   plan.nextDrop = Math.min(plan.nextDrop ?? due, due);
 }
 
-/** Drops the farthest on-screen iframes nobody chose until no more than MAX_LIVE are on screen. */
 function trim(plan: LivePlan, input: LiveInput, wanted: ReadonlySet<string>): void {
   const onScreen = input.seen.filter((one) => one.onScreen && input.mounted.has(one.id));
   const excess = onScreen.length + plan.mount.length - MAX_LIVE;

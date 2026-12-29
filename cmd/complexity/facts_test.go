@@ -10,7 +10,6 @@ import (
 	"testing"
 )
 
-// measureSource measures one file, without loading other packages.
 func measureSource(t *testing.T, source string) facts {
 	t.Helper()
 	fset := token.NewFileSet()

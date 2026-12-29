@@ -6,7 +6,6 @@ import type { FlowStep } from '../shared/messages.ts';
 import { Director, readingTime } from './director.ts';
 import type { Stage, Status } from './director.ts';
 
-/** A stage that writes down what it is told, and a clock moved by the test. */
 function setUp(steps: FlowStep[], failures: Record<string, string> = {}) {
   const log: string[] = [];
   const stage: Stage = {

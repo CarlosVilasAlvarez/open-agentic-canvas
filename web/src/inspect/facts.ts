@@ -1,4 +1,3 @@
-// Turns the page into the plain data the rules judge.
 import { paintOf, color } from './backdrop.ts';
 import { addressed, boxOf, idOf, isVisible, ownText, parentsOf, textRects } from './dom.ts';
 import { contains, intersection, shared } from './geometry.ts';
@@ -67,7 +66,6 @@ function clipOf(element: Element, lines: Box[]): Fact['clip'] {
 const isPlaced = (style: CSSStyleDeclaration): boolean =>
   style.transform !== 'none' || ['absolute', 'fixed'].includes(style.position);
 
-/** The nearest ancestor that hides what goes past it, and nothing that scrolls before it. */
 function hider(element: Element): Element | null {
   for (let at = element; at.parentElement !== null; at = at.parentElement) {
     const style = getComputedStyle(at);
@@ -81,7 +79,6 @@ function hider(element: Element): Element | null {
   return null;
 }
 
-/** How much of an area its container does not let through, in the direction that loses most. */
 function excess(outer: Box, area: Box): Pick<NonNullable<Fact['cut']>, 'axis' | 'px'> | null {
   const { w, h } = shared(outer, area);
   if (w <= 0 || h <= 0 || contains(outer, area, 1.5)) return null;
@@ -110,7 +107,6 @@ function cutOf(element: Element, areas: Box[]): Fact['cut'] {
   return lost === undefined ? undefined : { by: nameOfContainer(container), ...lost };
 }
 
-/** The part of the page that hiding and scrolling ancestors leave to see. */
 function windowOf(element: Element): Box | undefined {
   let seen: Box | undefined;
   for (let up = element.parentElement; up !== null && up !== document.body; up = up.parentElement) {
@@ -186,7 +182,6 @@ function factOf(element: Element, parent: number): Fact {
   return { ...fact, ...geometryOf(element, fact) };
 }
 
-/** What takes comparing the element with its own box and with those around it. */
 function geometryOf(element: Element, fact: Fact): Partial<Fact> {
   const areas = fact.interactive ? [fact.box] : fact.textRects;
   return {

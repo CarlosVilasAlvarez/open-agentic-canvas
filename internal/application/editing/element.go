@@ -11,8 +11,7 @@ import (
 	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/markup"
 )
 
-// written turns a JSON value into what an attribute or a property holds. It says false for null
-// and false, which remove it.
+// The bool is false for null and false, which remove the attribute or property.
 func written(value any) (string, bool) {
 	switch v := value.(type) {
 	case nil:
@@ -68,8 +67,7 @@ func (d *draft) setOrRemove(doc *markup.Document, node *markup.Node, name, value
 	return d.change(markup.AttrEdit(doc, node, name, value))
 }
 
-// declarations splits an inline style at the semicolons that are not inside quotes, brackets or
-// holes.
+// Semicolons inside quotes, brackets or holes do not split.
 func declarations(style string) []string {
 	var found []string
 	start, depth, quote := 0, 0, rune(0)
@@ -97,7 +95,6 @@ func declarations(style string) []string {
 	return slices.DeleteFunc(found, func(s string) bool { return s == "" })
 }
 
-// merged changes the properties of an inline style, keeping the order of those it has.
 func merged(style string, changes map[string]any) string {
 	list := declarations(style)
 	for _, property := range slices.Sorted(maps.Keys(changes)) {
@@ -145,7 +142,6 @@ func (d *draft) classStep(change string) step {
 	}
 }
 
-// hasContent refuses elements that cannot hold anything, such as <img>.
 func hasContent(node *markup.Node) error {
 	if node.OpenEnd != node.End {
 		return nil
@@ -166,7 +162,7 @@ func (d *draft) textStep(text string) step {
 		if node.Tag != "script" && node.Tag != "style" {
 			text = markup.EscapeText(text)
 		}
-		// Only what is between the surrounding space changes.
+		// The surrounding space is kept.
 		content := d.src[node.OpenEnd:node.CloseStart]
 		start, end := node.OpenEnd, node.CloseStart
 		if trimmed := strings.TrimSpace(content); trimmed != "" {

@@ -11,7 +11,6 @@ import (
 
 const housekeeping = 3 * time.Second
 
-// loads remembers which navigations have fired their load event.
 type loads struct {
 	mu     sync.Mutex
 	done   map[string]bool
@@ -40,7 +39,6 @@ func (l *loads) finished(loaderID string) bool {
 	return l.done[loaderID]
 }
 
-// tab is one warm target and the session attached to it.
 type tab struct {
 	conn              *conn
 	targetID, session string
@@ -51,7 +49,7 @@ type tab struct {
 	crash context.CancelCauseFunc
 }
 
-// newTab creates a target in its own window, so it keeps rendering, and prepares it.
+// Its own window, so that it keeps rendering.
 func newTab(ctx context.Context, c *conn) (*tab, error) {
 	t := &tab{conn: c, loads: loads{signal: make(chan struct{}, 1)}}
 	t.gone, t.crash = context.WithCancelCause(context.Background())
@@ -97,14 +95,12 @@ func (t *tab) prepare(ctx context.Context) error {
 	return nil
 }
 
-// call is conn.call on this tab's session, abandoned if the renderer crashes.
 func (t *tab) call(ctx context.Context, method string, params, result any) error {
 	ctx, cancel := t.bound(ctx)
 	defer cancel()
 	return t.conn.call(ctx, t.session, method, params, result)
 }
 
-// bound ties ctx to the life of the renderer.
 func (t *tab) bound(ctx context.Context) (context.Context, func()) {
 	ctx, cancel := context.WithCancelCause(ctx)
 	stop := context.AfterFunc(t.gone, func() { cancel(context.Cause(t.gone)) })
@@ -114,7 +110,6 @@ func (t *tab) bound(ctx context.Context) (context.Context, func()) {
 	}
 }
 
-// handle runs on the reading goroutine.
 func (t *tab) handle(method string, params json.RawMessage) {
 	switch method {
 	case "Page.lifecycleEvent":
@@ -126,7 +121,7 @@ func (t *tab) handle(method string, params json.RawMessage) {
 			t.loads.finish(event.LoaderID)
 		}
 	case "Page.javascriptDialogOpening":
-		// An open dialog freezes the page. Not from this goroutine: it has to keep reading.
+		// An open dialog freezes the page. Dismissed elsewhere: this goroutine must keep reading.
 		go t.dismissDialog()
 	case "Inspector.targetCrashed":
 		t.crash(fault.New(fault.Unavailable, "browser.crashed", "the page crashed its renderer", "send the request again"))
@@ -142,7 +137,6 @@ func (t *tab) dismissDialog() {
 	_ = t.call(ctx, "Page.handleJavaScriptDialog", map[string]any{"accept": false}, nil)
 }
 
-// reset empties the tab so it can be used again.
 func (t *tab) reset(ctx context.Context) error {
 	if err := context.Cause(t.gone); err != nil {
 		return err
@@ -150,7 +144,6 @@ func (t *tab) reset(ctx context.Context) error {
 	return t.call(ctx, "Page.navigate", map[string]any{"url": "about:blank"}, nil)
 }
 
-// discard closes the target of a tab that can no longer be trusted.
 func (t *tab) discard(ctx context.Context) error {
 	t.conn.listen(t.session, nil)
 	t.crash(nil)

@@ -225,7 +225,6 @@ func TestNotes_waitForThePerson(t *testing.T) {
 	})
 }
 
-// A number is used again when the person takes a note back and leaves another, or changes a choice.
 func TestNotes_whatWasNotReadCannotBeTicked(t *testing.T) {
 	f := open(t, nil)
 	f.leave(t, noting.Left{Kind: "comment", Frame: "cart", Text: "a"})

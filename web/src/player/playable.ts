@@ -1,6 +1,5 @@
 import type { FlowStep, StateValue } from '../shared/messages.ts';
 
-/** What the player shows: a flow, or a frame or board without steps. */
 export interface Playable {
   readonly id: string;
   readonly title: string;
@@ -16,5 +15,5 @@ export interface Playable {
   readonly boards: Record<string, string>;
 }
 
-/** The flow could not be had. Its message is for the person. */
+/** Its message is shown to the person. */
 export class PlayableError extends Error {}

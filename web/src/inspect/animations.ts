@@ -1,8 +1,7 @@
-// Everything that moves on the page: CSS, script and SVG animations.
 import { ADDRESS } from './dom.ts';
 import type { Moving } from './types.ts';
 
-/** The runtime of the board, which knows the entrances that are over. */
+/** The runtime of the board also knows the entrances that are over. */
 type Runtime = Window & { __oac?: { movements(): Animation[] } };
 
 const owner = (element: Element | null | undefined): string =>
@@ -54,7 +53,7 @@ function fromAnimation(animation: Animation): Moving[] {
   ];
 }
 
-/** "2s", "300ms" and "0:02" are not all SVG allows, but what designs write. */
+/** A subset of the clock values of SVG; the others count as 0. */
 export function svgMilliseconds(value: string | null): number {
   const match = /^\s*([\d.]+)\s*(ms|s|min)?\s*$/.exec(value ?? '');
   if (match === null) return 0;

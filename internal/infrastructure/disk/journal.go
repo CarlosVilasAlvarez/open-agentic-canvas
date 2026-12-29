@@ -19,10 +19,8 @@ import (
 	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/fault"
 )
 
-// Journal is the history on disk. It implements workspace.Journal: revisions as JSON lines in
-// log.jsonl and every content compressed once under objects/, named by its hash.
+// Journal keeps revisions as JSON lines in log.jsonl and each content once, gzipped, under objects/.
 type Journal struct {
-	// root is the private folder of the design: a link in the history cannot lead out of it.
 	root   *os.Root
 	report func(error)
 }
@@ -34,9 +32,7 @@ const (
 
 func object(hash string) string { return path.Join(history, "objects", hash[:2], hash) }
 
-// Revisions implements workspace.Journal. A last line cut short by a crash is dropped from the
-// file, so the next one does not continue it. A log damaged elsewhere is set aside, and the lines
-// that can be read start a new one.
+// A last line cut short by a crash is truncated, so that the next one does not continue it.
 func (j *Journal) Revisions(context.Context) ([]workspace.Revision, error) {
 	data, err := j.root.ReadFile(logFile)
 	if errors.Is(err, fs.ErrNotExist) {
@@ -66,7 +62,6 @@ func (j *Journal) truncate(size int64) (err error) {
 	return file.Truncate(size)
 }
 
-// salvage keeps a damaged log under another name and writes the lines that can be read.
 func (j *Journal) salvage(data []byte, damage error) ([]workspace.Revision, error) {
 	var revisions []workspace.Revision
 	var kept []byte
@@ -89,7 +84,7 @@ func (j *Journal) salvage(data []byte, damage error) ([]workspace.Revision, erro
 	return revisions, nil
 }
 
-// parseLog returns the revisions and how many bytes of the log hold them.
+// The int is how many bytes of the log hold the revisions.
 func parseLog(data []byte) ([]workspace.Revision, int, error) {
 	var revisions []workspace.Revision
 	good := 0
@@ -109,7 +104,6 @@ func parseLog(data []byte) ([]workspace.Revision, int, error) {
 	return revisions, good, nil
 }
 
-// Append implements workspace.Journal.
 func (j *Journal) Append(_ context.Context, revision workspace.Revision, contents [][]byte) error {
 	// Contents go first: a revision in the log must never refer to what is not kept.
 	for _, data := range contents {
@@ -146,7 +140,6 @@ func (j *Journal) appendLine(line []byte) (err error) {
 	return nil
 }
 
-// keep stores a content once, whole or not at all.
 func (j *Journal) keep(data []byte) (err error) {
 	target := object(workspace.Hash(data))
 	if _, err := j.root.Stat(target); err == nil {
@@ -173,7 +166,6 @@ func (j *Journal) keep(data []byte) (err error) {
 	return j.root.Rename(name, target)
 }
 
-// Content implements workspace.Journal.
 func (j *Journal) Content(_ context.Context, hash string) (data []byte, err error) {
 	// Only a hash may become part of a file name.
 	if decoded, err := hex.DecodeString(hash); err != nil || len(decoded) != 16 {

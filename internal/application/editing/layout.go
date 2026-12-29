@@ -7,7 +7,6 @@ import (
 	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/markup"
 )
 
-// position is where markup goes, seen from an element.
 type position int
 
 const (
@@ -21,15 +20,13 @@ const indentUnit = "  "
 
 const space = " \t\r\n"
 
-// lineIndent returns the space before an offset on its line, and false when something else is
-// there too.
+// The bool is false when something else precedes offset on its line.
 func lineIndent(src string, offset int) (string, bool) {
 	line := src[strings.LastIndexByte(src[:offset], '\n')+1 : offset]
 	text := strings.TrimLeft(line, " \t")
 	return line[:len(line)-len(text)], text == ""
 }
 
-// reindent lists the edits that move the lines after the first from one indentation to another.
 func reindent(text, from, to string) []markup.Edit {
 	var edits []markup.Edit
 	for i := range len(text) {
@@ -44,7 +41,7 @@ func reindent(text, from, to string) []markup.Edit {
 	return edits
 }
 
-// commonIndent is the smallest indentation of the lines after the first.
+// The first line is ignored: it starts at its tag.
 func commonIndent(text string) string {
 	common, seen := "", false
 	for _, line := range strings.Split(text, "\n")[1:] {
@@ -56,14 +53,12 @@ func commonIndent(text string) string {
 	return common
 }
 
-// spot is a place to insert at: what surrounds the markup and how to indent it.
 type spot struct {
 	at                     int
 	prefix, indent, suffix string
 }
 
-// spotAt finds where markup goes. Around an element that has its own lines it gets its own lines
-// too; inline content stays inline.
+// Block content gets lines of its own; inline content stays inline.
 func spotAt(src string, node *markup.Node, where position) (spot, error) {
 	indent, own := lineIndent(src, node.Start)
 	switch where {
@@ -108,7 +103,6 @@ func inside(src string, node *markup.Node, where position, indent string) spot {
 	return spot{at: node.OpenEnd + len(strings.TrimRight(content, space)), prefix: "\n" + child, indent: child}
 }
 
-// closing puts the close tag of an empty element on its own line.
 func closing(content, indent string) string {
 	if strings.Contains(content, "\n") {
 		return ""
@@ -116,7 +110,6 @@ func closing(content, indent string) string {
 	return "\n" + indent
 }
 
-// fragment reads markup an agent sends, as strictly as a file.
 func fragment(html string) (*markup.Document, error) {
 	doc, err := markup.Parse("html", strings.TrimSpace(html))
 	if err != nil {
@@ -128,7 +121,6 @@ func fragment(html string) (*markup.Document, error) {
 	return doc, nil
 }
 
-// indented fits markup to the indentation of where it goes.
 func indented(text, indent string) (string, error) {
 	return markup.Apply(text, reindent(text, commonIndent(text), indent))
 }
@@ -167,8 +159,7 @@ func (d *draft) htmlStep(html string) step {
 	}
 }
 
-// keepID gives a single replacement element the data-id of what it replaces, so that its address
-// still works.
+// keepID gives a single replacement element the old data-id, so its address still works.
 func keepID(doc *markup.Document, old *markup.Node) string {
 	id, has := old.Attr("data-id")
 	if !has || len(doc.Children) != 1 || doc.Children[0].Kind != markup.Element {
@@ -182,7 +173,6 @@ func keepID(doc *markup.Document, old *markup.Node) string {
 	return doc.Source[:edit.Start] + edit.Text + doc.Source[edit.End:]
 }
 
-// removal is the edit that takes an element out, with its line when it has one to itself.
 func removal(src string, node *markup.Node) markup.Edit {
 	edit := markup.Edit{Start: node.Start, End: node.End}
 	indent, own := lineIndent(src, node.Start)
@@ -222,7 +212,6 @@ func (m Move) destination() (string, position, error) {
 	return names[0], where, nil
 }
 
-// moveStep takes the element's source text to another place.
 func (d *draft) moveStep(m Move) step {
 	return func(_ *markup.Document, node *markup.Node) error {
 		name, _, err := m.destination()
@@ -241,7 +230,7 @@ func (d *draft) moveStep(m Move) step {
 	}
 }
 
-// within returns the marks inside an element, relative to its start.
+// Offsets are relative to the start of node.
 func (d *draft) within(node *markup.Node) map[string]int {
 	inner := map[string]int{}
 	for name, offset := range d.marks {
@@ -252,7 +241,6 @@ func (d *draft) within(node *markup.Node) map[string]int {
 	return inner
 }
 
-// settle marks again the elements that were carried to an offset and reindented.
 func (d *draft) settle(inner map[string]int, edits []markup.Edit, at int) {
 	for name, offset := range inner {
 		if shifted, ok := mapped(edits, offset); ok {
@@ -261,7 +249,6 @@ func (d *draft) settle(inner map[string]int, edits []markup.Edit, at int) {
 	}
 }
 
-// carry cuts an element and pastes it elsewhere, taking the marks inside it along.
 func (d *draft) carry(node *markup.Node, m Move) error {
 	name, where, err := m.destination()
 	if err != nil {

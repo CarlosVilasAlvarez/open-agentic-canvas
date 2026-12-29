@@ -9,7 +9,6 @@ import (
 	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/jsonfile"
 )
 
-// IsDTCG tells whether a JSON file is a W3C design tokens file rather than any other JSON.
 func IsDTCG(data []byte) bool {
 	decoded, err := jsonfile.Decode(data)
 	root, ok := decoded.(*jsonfile.Object)
@@ -19,7 +18,6 @@ func IsDTCG(data []byte) bool {
 // Flat is imported changes by dotted path, per theme; the theme "" holds the base values.
 type Flat map[string]map[string]any
 
-// Flatten lists the changes of an import by theme and dotted path.
 func Flatten(changes map[string]any) Flat {
 	flat := Flat{"": {}}
 	for key, value := range changes {
@@ -40,7 +38,7 @@ func Flatten(changes map[string]any) Flat {
 	return flat
 }
 
-// leaves stops at a text style, which is set as a whole.
+// A text style is set as a whole.
 func leaves(into map[string]any, path string, value any) {
 	tree, ok := value.(map[string]any)
 	if !ok || strings.HasPrefix(path, textKey+".") {
@@ -52,7 +50,6 @@ func leaves(into map[string]any, path string, value any) {
 	}
 }
 
-// Changes puts the values back in the shape that Update takes.
 func (f Flat) Changes() map[string]any {
 	changes := map[string]any{}
 	for theme, values := range f {
@@ -69,8 +66,7 @@ func (f Flat) Changes() map[string]any {
 	return changes
 }
 
-// namespaces are the groups that the utilities of Tailwind are named after. A variable of any
-// other group only feeds them.
+// The groups that Tailwind utilities are named after; any other variable only feeds them.
 var namespaces = []string{
 	"color", "spacing", "radius", "font", "text", "text-size", "shadow", "breakpoint", "leading",
 	"tracking", "container", "ease", "animate", "blur", "inset", "drop", "aspect", "perspective",
@@ -81,10 +77,9 @@ func feeds(path string) bool {
 	return !slices.Contains(namespaces, group)
 }
 
-// maxInlined stops a chain of variables that would grow without end.
+// Stops a chain of variables that would grow without end.
 const maxInlined = 4 << 10
 
-// inliner writes into each value of one theme the values it takes from feeding variables.
 type inliner struct {
 	base, theme map[string]any
 	done        map[string]string
@@ -99,7 +94,6 @@ func (in *inliner) value(path string) (string, bool) {
 	return text, ok && isText
 }
 
-// tokens are the values of the Tailwind tokens as the theme sees them.
 func (in *inliner) tokens() map[string]string {
 	all := maps.Clone(in.base)
 	maps.Copy(all, in.theme)
@@ -112,8 +106,7 @@ func (in *inliner) tokens() map[string]string {
 	return found
 }
 
-// expand writes out the variables of a value. Past the limit the references stay, or a few names
-// used many times would fill the memory.
+// Past the limit the references stay, or a few names used many times would fill the memory.
 func (in *inliner) expand(value string) string {
 	size := len(value)
 	return reference.ReplaceAllStringFunc(value, func(match string) string {
@@ -126,7 +119,6 @@ func (in *inliner) expand(value string) string {
 	})
 }
 
-// replacement is what a reference to a feeding variable stands for, else the reference itself.
 func (in *inliner) replacement(match string) string {
 	path := match[1 : len(match)-1]
 	if !feeds(path) {
@@ -149,9 +141,7 @@ func (in *inliner) replacement(match string) string {
 	return out
 }
 
-// Inline gives every Tailwind token the value it stands for in each theme, and drops the
-// variables that only fed them: color.primary is then a color in both themes, not a reference to
-// a variable that holds bare channels.
+// Inline replaces references to non-Tailwind variables, such as bare HSL channels, by their values.
 func (f Flat) Inline() {
 	original := Flat{}
 	for theme, values := range f {
@@ -179,7 +169,6 @@ func (f Flat) put(theme, path, value string) {
 	f[theme][path] = value
 }
 
-// refs lists the paths a value refers to.
 func refs(value any) []string {
 	text, _ := value.(string)
 	var paths []string
@@ -189,7 +178,6 @@ func refs(value any) []string {
 	return paths
 }
 
-// referred lists what the values of the paths that are asked about refer to.
 func (f Flat) referred(by func(path string) bool) map[string]bool {
 	found := map[string]bool{}
 	for _, values := range f {
@@ -207,7 +195,6 @@ func (f Flat) referred(by func(path string) bool) map[string]bool {
 
 func isToken(path string) bool { return !feeds(path) }
 
-// used lists the variables that fed a Tailwind token, however far.
 func used(original Flat) map[string]bool {
 	found := map[string]bool{}
 	pending := slices.Collect(maps.Keys(original.referred(isToken)))
@@ -225,7 +212,6 @@ func used(original Flat) map[string]bool {
 	return found
 }
 
-// drop removes the variables, except those a token still refers to.
 func (f Flat) drop(variables map[string]bool) {
 	kept := f.referred(isToken)
 	for theme, values := range f {
@@ -236,12 +222,10 @@ func (f Flat) drop(variables map[string]bool) {
 	}
 }
 
-// channels is a colour written without its function, as shadcn/ui does: "222 47% 11%".
+// A colour without its function, as shadcn/ui writes it: "222 47% 11%".
 var channels = regexp.MustCompile(`^-?[\d.]+(deg)?\s+[\d.]+%\s+[\d.]+%(\s*/\s*[\d.]+%?)?$`)
 
-// NameColors makes a color of every variable that holds one, so that it is found and compared as
-// such: bare HSL channels are written inside hsl(). A variable that others refer to is left as
-// written, since they wrap it themselves. It returns the new paths.
+// A variable that others refer to is left as written, since they wrap it in hsl() themselves.
 func (f Flat) NameColors() []string {
 	referred := f.referred(func(string) bool { return true })
 	added := map[string]bool{}
@@ -256,7 +240,6 @@ func (f Flat) NameColors() []string {
 	return slices.Sorted(maps.Keys(added))
 }
 
-// nameColor moves one color and returns the path it moved to, empty when it stayed.
 func nameColor(values map[string]any, path string) string {
 	text, _ := values[path].(string)
 	if channels.MatchString(text) {
@@ -278,8 +261,6 @@ func nameColor(values map[string]any, path string) string {
 	return target
 }
 
-// colorPath names a variable as a color: other.background and card.foreground become
-// color.background and color.card-foreground.
 func colorPath(path string) string {
 	group, name, _ := strings.Cut(path, ".")
 	switch group {

@@ -6,12 +6,9 @@ import (
 	"time"
 )
 
-// grain is more than the clock that dates files advances at once. A file as recent as that can
-// change again and keep its date.
+// More than one step of the clock that dates files: a file this recent can change and keep its date.
 const grain = 20 * time.Millisecond
 
-// Changed implements workspace.Disk. It only looks at sizes and times, which takes well under a
-// millisecond.
 func (f *Folder) Changed(context.Context) ([]string, error) {
 	now := map[string]stamp{}
 	unsure := time.Now().Add(-grain).UnixNano()

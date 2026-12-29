@@ -1,7 +1,4 @@
 #!/usr/bin/env node
-//
-// Bundles the browser code of web/src into internal/infrastructure/webassets/dist, which the Go
-// binary embeds. An entry whose folder does not exist yet is skipped.
 
 import { copyFileSync, existsSync, mkdirSync, rmSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -27,7 +24,6 @@ const bundle = (entry, outfile) =>
     logLevel: 'warning',
   });
 
-/** Builds one output when its source exists, and removes a stale one when it does not. */
 async function output(source, target, make) {
   if (existsSync(source)) {
     await make(source, target);
@@ -43,7 +39,6 @@ const outputs = NAMES.flatMap((name) => {
     output(from('main.ts'), to('js'), bundle),
     output(from(`${name}.css`), to('css'), bundle),
     output(from('index.html'), to('html'), copyFileSync),
-    // Every page has the same icon, the logo.
     existsSync(from('index.html')) && output(ICON, to('svg'), copyFileSync),
   ];
 });

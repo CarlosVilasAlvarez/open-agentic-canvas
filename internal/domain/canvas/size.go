@@ -9,23 +9,21 @@ import (
 	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/fault"
 )
 
-// Size is a frame size in pixels. An automatic height is 0 and Auto is set.
+// In pixels. An automatic height is 0 with Auto set.
 type Size struct {
 	Width, Height int
 	Auto          bool
 }
 
-// Medium is where a design is meant to be seen.
 type Medium int
 
-// The media. A Picture has a set shape, such as a poster or a cover, and is shown whole.
+// A Picture has a set shape, such as a poster, and is shown whole.
 const (
 	Screen Medium = iota
 	Paper
 	Picture
 )
 
-// widestPhone is the width of the largest phones.
 const widestPhone = 480
 
 const (
@@ -47,7 +45,6 @@ var presets = []struct {
 
 var custom = regexp.MustCompile(`^(\d+)x(\d+|auto)$`)
 
-// Presets returns the names of the preset sizes.
 func Presets() []string {
 	names := make([]string, len(presets))
 	for i, p := range presets {
@@ -56,7 +53,6 @@ func Presets() []string {
 	return names
 }
 
-// ParseSize reads a preset name, "<width>x<height>" or "<width>xauto".
 func ParseSize(size string) (Size, error) {
 	for _, p := range presets {
 		if p.name == size {
@@ -95,8 +91,6 @@ func (s Size) At(width int) Size {
 	}
 }
 
-// Medium says where a design of this size is meant to be seen. A size of its own is a screen when it
-// grows with its content or has the shape of a phone.
 func (s Size) Medium() Medium {
 	for _, p := range presets {
 		if p.width == s.Width && p.height == s.Height {

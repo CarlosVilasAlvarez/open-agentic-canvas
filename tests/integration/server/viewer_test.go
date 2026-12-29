@@ -14,8 +14,7 @@ import (
 	"github.com/nemetoncollective/open-agentic-canvas/internal/infrastructure/chromium"
 )
 
-// tab is a page of the viewer as the person has it open. The client has no input of its own, so
-// keys and presses are events made in the page.
+// The Chromium client sends no input, so keys and presses are events made in the page.
 type tab struct {
 	t    *testing.T
 	ctx  context.Context
@@ -47,7 +46,6 @@ func (b tab) run(script string) {
 	}
 }
 
-// until waits for an expression of the page to be true.
 func (b tab) until(expression string) {
 	b.t.Helper()
 	deadline := time.Now().Add(10 * time.Second)
@@ -71,7 +69,6 @@ func (b tab) key(on, key string) {
 	b.run(fmt.Sprintf(`%s.dispatchEvent(new KeyboardEvent('keydown', {key: %q, bubbles: true, cancelable: true}))`, on, key))
 }
 
-// clean says that nothing failed in the page.
 func (b tab) clean() {
 	b.t.Helper()
 	if problems := b.page.Problems(); len(problems) > 0 {
@@ -88,7 +85,6 @@ func TestViewer_thePersonAddsANoteByPointing(t *testing.T) {
 	b.until(frame + ` && ` + frame + `.querySelector('iframe')`)
 	b.key("window", "n")
 	b.until(`document.querySelector('#note').getAttribute('aria-pressed') === 'true'`)
-	// A press on the button, which is in the top left corner of the frame.
 	b.run(`(() => {
 const frame = ` + frame + `, box = frame.getBoundingClientRect(), zoom = box.width / 390;
 const at = {clientX: box.x + 100 * zoom, clientY: box.y + 30 * zoom, pointerId: 1, button: 0, bubbles: true};

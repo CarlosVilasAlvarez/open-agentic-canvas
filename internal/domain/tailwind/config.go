@@ -10,16 +10,11 @@ import (
 	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/jsliteral"
 )
 
-// Theme is what a configuration file says about the look.
 type Theme struct {
-	// CSS declares every value that could be read, under :root.
-	CSS string
-	// Skipped names what could not be read without running the file.
+	CSS     string
 	Skipped []string
 }
 
-// Read finds the exported configuration and its theme. It reports false when the file exports
-// no object that can be read.
 func Read(source string) (Theme, bool) {
 	tokens := jsliteral.Lex(source)
 	config, ok := exported(tokens)
@@ -43,7 +38,6 @@ func Read(source string) (Theme, bool) {
 	return Theme{CSS: css, Skipped: w.skipped}, true
 }
 
-// exported returns the object after "export default" or "module.exports =".
 func exported(tokens []jsliteral.Token) (jsliteral.Value, bool) {
 	for i := range tokens {
 		switch {
@@ -68,7 +62,7 @@ func matches(tokens []jsliteral.Token, at int, words ...string) bool {
 	return true
 }
 
-// expression follows wrappers such as defineConfig({...}) and one variable to the object.
+// Follows wrappers such as defineConfig({...}) and one variable to the object.
 func expression(tokens []jsliteral.Token, at int) (jsliteral.Value, bool) {
 	followed := false
 	for at < len(tokens) {
@@ -88,7 +82,6 @@ func expression(tokens []jsliteral.Token, at int) (jsliteral.Value, bool) {
 	return jsliteral.Value{}, false
 }
 
-// declaration returns where the value of a constant starts, past its type, or the end.
 func declaration(tokens []jsliteral.Token, name string) int {
 	for i := range tokens {
 		if !tokens[i].Is("const") && !tokens[i].Is("let") && !tokens[i].Is("var") || !matches(tokens, i+1, name) {
@@ -104,12 +97,11 @@ func declaration(tokens []jsliteral.Token, name string) int {
 	return len(tokens)
 }
 
-// section is one key of the theme and the variables it makes.
 type section struct {
 	key, prefix string
-	// nests says that an object inside adds to the name, as color shades do.
+	// Objects inside add to the name, as color shades do.
 	nests bool
-	// write returns the CSS of a value, empty when it is not one.
+	// Empty when it is not a CSS value.
 	write func(jsliteral.Value) string
 }
 
@@ -147,7 +139,6 @@ func (w *writer) theme(theme jsliteral.Value, at string) {
 	}
 }
 
-// section writes one key of the theme, when it is one that makes variables.
 func (w *writer) section(entry jsliteral.Entry, at string) {
 	i := slices.IndexFunc(sections, func(s section) bool { return s.key == entry.Key })
 	if i >= 0 && entry.Value.Type == jsliteral.Object {
@@ -180,8 +171,7 @@ func (w *writer) object(s section, v jsliteral.Value, at, variable string) {
 
 var nameCleaner = strings.NewReplacer(".", "-", "/", "-", "_", "-", " ", "-")
 
-// joinName adds a key to a variable name, empty when the key cannot be part of one. DEFAULT
-// stands for the color itself.
+// DEFAULT stands for the color itself. Empty means the key cannot be part of a name.
 func joinName(variable, key string) string {
 	switch {
 	case key != "DEFAULT":
@@ -205,7 +195,7 @@ func joinName(variable, key string) string {
 // Tailwind 3 leaves a mark where an opacity goes.
 var alpha = regexp.MustCompile(`\s*/\s*<alpha-value>`)
 
-// clean writes a value on one line, empty when it would break the style sheet.
+// Empty when the value would break the style sheet.
 func clean(value string) string {
 	value = strings.Join(strings.Fields(alpha.ReplaceAllString(value, "")), " ")
 	if strings.ContainsAny(value, ";{}<") || strings.Contains(value, "/*") {
@@ -214,7 +204,6 @@ func clean(value string) string {
 	return value
 }
 
-// partial notes a list that lost items that could not be read.
 func (w *writer) partial(v jsliteral.Value, path string) {
 	if slices.ContainsFunc(v.Items, func(item jsliteral.Value) bool { return item.Type == jsliteral.Unread }) {
 		w.skip(path + " (part of the list)")
@@ -228,7 +217,6 @@ func scalar(v jsliteral.Value) string {
 	return v.Text
 }
 
-// texts returns the items of a list that are texts.
 func texts(v jsliteral.Value) []string {
 	var found []string
 	for _, item := range v.Items {
@@ -252,7 +240,7 @@ func family(v jsliteral.Value) string {
 	return strings.Join(names, ", ")
 }
 
-// first takes the size of [size, lineHeight].
+// From [size, lineHeight], only the size.
 func first(v jsliteral.Value) string {
 	if v.Type == jsliteral.List && len(v.Items) > 0 {
 		v = v.Items[0]
@@ -267,7 +255,6 @@ func joined(v jsliteral.Value) string {
 	return strings.Join(texts(v), ", ")
 }
 
-// screen takes the width a breakpoint starts at.
 func screen(v jsliteral.Value) string {
 	if v.Type == jsliteral.Object {
 		v, _ = v.Get("min")

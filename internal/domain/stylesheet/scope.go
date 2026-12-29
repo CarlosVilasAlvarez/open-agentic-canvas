@@ -2,14 +2,12 @@ package stylesheet
 
 import "strings"
 
-// grouping at-rules hold style rules. Others, such as @keyframes and @font-face, are left alone.
+// Only these at-rules hold style rules to rewrite.
 var grouping = map[string]bool{
 	"@media": true, "@supports": true, "@container": true, "@layer": true, "@starting-style": true, "@scope": true,
 }
 
-// Scope rewrites a style sheet so that its rules only reach the elements that match root and what
-// is inside them. Root is a selector that can be attached to another, such as `:where(.card)`.
-// Unlike @scope, it works the same in every browser, for the root element too.
+// root must attach to another selector, as `:where(.card)` does. Not @scope, which differs between browsers.
 func Scope(css, root string) string {
 	var out strings.Builder
 	css = blankComments(css)
@@ -49,7 +47,6 @@ func scopeList(list, root string) string {
 	return strings.Join(selectors, ",")
 }
 
-// scopeStart keeps where an @scope begins inside the root.
 func scopeStart(prelude, root string) string {
 	_, rest := atRule(prelude)
 	if !strings.HasPrefix(rest, "(") {
@@ -59,8 +56,7 @@ func scopeStart(prelude, root string) string {
 	return "@scope (" + scopeList(rest[1:end-1], root) + ")" + rest[end:]
 }
 
-// splitDocument cuts off the leading compounds that select the document, such as the theme:
-// they are outside every component.
+// Selectors of the document, such as the theme, are outside every component.
 func splitDocument(selector string) (document, rest string) {
 	rest = selector
 	for selectsDocument(rest) {
@@ -79,7 +75,6 @@ func selectsDocument(selector string) bool {
 	return selector[:end] == "html" || selector[:end] == "body"
 }
 
-// compoundEnd returns where the first compound selector ends.
 func compoundEnd(selector string) int {
 	depth := 0
 	for i := 0; i < len(selector); i++ {
@@ -97,8 +92,7 @@ func compoundEnd(selector string) int {
 	return len(selector)
 }
 
-// scopeSelector returns the selector for elements inside the root, and for when its first element
-// is the root itself.
+// One selector for elements inside the root, one for when its first element is the root.
 func scopeSelector(selector, root string) []string {
 	document, rest := splitDocument(selector)
 	switch {
@@ -126,7 +120,6 @@ func scopeSelector(selector, root string) []string {
 	return []string{root + " " + selector, selector[:tag] + root + selector[tag:]}
 }
 
-// splitTop splits at a byte that is not inside brackets or strings.
 func splitTop(text string, at byte) []string {
 	var parts []string
 	depth, start := 0, 0
@@ -146,7 +139,7 @@ func splitTop(text string, at byte) []string {
 	return append(parts, text[start:])
 }
 
-// ruleEnd returns where the first rule or statement of a style sheet without comments ends.
+// css must have no comments.
 func ruleEnd(css string) int {
 	depth := 0
 	for i := 0; i < len(css); i++ {

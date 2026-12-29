@@ -74,7 +74,7 @@ func TestVariants_faults(t *testing.T) {
 	f.file("boards/cart-b.html", "")
 }
 
-// The section is named after its board: left behind, keeping a copy would delete the renamed one.
+// A section left with the old name would make keep delete the renamed board.
 func TestVariants_canBeKeptAfterTheBoardIsRenamed(t *testing.T) {
 	f := withVariants(t)
 	_, err := f.service.Rename(ctx, editing.RenameInput{Target: "cart", To: "basket"})

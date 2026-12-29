@@ -4,12 +4,11 @@ import { parseExpression, parseHoles, readRepeatHead } from '../expression/expre
 import type { Expression, Segment } from '../expression/expression.ts';
 import type { Repeat } from './scope.ts';
 
-/** An element of the design as written, with its bindings read once. */
 export interface ElementTemplate {
   readonly kind: 'element';
   readonly tag: string;
   readonly namespace: string | null;
-  /** The address, without the position in a repeat. */
+  /** Without the position in a repeat. */
   readonly address: string;
   readonly attributes: readonly AttributeTemplate[];
   readonly events: ReadonlyMap<string, readonly Action[]>;
@@ -36,10 +35,8 @@ export const ADDRESS = 'data-oid';
 const EVENT = 'data-on-';
 const OWN = new Set(['data-if', 'data-each', 'data-model']);
 
-/** A `data-each` that is not `item in list`. */
 class RepeatError extends Error {}
 
-/** Reads the bindings of the children of `parent`. */
 export function readTemplates(parent: Node): Template[] {
   return [...parent.childNodes].flatMap((node): Template[] => {
     if (node instanceof Text) {

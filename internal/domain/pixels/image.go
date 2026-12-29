@@ -10,18 +10,16 @@ import (
 	"image/png"
 )
 
-// Image is an opaque or translucent picture, four bytes per pixel, not premultiplied.
+// Image holds RGBA pixels, not premultiplied.
 type Image struct {
 	Width, Height int
 	Pix           []byte
 }
 
-// New returns a picture of one size, transparent.
 func New(width, height int) Image {
 	return Image{Width: width, Height: height, Pix: make([]byte, 4*width*height)}
 }
 
-// Decode reads a PNG.
 func Decode(data []byte) (Image, error) {
 	decoded, err := png.Decode(bytes.NewReader(data))
 	if err != nil {
@@ -34,7 +32,6 @@ func Decode(data []byte) (Image, error) {
 	return out, nil
 }
 
-// Encode writes a PNG.
 func (i Image) Encode() ([]byte, error) {
 	source := &image.NRGBA{Pix: i.Pix, Stride: 4 * i.Width, Rect: image.Rect(0, 0, i.Width, i.Height)}
 	var out bytes.Buffer

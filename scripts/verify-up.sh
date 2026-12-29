@@ -1,7 +1,5 @@
 #!/usr/bin/env bash
-#
-# Serves a scratch copy of an example in the foreground, so that checking by hand never changes the
-# repository. Stop it with Ctrl+C; the copy is deleted.
+# Serves a copy, so that checking by hand never changes the repository.
 set -euo pipefail
 
 example="examples/${1:?name an example, such as bakery}"

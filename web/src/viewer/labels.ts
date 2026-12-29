@@ -1,6 +1,4 @@
-// Frame titles with their links to play, in a screen-space layer so they keep their size at any zoom.
-// Every frame has one in the document, in reading order, so Tab reaches them all; those far away are
-// parked. Too far out for titles, the frame under the pointer still shows its Play button.
+// Every frame keeps its label in the document, in reading order, so that Tab reaches them all.
 
 import type { Camera, Rect } from './camera.ts';
 import { toScreen } from './camera.ts';
@@ -9,9 +7,7 @@ import { create } from '../shared/dom.ts';
 import type { PlacedFrame } from './layout.ts';
 import { fullUrl } from './monitor.ts';
 
-/** Narrower frames than this on screen have no room for a title. */
 const TINY_PX = 56;
-/** Further out, titles would cover the section headings. */
 export const MIN_ZOOM_WITH_TITLES = 0.25;
 const PARKED = 'translate3d(-30000px, 0, 0)';
 
@@ -25,10 +21,7 @@ export class Labels {
     private readonly choose: (frame: string) => void,
   ) {}
 
-  /**
-   * Creates, updates and orders one label per frame. The choices are the frames that the person may
-   * pick, each with whether it is the picked one.
-   */
+  /** `choices` maps each frame the person may pick to whether it is the picked one. */
   set(frames: readonly Frame[], choices: ReadonlyMap<string, boolean>): void {
     const ids = new Set(frames.map((frame) => frame.id));
     for (const [id, label] of this.labels) {
@@ -46,15 +39,10 @@ export class Labels {
     this.invalidate();
   }
 
-  /** The next `paint` places every label again. */
   invalidate(): void {
     this.placedAt = null;
   }
 
-  /**
-   * While only panning, moves the whole layer; otherwise places the labels near the screen. Widths
-   * need layout, so they are only fitted once the view is still.
-   */
   paint(camera: Camera, frames: readonly PlacedFrame[], near: ReadonlySet<string>): void {
     const base = this.placedAt;
     if (base?.zoom === camera.zoom) {
@@ -81,7 +69,6 @@ export class Labels {
     }
   }
 
-  /** The frame under the pointer. Returns whether it is another one. */
   setHot(id: string | null): boolean {
     if (id === this.hot) return false;
     this.hot = id;

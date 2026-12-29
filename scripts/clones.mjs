@@ -1,14 +1,7 @@
-//
-// Finds copied code, also when the copy was adapted. Pure functions, no I/O:
-// scripts/check-clones.mjs feeds them the tokens that cmd/tokens (Go) and
-// scripts/clones-web.mjs (TypeScript) extract.
-//
-// Two fragments are a clone when they share MIN_TOKENS tokens in the same order:
-//   - Names and literals are compared by shape, so renaming does not hide a copy. The names must
-//     correspond, though: where one fragment says `exam`, the other always says `test`. Code that
-//     only looks alike fails that (MIN_CONSISTENCY).
-//   - Up to MAX_GAP tokens may differ between two equal runs, so small edits do not hide it.
-//   - The functions of a file are read one after the other, so splitting the copy does not either.
+// Two fragments are a clone when they share MIN_TOKENS tokens in the same order. Names and literals
+// are compared by shape, but one name must always correspond to the same other one, or code that only
+// looks alike would count (MIN_CONSISTENCY). Up to MAX_GAP tokens may differ between two equal runs.
+// The functions of a file are read as one sequence, so splitting a copy does not hide it.
 
 export const MIN_TOKENS = 100;
 /** Equal tokens in a row that start a match. */
@@ -16,10 +9,6 @@ export const MIN_RUN = 20;
 export const MAX_GAP = 12;
 export const MIN_CONSISTENCY = 0.85;
 
-/**
- * Returns the clones between `files` (`{ path, functions: [{ name, tokens }] }`) and inside each
- * one, as `{ tokens, sides: [side, side] }` with `side` = `{ path, from, to, functions }`.
- */
 export function findClones(files) {
   const sequences = files.map(({ path, functions }) => ({
     path,
@@ -30,7 +19,6 @@ export function findClones(files) {
   );
 }
 
-/** Where MIN_RUN tokens of a sequence equal those of another, for each pair that has any. */
 function startsOfRuns(sequences) {
   const places = new Map();
   sequences.forEach(({ tokens }, sequence) => {
@@ -83,7 +71,6 @@ function clonesBetween(a, b, starts) {
   return clones;
 }
 
-/** Joins the starts that follow each other into maximal runs, `{ from, to, shift }`. */
 function runsOf(starts) {
   const runs = [];
   for (const { at, shift } of starts.toSorted((x, y) => x.shift - y.shift || x.at - y.at)) {
@@ -97,7 +84,6 @@ function runsOf(starts) {
   return runs.sort((x, y) => x.from - y.from);
 }
 
-/** For each run, the longest chain of runs that ends in it. */
 function chainsOf(runs) {
   const chains = [];
   for (const run of runs) {
@@ -113,7 +99,6 @@ function chainsOf(runs) {
   return chains;
 }
 
-/** The tokens `next` adds to a chain that ends in `last`; none if it cannot follow it. */
 function tokensAdded(last, next) {
   const gaps = [next.from - last.to, next.from + next.shift - last.to - last.shift];
   const advances = next.from > last.from && next.from + next.shift > last.from + last.shift;
@@ -176,12 +161,6 @@ function sideOf({ path, tokens }, { from, to }) {
 
 const filesOf = ({ sides }) => [...new Set(sides.map(({ path }) => path))].sort().join(' | ');
 
-/**
- * Compares the clones with the baseline, `{ [files]: tokens }`: what each pair of files already had
- * in common when the rule was introduced. It may stay or shrink. Returns:
- *   - `grown`: pairs of files that share more than that, `{ files, tokens, before, clones }`.
- *   - `improved`: baseline entries to lower or drop, `{ files, tokens }` (no tokens: drop it).
- */
 export function compare(clones, baseline) {
   const current = Map.groupBy(clones, filesOf);
   const tokensOf = (files) =>
@@ -202,7 +181,6 @@ export function compare(clones, baseline) {
   };
 }
 
-/** Returns the baseline with the improvements applied. It never adds or raises an entry. */
 export function lowerBaseline(baseline, improved) {
   const lowered = { ...baseline, ...Object.fromEntries(improved.map((i) => [i.files, i.tokens])) };
   return Object.fromEntries(Object.entries(lowered).filter(([, tokens]) => tokens > 0));

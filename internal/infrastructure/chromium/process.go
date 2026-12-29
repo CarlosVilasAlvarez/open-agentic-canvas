@@ -18,7 +18,7 @@ import (
 
 var binaryNames = []string{"chromium", "chromium-browser", "google-chrome", "google-chrome-stable"}
 
-// flags make a quiet renderer that draws the same picture every time. The sandbox stays on.
+// Quiet and deterministic rendering. The sandbox stays on.
 var flags = []string{
 	"--headless=new", "--remote-debugging-pipe", "--no-first-run", "--no-default-browser-check",
 	"--no-startup-window", "--disable-extensions", "--disable-background-networking", "--disable-sync",
@@ -36,7 +36,6 @@ const (
 	waitDelay  = 2 * time.Second
 )
 
-// Find resolves the Chromium to run: the given one, or the first known name on PATH.
 func Find(binary string) (string, error) {
 	names := append(slices.Clone(binaryNames), installed()...)
 	if binary != "" {
@@ -50,13 +49,11 @@ func Find(binary string) (string, error) {
 	return "", missing(binary)
 }
 
-// tail keeps the last bytes written to it.
 type tail struct {
 	mu   sync.Mutex
 	kept []byte
 }
 
-// Write implements io.Writer.
 func (t *tail) Write(p []byte) (int, error) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
@@ -78,7 +75,6 @@ func (t *tail) text() string {
 	return string(t.kept)
 }
 
-// summary is the last three lines, without log prefixes and directories.
 func (t *tail) summary() string {
 	var lines []string
 	for line := range strings.SplitSeq(t.text(), "\n") {
@@ -90,18 +86,16 @@ func (t *tail) summary() string {
 	return strings.Join(lines[max(0, len(lines)-3):], "; ")
 }
 
-// process is one running Chromium with the two pipes that drive it.
 type process struct {
 	cmd      *exec.Cmd
 	commands *os.File // we write, Chromium reads on descriptor 3
 	replies  *os.File // Chromium writes on descriptor 4, we read
 	stderr   tail
 	exited   chan struct{}
-	// temporary is the user data dir to remove at the end, empty when the caller owns it.
+	// Removed at the end; empty when the caller owns the user data dir.
 	temporary string
 }
 
-// startProcess launches Chromium in its own process group, which does not outlive this one.
 func startProcess(binary, userDataDir string) (*process, error) {
 	p := &process{exited: make(chan struct{})}
 	if userDataDir == "" {
@@ -149,8 +143,7 @@ func (p *process) start(binary, userDataDir string) error {
 	return nil
 }
 
-// run starts and reaps the process. Linux ends it when the thread that started it ends, so the
-// thread is kept for as long as Chromium lives.
+// Linux's Pdeathsig fires when the starting thread ends, so this goroutine stays locked to it.
 func (p *process) run(started chan<- error) {
 	runtime.LockOSThread()
 	defer runtime.UnlockOSThread()
@@ -159,7 +152,7 @@ func (p *process) run(started chan<- error) {
 	if err != nil {
 		return
 	}
-	// How it ended does not matter: whoever was talking to it sees the pipe close.
+	// How it ended does not matter: whoever talks to it sees the pipe close.
 	_ = p.cmd.Wait()
 	p.killGroup()
 	p.closePipes()
@@ -172,12 +165,11 @@ func (p *process) killGroup() {
 }
 
 func (p *process) closePipes() {
-	// Closing twice is expected: the death of the process and stop both do it.
+	// There is nothing to do about a failed close.
 	_ = p.commands.Close()
 	_ = p.replies.Close()
 }
 
-// stop kills the whole group, waits for it and removes the temporary user data dir.
 func (p *process) stop() {
 	select {
 	case <-p.exited:
@@ -188,7 +180,7 @@ func (p *process) stop() {
 	p.removeTemporary()
 }
 
-// removeTemporary insists: helpers of a killed Chromium may still be writing for a moment.
+// Retries: helpers of a killed Chromium may still be writing for a moment.
 func (p *process) removeTemporary() {
 	if p.temporary == "" {
 		return
@@ -201,7 +193,6 @@ func (p *process) removeTemporary() {
 	}
 }
 
-// failure explains why a process that never answered could not be used.
 func (p *process) failure(ctx context.Context, cause error) error {
 	p.stop()
 	if ctx.Err() != nil {

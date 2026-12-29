@@ -8,9 +8,7 @@ import (
 	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/markup"
 )
 
-// pin writes a data-id on every element whose derived name the changes would alter, so that the
-// addresses an agent already has stay valid. Pinning one can free or take the name of another, so
-// it repeats until nothing moves.
+// pin adds a data-id where a derived name would change, so addresses stay valid. One pin can rename another, hence the loop.
 func (d *draft) pin() {
 	for d.pinOne() {
 	}
@@ -31,7 +29,7 @@ func (d *draft) pinOne() bool {
 	}
 	for _, name := range slices.Sorted(maps.Keys(d.marks)) {
 		if node, ok := nodes[d.marks[name]]; ok && needsPin(parsed, node, name, ids) {
-			// The edit only adds an attribute inside an open tag, so it cannot fail.
+			// Adding an attribute inside an open tag cannot fail.
 			return d.change(markup.AttrEdit(doc, node, "data-id", name)) == nil
 		}
 	}

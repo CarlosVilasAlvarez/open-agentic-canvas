@@ -5,8 +5,7 @@ import (
 	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/board"
 )
 
-// addresses lists the addresses of every element of a board, components expanded. A board that
-// cannot be built has none: the problem is told elsewhere.
+// A board that cannot be built has no addresses; its problem is reported elsewhere.
 func addresses(now *workspace.Snapshot, name string, kit board.Kit) []string {
 	source, err := now.Board(name)
 	if err != nil {

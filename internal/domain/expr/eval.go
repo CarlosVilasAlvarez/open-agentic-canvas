@@ -99,7 +99,7 @@ var operators = map[string]func(a, b any) any{
 	"%":  arithmetic(math.Mod),
 }
 
-// arithmetic applies f to two numbers. Division by zero gives no finite number, hence nil.
+// Division by zero gives no finite number, hence nil.
 func arithmetic(f func(a, b float64) float64) func(a, b any) any {
 	return func(a, b any) any {
 		x, okX := toNumber(a)
@@ -126,7 +126,7 @@ func plus(a, b any) any {
 	return joined
 }
 
-// longestJoined keeps a short expression from filling the memory: a + a + a...
+// Keeps a short expression from filling the memory: a + a + a...
 const longestJoined = 1 << 20
 
 func ordered(holds func(int) bool) func(a, b any) any {

@@ -7,7 +7,6 @@ import { readPath } from './state.ts';
 import { ADDRESS } from './template.ts';
 import type { ElementTemplate, Template } from './template.ts';
 
-/** An element as it should be now. */
 export interface ElementView {
   readonly kind: 'element';
   readonly key: string;
@@ -25,7 +24,6 @@ export interface TextView {
 
 export type View = ElementView | TextView;
 
-/** What an element does, with the names it sees. */
 export interface Handlers {
   readonly events: ReadonlyMap<string, readonly Action[]>;
   readonly model: Path | null;
@@ -49,7 +47,6 @@ function renderList(templates: readonly Template[], scope: Scope): View[] {
   );
 }
 
-/** Where an element shows now: once, once per entry of its list, or nowhere. */
 function occurrences(template: ElementTemplate, scope: Scope): Scope[] {
   const { repeat, condition } = template;
   const scopes = repeat === null ? [scope] : scope.repeat(repeat);
@@ -86,7 +83,6 @@ function renderAttributes(template: ElementTemplate, scope: Scope): Map<string, 
   return attributes;
 }
 
-/** The text of an attribute, or null when its only expression says to leave it out. */
 function attributeValue(segments: readonly Segment[], environment: Environment): string | null {
   const [only] = segments;
   if (segments.length !== 1 || only === undefined || typeof only === 'string') {
@@ -99,7 +95,6 @@ function attributeValue(segments: readonly Segment[], environment: Environment):
   return value === true ? '' : format(value);
 }
 
-/** Shows the bound value the way each kind of field needs it. */
 function showModel(attributes: Map<string, string>, value: Value): void {
   const type = attributes.get('type');
   if (type !== 'checkbox' && type !== 'radio') {

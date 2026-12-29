@@ -1,6 +1,3 @@
-// The style rules of the page, flattened, to know which variables an element's styles come from and
-// whether motion is turned down for those who ask.
-
 export interface Rule {
   selector: string;
   style: CSSStyleDeclaration;
@@ -67,7 +64,6 @@ export function honoursReducedMotion(): boolean {
 const LENGTH = /([\d.]+)(px|em|rem)/g;
 const FONT_SIZE = 16;
 
-/** The widths in a condition of @media, in pixels. */
 export const widthsIn = (condition: string): number[] =>
   condition
     .split(/\band\b|\bor\b|,/)
@@ -75,7 +71,6 @@ export const widthsIn = (condition: string): number[] =>
     .flatMap((part) => [...part.matchAll(LENGTH)])
     .map(([, amount, unit]) => Math.round(Number(amount) * (unit === 'px' ? 1 : FONT_SIZE)));
 
-/** The widths of the window at which the styles of the page change. */
 export function breakpoints(): number[] {
   const found = new Set<number>();
   const scan = (rules: CSSRuleList): void => {
@@ -102,7 +97,6 @@ function matches(element: Element, { selector, scope }: Rule): boolean {
   }
 }
 
-/** The declarations that may set a property, itself or through a shorthand. */
 const WRITTEN_AS: Record<string, string[]> = {
   'background-color': ['background-color', 'background'],
   'background-image': ['background-image', 'background'],

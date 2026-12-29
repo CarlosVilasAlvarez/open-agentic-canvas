@@ -12,7 +12,6 @@ import (
 	"github.com/nemetoncollective/open-agentic-canvas/internal/infrastructure/operations"
 )
 
-// usageError is a command line that cannot be understood.
 type usageError struct{ message, fix string }
 
 func (e *usageError) Error() string { return e.message }
@@ -21,7 +20,6 @@ func misused(fix, format string, args ...any) error {
 	return &usageError{message: fmt.Sprintf(format, args...), fix: fix}
 }
 
-// property is what the command line needs to know of a field.
 type property struct {
 	kind   string
 	schema map[string]any
@@ -38,7 +36,6 @@ func propertiesOf(o operations.Operation) map[string]property {
 	return all
 }
 
-// builder turns the words after an operation into its input.
 type builder struct {
 	operation  operations.Operation
 	properties map[string]property
@@ -48,7 +45,6 @@ type builder struct {
 	positional int
 }
 
-// input reads the arguments of an operation: positionals, --field value and --field=value.
 func input(o operations.Operation, args []string, stdin io.Reader, dir string) (json.RawMessage, error) {
 	b := &builder{operation: o, properties: propertiesOf(o), stdin: stdin, dir: dir, fields: map[string]any{}}
 	for len(args) > 0 {
@@ -65,7 +61,6 @@ func input(o operations.Operation, args []string, stdin io.Reader, dir string) (
 	return data, nil
 }
 
-// take reads the next field and returns how many words it was.
 func (b *builder) take(args []string) (int, error) {
 	flag, isFlag := strings.CutPrefix(args[0], "--")
 	if !isFlag {
@@ -86,7 +81,6 @@ func (b *builder) take(args []string) (int, error) {
 	return 2, b.set(name, args[1])
 }
 
-// place gives a word without a flag to the next positional field; a list takes all the rest.
 func (b *builder) place(word string) error {
 	names := b.operation.Positional
 	if b.positional >= len(names) {
@@ -99,7 +93,6 @@ func (b *builder) place(word string) error {
 	return b.set(name, word)
 }
 
-// set adds a value, reading it from standard input for - and from a file for @path.
 func (b *builder) set(name, word string) error {
 	text, err := b.expand(word)
 	if err != nil {
@@ -127,7 +120,6 @@ func (b *builder) once(name string, value any) error {
 	return nil
 }
 
-// elements reads a whole list written as JSON, or else one element of it.
 func elements(text string) []any {
 	var list []json.RawMessage
 	if strings.HasPrefix(strings.TrimSpace(text), "[") && json.Unmarshal([]byte(text), &list) == nil {
@@ -140,8 +132,7 @@ func elements(text string) []any {
 	return []any{text}
 }
 
-// expand gives the text of an argument: itself, standard input for -, or the file named after @. CSS
-// starts with @ too: @import "x" has spaces and names no file, so it is taken as it is.
+// CSS starts with @ too: @import "x" has spaces and names no file, so it is taken as it is.
 func (b *builder) expand(word string) (string, error) {
 	if word == "-" {
 		data, err := io.ReadAll(b.stdin)
@@ -167,7 +158,6 @@ func (b *builder) expand(word string) (string, error) {
 	return string(data), nil
 }
 
-// globals takes out the flags that every command accepts, wherever they are.
 func globals(args []string) (rest []string, project string, asJSON bool, err error) {
 	for i := 0; i < len(args); i++ {
 		switch {

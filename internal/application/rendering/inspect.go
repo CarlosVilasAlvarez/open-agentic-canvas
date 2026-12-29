@@ -12,7 +12,6 @@ import (
 	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/tokens"
 )
 
-// InspectInput says what to measure.
 type InspectInput struct {
 	Target string         `json:"target" required:"true" doc:"Frame, board or element (cart, cart-error/pay)"`
 	Size   string         `json:"size,omitempty" doc:"Show at this size instead: phone, desktop, 390xauto..."`
@@ -21,13 +20,11 @@ type InspectInput struct {
 	Depth  int            `json:"depth,omitempty" doc:"How many levels below the target to show (default all)"`
 }
 
-// Style is a computed value and the token it matches.
 type Style struct {
 	Value string `json:"v"`
 	Token string `json:"token,omitempty"`
 }
 
-// Node is a measured element with its styles named by tokens.
 type Node struct {
 	ID        string           `json:"id"`
 	Depth     int              `json:"depth"`
@@ -39,12 +36,10 @@ type Node struct {
 	Box       ports.Rect       `json:"box"`
 	Hidden    bool             `json:"hidden,omitempty"`
 	Styles    map[string]Style `json:"styles,omitempty"`
-	// TextStyle is the text style of tokens.json that sets the font.
-	TextStyle string `json:"textStyle,omitempty"`
-	Lines     int    `json:"lines,omitempty"`
+	TextStyle string           `json:"textStyle,omitempty"`
+	Lines     int              `json:"lines,omitempty"`
 }
 
-// InspectOutput is the measured tree.
 type InspectOutput struct {
 	Frame      string      `json:"frame"`
 	Width      int         `json:"width"`
@@ -54,7 +49,6 @@ type InspectOutput struct {
 	Animations []Animation `json:"animations,omitempty"`
 }
 
-// Inspect measures a frame or an element of it.
 func (s *Service) Inspect(ctx context.Context, in InspectInput) (InspectOutput, error) {
 	defer s.demand.begin()()
 	now := s.deps.Workspace.Snapshot()
@@ -86,8 +80,7 @@ func (s *Service) Inspect(ctx context.Context, in InspectInput) (InspectOutput, 
 	return out, nil
 }
 
-// levelsUnder says how far below the element asked for each element is, -1 for those outside it.
-// Positions added by repeats do not have to be written.
+// -1 marks an element outside the one asked for, whose address may omit repeat positions.
 func levelsUnder(elements []Element, address string) []int {
 	exact := slices.ContainsFunc(elements, func(e Element) bool { return e.ID == address })
 	levels := make([]int, len(elements))
@@ -119,7 +112,6 @@ func animationsOf(animations []Animation, nodes []Node) []Animation {
 	return found
 }
 
-// mediaQueries lists the queries of the styles the board is shown with.
 func mediaQueries(now *workspace.Snapshot, doc *workspace.Document) ([]string, error) {
 	source, err := now.Board(doc.Frame.Board)
 	if err != nil {
@@ -136,7 +128,6 @@ func mediaQueries(now *workspace.Snapshot, doc *workspace.Document) ([]string, e
 	return stylesheet.MediaQueries(strings.Join(css, "\n")), nil
 }
 
-// namer writes the styles of an element with the names of the tokens they come from.
 type namer struct {
 	set    *tokens.Set
 	themed bool
@@ -156,7 +147,6 @@ func (n namer) node(e Element, depth int) Node {
 	return node
 }
 
-// textStyle finds the text style by the class or the variable the element uses.
 func (n namer) textStyle(e Element) string {
 	used := slices.Clone(e.Classes)
 	for _, variables := range e.Vars {
@@ -170,10 +160,8 @@ func (n namer) textStyle(e Element) string {
 	return ""
 }
 
-// parted are the properties whose value holds several values that are named one by one.
 var parted = []string{"padding", "margin", "gap", "border-radius"}
 
-// token names a value: each part of a spacing, the color of a border, or the value itself.
 func (n namer) token(property string, e Element) string {
 	value := e.Styles[property]
 	switch {
@@ -189,7 +177,6 @@ func (n namer) token(property string, e Element) string {
 	return n.whole(property, value, e.Vars[property])
 }
 
-// parts names each value of a property that holds several, empty when none has a name.
 func (n namer) parts(property string, e Element) string {
 	parts := strings.Fields(e.Styles[property])
 	named := false
@@ -220,7 +207,6 @@ func (n namer) whole(property, value string, used []string) string {
 	return ""
 }
 
-// match prefers the token whose variable the styles really use.
 func (n namer) match(property, value string, used []string) string {
 	matches := n.set.Match(property, value)
 	for _, name := range matches {

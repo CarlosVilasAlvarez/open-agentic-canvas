@@ -26,10 +26,8 @@ var (
 
 func isRawText(tag string) bool { return tag == "script" || tag == "style" }
 
-// isEscapableRawText reports the elements whose content is text with entities.
 func isEscapableRawText(tag string) bool { return tag == "textarea" || tag == "title" }
 
-// contentIsForeign reports whether the children of the element follow the SVG and MathML rules.
 func contentIsForeign(tag string, foreign bool) bool {
 	if tag == "svg" || tag == "math" {
 		return true

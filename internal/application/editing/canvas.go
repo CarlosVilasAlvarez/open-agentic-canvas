@@ -14,15 +14,12 @@ const (
 	codeFrameState = "canvas.state"
 )
 
-// CanvasInput arranges the canvas.
 type CanvasInput struct {
 	Changes []canvas.Change `json:"changes" required:"true" doc:"ops in order: add-frame{board,size}, matrix{board,sizes,states?,themes?}, update-frame{id}, move-frame{id}, remove-frame{id}, add-section{title}, update-section{id} (choose:true asks the person to pick one of its frames), move-section{id}, remove-section{id}, add-page{title}, update-page{id,title}, remove-page{id}, set-title{title}"`
 }
 
-// CanvasOutput lists the frames that changed.
 type CanvasOutput = Output
 
-// Canvas changes what is on the canvas, all or nothing.
 func (s *Service) Canvas(ctx context.Context, in CanvasInput) (CanvasOutput, error) {
 	if len(in.Changes) == 0 {
 		return Output{}, fault.New(fault.Invalid, codeCanvas, "there are no changes", `Send changes such as [{"op":"add-frame","board":"cart","size":"phone"}]`)
@@ -47,7 +44,6 @@ func (s *Service) Canvas(ctx context.Context, in CanvasInput) (CanvasOutput, err
 	return out, err
 }
 
-// boardsExist refuses a change that shows a board that is not there.
 func boardsExist(s *workspace.Snapshot, changes []canvas.Change) error {
 	for _, change := range changes {
 		if change.Board == "" {
@@ -60,9 +56,8 @@ func boardsExist(s *workspace.Snapshot, changes []canvas.Change) error {
 	return nil
 }
 
-// refusedStates says which of the frames set state that their board does not take.
 func refusedStates(s *workspace.Snapshot, c *canvas.Canvas, frames []string) []workspace.Problem {
-	// An app.json that cannot be read is told as a problem of its own.
+	// An unreadable app.json is reported as a problem of its own.
 	app, _ := s.App()
 	var problems []workspace.Problem
 	for _, id := range frames {

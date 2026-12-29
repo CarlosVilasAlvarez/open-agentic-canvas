@@ -9,11 +9,8 @@ import (
 	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/uikit"
 )
 
-// shownComponents keeps the listing short enough to read.
 const shownComponents = 40
 
-// listComponents reads the components that fit in the listing, base pieces first, and counts
-// the rest.
 func (s *Service) listComponents(ctx context.Context, files []string) ([]uikit.Component, int) {
 	var paths []string
 	for _, name := range files {
@@ -26,7 +23,7 @@ func (s *Service) listComponents(ctx context.Context, files []string) ([]uikit.C
 	})
 	var components []uikit.Component
 	for _, name := range paths[:min(len(paths), shownComponents)] {
-		// One that cannot be read is still there to be drawn.
+		// One that cannot be read is still listed.
 		data, err := s.project.ReadProject(ctx, name)
 		if err != nil || len(data) > maxSheetSize {
 			data = nil

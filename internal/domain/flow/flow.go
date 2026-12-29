@@ -19,7 +19,6 @@ const (
 	codeStart  = "flow.start"
 )
 
-// Flow is a walkthrough from a frame or board.
 type Flow struct {
 	Title string         `json:"title,omitempty"`
 	Start string         `json:"start"`
@@ -45,8 +44,7 @@ type Step struct {
 
 var actionKeys = []string{"tap", "type", "press", "scroll", "expect", "go", "wait", "set"}
 
-// Action returns the kind of the step's action and what it acts on: empty kind for a note.
-// The target of wait is its milliseconds; set has none.
+// An empty kind is a note. The target of wait is in milliseconds; set has none.
 func (s Step) Action() (kind, target string) {
 	named := [][2]string{
 		{"tap", s.Tap}, {"type", s.Type}, {"press", s.Press},
@@ -66,7 +64,6 @@ func (s Step) Action() (kind, target string) {
 	return "", ""
 }
 
-// Parse reads and validates a flow file.
 func Parse(path string, data []byte) (*Flow, error) {
 	f := &Flow{}
 	if err := jsonfile.Strict(data, f); err != nil {
@@ -96,7 +93,6 @@ func plain(values map[string]any) (map[string]any, bool) {
 	return m, ok
 }
 
-// shapeFault names the step when the wrong part is inside one.
 func shapeFault(path string, err error) error {
 	var shape *jsonfile.ShapeError
 	if errors.As(err, &shape) && len(shape.Path) > 1 && shape.Path[0] == "steps" {
@@ -152,7 +148,6 @@ func checkSteps(path string, data []byte) error {
 	return nil
 }
 
-// wrongStep says what is wrong with a step, empty when nothing is.
 func wrongStep(step *jsonfile.Object) string {
 	var actions []string
 	for _, key := range step.Keys() {
@@ -178,7 +173,6 @@ func wrongStep(step *jsonfile.Object) string {
 	return ""
 }
 
-// vacant says whether a value does nothing: absent, "", a wait of zero or less, or an empty set.
 func vacant(v any) bool {
 	switch v := v.(type) {
 	case nil:
@@ -192,5 +186,4 @@ func vacant(v any) bool {
 	return ok && n <= 0
 }
 
-// Encode writes the flow file.
 func (f *Flow) Encode() []byte { return jsonfile.Encode(f) }

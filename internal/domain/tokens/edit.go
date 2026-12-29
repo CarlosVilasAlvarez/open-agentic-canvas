@@ -15,8 +15,7 @@ const (
 	codeExists  = "tokens.exists"
 )
 
-// Update returns a new set with changes keyed by dotted path: nil deletes, an object merges and
-// anything else replaces.
+// In changes, keyed by dotted path, nil deletes, an object merges and anything else replaces.
 func (s *Set) Update(changes map[string]any) (*Set, error) {
 	root := s.root.Clone()
 	ordered, _ := jsonfile.Ordered(changes).(*jsonfile.Object)
@@ -38,7 +37,6 @@ func (s *Set) Update(changes map[string]any) (*Set, error) {
 	return build(s.path, root)
 }
 
-// find walks down existing objects.
 func find(o *jsonfile.Object, parts []string) (*jsonfile.Object, bool) {
 	for _, part := range parts {
 		v, _ := o.Get(part)
@@ -51,7 +49,6 @@ func find(o *jsonfile.Object, parts []string) (*jsonfile.Object, bool) {
 	return o, true
 }
 
-// ensure walks down, creating the missing groups.
 func (s *Set) ensure(o *jsonfile.Object, parts []string) (*jsonfile.Object, error) {
 	for i, part := range parts {
 		v, exists := o.Get(part)
@@ -89,8 +86,6 @@ func merge(parent *jsonfile.Object, key string, value any) {
 	}
 }
 
-// Rename moves a token or a group to another dotted path, with the references to it and the
-// theme overrides of it.
 func (s *Set) Rename(from, to string) (*Set, error) {
 	if from == to || strings.HasPrefix(to, from+".") {
 		return nil, badValue(s.path, []string{from}, "cannot be renamed to "+to)
@@ -147,7 +142,6 @@ func (s *Set) move(root *jsonfile.Object, from, to string) error {
 	return nil
 }
 
-// retarget rewrites {from} and {from.x} in every value.
 func retarget(o *jsonfile.Object, from, to string) {
 	for _, key := range o.Keys() {
 		switch v, _ := o.Get(key); v := v.(type) {

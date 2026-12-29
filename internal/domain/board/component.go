@@ -18,23 +18,18 @@ const (
 	codePropValue   = "component.prop_value"
 )
 
-// Component is a reusable piece with props.
 type Component struct {
 	source
-	// Props are the declared props by name.
 	Props map[string]Prop
-	// Slots are the places for children by name; the unnamed one is empty.
+	// The unnamed slot is the empty string.
 	Slots []string
 }
 
-// Prop is one declared prop.
 type Prop struct {
-	Default any `json:"default"`
-	// Values lists the choices, when there are only some.
-	Values []any `json:"values,omitempty"`
+	Default any   `json:"default"`
+	Values  []any `json:"values,omitempty"`
 }
 
-// ParseComponent reads the file of a component.
 func ParseComponent(name, path, text string) (*Component, error) {
 	src, data, err := parseSource(name, path, text, "data-props")
 	if err != nil {
@@ -75,19 +70,16 @@ func readProp(declared any) Prop {
 	return Prop{Default: value, Values: values}
 }
 
-// value is what a name holds while a component is built: a value known now, or the source of an
-// expression that only the running board can evaluate.
+// value is known now, or live: the source of an expression for the running board.
 type value struct {
 	known any
 	live  string
 }
 
-// goesToRoot tells whether an attribute of an instance belongs to its root element.
 func goesToRoot(name string) bool {
 	return name == "class" || name == "style" || strings.HasPrefix(name, "data-") || strings.HasPrefix(name, "aria-")
 }
 
-// propValues reads the props an instance passes. The attributes are already filled in.
 func (c *Component) propValues(instance *markup.Node) (map[string]value, error) {
 	values := map[string]value{}
 	for name, prop := range c.Props {
@@ -110,7 +102,7 @@ func (c *Component) propValues(instance *markup.Node) (map[string]value, error) 
 	return values, nil
 }
 
-// propNamed finds a prop by its attribute: HTML ignores case, so onSale is on-sale or onsale.
+// HTML ignores case in attribute names: prop onSale is written on-sale or onsale.
 func (c *Component) propNamed(attribute string) (string, bool) {
 	flat := func(name string) string { return strings.ToLower(strings.ReplaceAll(name, "-", "")) }
 	for name := range c.Props {
@@ -128,7 +120,6 @@ func (c *Component) propList() string {
 	return strings.Join(slices.Sorted(maps.Keys(c.Props)), ", ")
 }
 
-// read turns the text of an attribute into the type of the prop.
 func (p Prop) read(attr markup.Attr) (value, error) {
 	if live, ok, err := liveSource(attr.Value); ok || err != nil {
 		return value{live: live}, err
@@ -176,7 +167,6 @@ func list(values []any) string {
 	return strings.Join(texts, ", ")
 }
 
-// liveSource joins a text with holes into one expression. It says false when it has no holes.
 func liveSource(text string) (string, bool, error) {
 	if !strings.Contains(text, "{{") {
 		return "", false, nil

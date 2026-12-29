@@ -1,6 +1,3 @@
-// Where everything goes, in world units: the frames of a section in one row, and sections in reading
-// order, next to each other as long as the page then fills a screen better.
-
 import type { Rect } from './camera.ts';
 
 export const FRAME_GAP = 80;
@@ -8,16 +5,13 @@ export const SECTION_GAP = 120;
 export const COLUMN_GAP = 240;
 export const HEADING_HEIGHT = 80;
 export const NOTE_LINE_HEIGHT = 40;
-/** Room between a heading and its frames, where the frame titles sit. */
 export const LABEL_ROOM = 96;
 
 const NOTE_MIN_WIDTH = 600;
 const NOTE_MAX_WIDTH = 1200;
 const NOTE_CHAR_WIDTH = 14;
 const HEADING_CHAR_WIDTH = 30;
-/** Room for the Compare link next to the title of a section. */
 const COMPARE_WIDTH = 360;
-/** The shape of the screen that a page should fill. */
 const SCREEN_ASPECT = 1.6;
 
 export interface SectionSizes {
@@ -52,7 +46,6 @@ function noteLines(note: string, width: number): number {
   return note === '' ? 0 : Math.ceil((note.length * NOTE_CHAR_WIDTH) / width);
 }
 
-/** A section with its frames around its own corner. */
 interface Block {
   section: PlacedSection;
   frames: PlacedFrame[];
@@ -88,7 +81,6 @@ interface Arrangement {
   height: number;
 }
 
-/** Puts blocks side by side in rows no wider than the limit, unless one alone is. */
 function arrange(blocks: readonly Block[], limit: number): Arrangement {
   const corners: Arrangement['corners'] = [];
   let [left, top, width, height] = [0, 0, 0, 0];
@@ -105,10 +97,8 @@ function arrange(blocks: readonly Block[], limit: number): Arrangement {
   return { corners, width, height };
 }
 
-/** How large a page can be shown whole. */
 const scaleOf = ({ width, height }: Arrangement) => 1 / Math.max(width / SCREEN_ASPECT, height);
 
-/** The arrangement that is shown largest; of two alike, the one with fewer columns. */
 function best(blocks: readonly Block[]): Arrangement {
   const widest = Math.max(0, ...blocks.map(({ width }) => width));
   let found = arrange(blocks, widest);

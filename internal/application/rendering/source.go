@@ -10,27 +10,23 @@ import (
 	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/stylesheet"
 )
 
-// sheet is one source file as the static checks read it.
 type sheet struct {
-	path string
-	// css are the declarations of its style elements and attributes.
+	path     string
 	css      []stylesheet.Declaration
 	elements []*markup.Node
-	// scripts is the text of its scripts, the state declaration left out.
-	scripts string
-	// name and board or component are set for those that could be parsed.
+	scripts  string
+	// board and component are both nil for the style sheet.
 	name      string
 	board     *board.Board
 	component *board.Component
 }
 
-// parsedSheet is a sheet and the document it is read from.
 type parsedSheet struct {
 	sheet sheet
 	doc   *markup.Document
 }
 
-// parse reads a board or component, nil for what cannot be read: told as a file problem.
+// nil for a file that cannot be read, which is reported as a file problem.
 func parse(now *workspace.Snapshot, path string) *parsedSheet {
 	name := strings.TrimSuffix(path[strings.Index(path, "/")+1:], ".html")
 	read := sheet{path: path, name: name}
@@ -50,7 +46,6 @@ func parse(now *workspace.Snapshot, path string) *parsedSheet {
 	return &parsedSheet{read, c.Doc}
 }
 
-// readSheet returns nil for a file that is not there or cannot be read.
 func readSheet(now *workspace.Snapshot, path string) *sheet {
 	if path == workspace.StylesFile {
 		file, ok := now.File(path)
@@ -78,7 +73,7 @@ func content(node *markup.Node) string {
 	return b.String()
 }
 
-// inline reads a style attribute. Its holes would pass for the braces of a rule.
+// The {{ }} holes of a style attribute would be read as the braces of a rule.
 func inline(node *markup.Node) []stylesheet.Declaration {
 	style, _ := node.Attr("style")
 	return stylesheet.ScanInline(hole.ReplaceAllString(style, "0"))
@@ -102,7 +97,6 @@ func (s *sheet) add(node *markup.Node) {
 	}
 }
 
-// sheetsFor reads the files of a scope, and the components that its boards use.
 func sheetsFor(now *workspace.Snapshot, files []string) []sheet {
 	var sheets []sheet
 	queue := slices.Clone(files)

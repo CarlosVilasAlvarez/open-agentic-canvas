@@ -21,13 +21,11 @@ const (
 	codeElement = "element.missing"
 )
 
-// overrides change how a frame is shown for one request.
 type overrides struct {
 	size, theme string
 	state       map[string]any
 }
 
-// view is what is looked at: a built frame, and perhaps one element of it.
 type view struct {
 	frame canvas.Frame
 	doc   *workspace.Document
@@ -37,7 +35,6 @@ type view struct {
 	rev int
 }
 
-// view finds what a target shows, with the overrides applied to its frame.
 func (s *Service) view(now *workspace.Snapshot, name string, o overrides) (view, error) {
 	found, err := target.Resolve(now, name)
 	if err != nil {
@@ -73,7 +70,6 @@ func (s *Service) view(now *workspace.Snapshot, name string, o overrides) (view,
 	return v, err
 }
 
-// check refuses a size or theme that does not exist.
 func (o overrides) check(now *workspace.Snapshot) error {
 	if o.size != "" {
 		if _, err := canvas.ParseSize(o.size); err != nil {
@@ -116,8 +112,6 @@ func checkTheme(now *workspace.Snapshot, theme string) error {
 	return fault.Newf(fault.Invalid, codeTheme, "there is no theme %q", theme).WithFix("Themes: %s", known)
 }
 
-// checkOverride refuses what the board does not take, which would change nothing or show what
-// cannot be.
 func checkOverride(now *workspace.Snapshot, name string, state map[string]any) error {
 	b, err := now.Board(name)
 	if err != nil {
@@ -133,8 +127,7 @@ func checkOverride(now *workspace.Snapshot, name string, state map[string]any) e
 	return nil
 }
 
-// elementOf checks that the frame has the element, so that a wrong name is told before any page is
-// opened.
+// Checked here so that a wrong name fails before any page is opened.
 func elementOf(doc *workspace.Document, address string) (string, error) {
 	var names []string
 	for _, root := range doc.Content {

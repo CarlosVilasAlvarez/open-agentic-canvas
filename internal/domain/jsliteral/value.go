@@ -2,37 +2,33 @@ package jsliteral
 
 import "strings"
 
-// Type says what a value is.
 type Type uint8
 
-// The types of values.
 const (
-	// Unread is anything that would have to be run: a call, a variable, a function, a spread.
+	// Anything that would have to be run: a call, a variable, a function, a spread.
 	Unread Type = iota
 	Text
 	Num
-	// Word is true, false, null or undefined.
+	// true, false, null or undefined.
 	Word
 	Object
 	List
 )
 
-// Value is one literal value.
 type Value struct {
-	Type Type
-	// Text is the content of a text, a number or a word.
+	Type    Type
 	Text    string
 	Entries []Entry
 	Items   []Value
 }
 
-// Entry is one member of an object. The key of a spread starts with "...".
+// The key of a spread starts with "...".
 type Entry struct {
 	Key   string
 	Value Value
 }
 
-// Get returns the last member of that name, as JavaScript would.
+// The last duplicate key wins, as in JavaScript.
 func (v Value) Get(key string) (Value, bool) {
 	for i := len(v.Entries) - 1; i >= 0; i-- {
 		if v.Entries[i].Key == key {
@@ -50,7 +46,7 @@ type parser struct {
 	at     int
 }
 
-// Parse reads the value that starts at tokens[at], and returns where it ends.
+// Parse also returns the index of the token after the value.
 func Parse(tokens []Token, at int) (Value, int) {
 	p := &parser{tokens: tokens, at: at}
 	v := p.value(0)
@@ -102,8 +98,7 @@ func (p *parser) scalar() Value {
 	return Value{}
 }
 
-// member reads a value and what follows it up to the next separator: a type assertion keeps it,
-// anything else makes it an expression that cannot be read.
+// A type assertion keeps the value; anything else after it makes it Unread.
 func (p *parser) member(depth int) Value {
 	v := p.value(depth)
 	switch t := p.peek(); {
@@ -121,10 +116,9 @@ func isEnd(t Token) bool {
 	return t.Kind == Punct && (t.Text == "," || t.Text == "}" || t.Text == "]" || t.Text == ")" || t.Text == ";")
 }
 
-// skip passes over an expression, leaving the separator that ends it.
 func (p *parser) skip() { p.skipUntil("([{", ")]}") }
 
-// skipType also counts angle brackets, whose commas do not end a type.
+// Angle brackets count too: their commas do not end a type.
 func (p *parser) skipType() { p.skipUntil("([{<", ")]}>") }
 
 func (p *parser) skipUntil(opening, closing string) {
@@ -143,7 +137,7 @@ func (p *parser) skipUntil(opening, closing string) {
 	}
 }
 
-// separator passes the comma after a member, or any stray closer that would stall the reading.
+// Always consumes a token, or a stray closer would stall the reading.
 func (p *parser) separator(closer string) (closed bool) {
 	t := p.peek()
 	p.at++

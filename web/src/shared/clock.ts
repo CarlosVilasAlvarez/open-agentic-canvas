@@ -1,10 +1,3 @@
-/**
- * The time a board lives in. It replaces the timers, animation frames and dates of the page before
- * any design code runs, so the host can pause, slow down or step everything that moves.
- *
- * It is `live` (follows real time at a rate), or `manual` (moves only through `advance`).
- */
-
 interface Timer {
   readonly id: number;
   readonly run: () => void;
@@ -16,13 +9,11 @@ type Frame = (time: number) => void;
 
 const FRAME_MS = 1000 / 60;
 
-/** The parts of the page the clock replaces. */
 export interface Native {
   now(): number;
   setTimeout(run: () => void, delay: number): number;
   clearTimeout(id: number): void;
   requestAnimationFrame(run: Frame): number;
-  /** Says that a callback failed, the way the page itself would. */
   reportError(error: unknown): void;
 }
 
@@ -78,7 +69,7 @@ export class Clock {
     this.#requestFrame();
   }
 
-  /** Moves a paused clock forward one frame at a time and calls `tick` after each. */
+  /** Only for a paused clock. */
   advance(milliseconds: number, tick: () => void): void {
     const end = this.#base + milliseconds;
     while (this.#base < end) {
@@ -124,7 +115,6 @@ export class Clock {
     this.#since = this.#native.now();
   }
 
-  /** Asks for one real timer, for the earliest of ours. */
   #schedule(): void {
     if (this.#wake !== null) {
       this.#native.clearTimeout(this.#wake);

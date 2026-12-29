@@ -12,10 +12,8 @@ import (
 	"github.com/nemetoncollective/open-agentic-canvas/internal/application/workspace"
 )
 
-// quietTime is how long nobody must have asked for anything before pictures are prepared.
 const quietTime = 500 * time.Millisecond
 
-// pending is the frames with work left in the background, the latest changes on top.
 type pending struct {
 	mutex sync.Mutex
 	stack []string
@@ -45,7 +43,6 @@ func (p *pending) pop() (string, bool) {
 	return id, true
 }
 
-// each does the work of every frame, as they come, until the context ends.
 func (p *pending) each(ctx context.Context, work func(ctx context.Context, frameID string)) {
 	for ctx.Err() == nil {
 		if id, ok := p.pop(); ok {
@@ -59,14 +56,12 @@ func (p *pending) each(ctx context.Context, work func(ctx context.Context, frame
 	}
 }
 
-// demand knows whether someone is waiting for the browser.
 type demand struct {
 	mutex  sync.Mutex
 	active int
 	last   time.Time
 }
 
-// begin counts one who waits, until the returned function is called.
 func (d *demand) begin() (end func()) {
 	d.count(1)
 	return func() { d.count(-1) }
@@ -79,7 +74,6 @@ func (d *demand) count(by int) {
 	d.last = time.Now()
 }
 
-// wait is how long it is too early for work that nobody waits for.
 func (d *demand) wait() time.Duration {
 	d.mutex.Lock()
 	defer d.mutex.Unlock()
@@ -89,9 +83,6 @@ func (d *demand) wait() time.Duration {
 	return quietTime - time.Since(d.last)
 }
 
-// Follow measures the frames that grow with their content, after every change and newest first,
-// until the context ends. A frame that cannot be measured stays unknown: check says why. Once
-// someone watches the canvas, it also has the picture of every frame ready before it is looked at.
 func (s *Service) Follow(ctx context.Context) {
 	cancel := s.deps.Workspace.Subscribe(func(event workspace.Event) {
 		s.unmeasured.push(s.framesWhere(event.After, s.growsUnmeasured))
@@ -105,14 +96,13 @@ func (s *Service) Follow(ctx context.Context) {
 	loops.Wait()
 }
 
-// Watch says that someone is looking at the canvas.
 func (s *Service) Watch() {
 	if !s.watched.Swap(true) {
 		s.unprepared.push(s.framesWhere(s.deps.Workspace.Snapshot(), s.wantsPicture))
 	}
 }
 
-// framesWhere lists the frames whose document fits, the first on the canvas last.
+// Backwards, so that the stack pops the first frame of the canvas first.
 func (s *Service) framesWhere(now *workspace.Snapshot, fits func(*workspace.Document) bool) []string {
 	c, err := now.Canvas()
 	if err != nil {
@@ -138,7 +128,6 @@ func (s *Service) wantsPicture(doc *workspace.Document) bool {
 	return s.watched.Load() && !tried
 }
 
-// prepare makes the picture of a frame when nobody else needs the browser.
 func (s *Service) prepare(ctx context.Context, frameID string) {
 	for wait := s.demand.wait(); wait > 0; wait = s.demand.wait() {
 		select {

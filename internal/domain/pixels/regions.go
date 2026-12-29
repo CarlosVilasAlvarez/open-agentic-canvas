@@ -7,18 +7,16 @@ import (
 )
 
 const (
-	// cell is the grid the differences are grouped on: closer ones become one region.
+	// Differences closer than a cell become one region.
 	cell       = 8
 	maxRegions = 12
 )
 
-// Grid marks the cells that hold a difference.
 type Grid struct {
 	columns, rows int
 	set           []bool
 }
 
-// regions boxes the pixels that differ, joining those that are near each other.
 func (r Result) regions() []Rect {
 	width := r.Width
 	g := Grid{columns: (width + cell - 1) / cell, rows: (r.Height + cell - 1) / cell}
@@ -38,8 +36,7 @@ func (r Result) regions() []Rect {
 	return found[:min(len(found), maxRegions)]
 }
 
-// take clears the connected cells from one and returns the area they cover, in pixels. Cells one
-// apart are connected.
+// Cells one apart are connected.
 func (g *Grid) take(start int) Rect {
 	left, top, right, bottom := g.columns, g.rows, 0, 0
 	stack := []int{start}
@@ -67,7 +64,6 @@ func (g *Grid) spread(stack []int, from image.Point) []int {
 	return stack
 }
 
-// tight shrinks a box of cells to the pixels that differ inside it.
 func (r Result) tight(box Rect) Rect {
 	left, top, right, bottom := r.Width, r.Height, 0, 0
 	for y := box.Y; y < min(box.Y+box.Height, r.Height); y++ {

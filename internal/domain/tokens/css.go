@@ -6,7 +6,6 @@ import (
 	"strings"
 )
 
-// CSS writes the variables of the set, its themes and one class per text style.
 func (s *Set) CSS() string {
 	var b strings.Builder
 	b.WriteString(":root{")
@@ -30,7 +29,6 @@ func (s *Set) CSS() string {
 	return b.String()
 }
 
-// asCSS writes references as variables.
 func asCSS(value string) string {
 	return reference.ReplaceAllStringFunc(value, func(match string) string {
 		return "var(--" + cssName(match[1:len(match)-1]) + ")"

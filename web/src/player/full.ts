@@ -2,13 +2,11 @@ import { byId } from '../shared/dom.ts';
 import { LEFT_FULL } from '../shared/messages.ts';
 import { source } from './source.ts';
 
-/** How long the controls stay in sight, for the person to learn where they are. */
+/** Milliseconds the controls stay in sight. */
 const HINT = 2500;
 
-/** On the canvas, which has asked for the monitor itself and takes this page away at the end. */
 export const isInCanvas = source.hasCanvas && window.parent !== window;
 
-/** The mode in which the design has the whole monitor. */
 export class FullScreen {
   readonly #button: HTMLButtonElement;
   readonly #changed: () => void;
@@ -45,7 +43,6 @@ export class FullScreen {
     }
   }
 
-  /** Fills the window from the start: whoever opened this has the monitor, or cannot have it. */
   begin(): void {
     this.#set(true);
   }
@@ -60,7 +57,6 @@ export class FullScreen {
     }
   }
 
-  /** Shows the controls for a moment. */
   #hint(): void {
     document.body.classList.add('hint');
     window.clearTimeout(this.#timer);

@@ -1,4 +1,3 @@
-// Turns the page as it is now into the content of a board.
 import { Assets } from './assets.ts';
 import type { Asset } from './assets.ts';
 import { Defaults } from './computed.ts';
@@ -45,7 +44,6 @@ const picture = (src: string, element: Element): Tree => {
   };
 };
 
-/** What cannot be copied keeps its place: a picture of it, or an empty box of its size. */
 function standIn(element: Element, walk: Walk): Tree | null {
   const { width, height } = element.getBoundingClientRect();
   if (width <= 2 || height <= 2) return null;
@@ -76,7 +74,6 @@ function keepLook(element: Element, tree: Tree, walk: Walk): Tree {
 
 type Rewrite = (element: Element, value: string, walk: Walk) => string;
 
-/** The attributes that point at something, by tag and name. */
 const REWRITES = new Map<string, Rewrite>([
   [
     'img src',
@@ -108,7 +105,6 @@ function attributesOf(element: Element, walk: Walk): [string, string][] {
   return kept;
 }
 
-/** What a field holds now is part of how the page looks. */
 function current(element: Element, tree: Tree): void {
   if (
     element instanceof HTMLInputElement &&
@@ -140,7 +136,6 @@ function copy(node: Node, walk: Walk): Tree | string | null {
   return tree;
 }
 
-/** The element that stands for <html> and <body>. */
 function rootOf(walk: Walk): Tree {
   const { body, documentElement } = document;
   const classes = [PAGE, documentElement.className, body.className]
@@ -155,7 +150,7 @@ function rootOf(walk: Walk): Tree {
   return { tag: 'div', attributes, children };
 }
 
-/** What <body> looked like, which a div does not get from the browser. */
+/** The look of <body>, which the div that replaces it does not get from the browser. */
 function baseCss(): string {
   const style = getComputedStyle(document.body);
   const background = [document.documentElement, document.body]

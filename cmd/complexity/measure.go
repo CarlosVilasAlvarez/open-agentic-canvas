@@ -6,8 +6,7 @@ import (
 	"go/types"
 )
 
-// measurer computes the cognitive complexity of a function as SonarSource defines it, with the
-// same results as gocognit, and collects the functions it refers to.
+// Cognitive complexity as SonarSource defines it, with the same results as gocognit.
 type measurer struct {
 	info       *types.Info
 	own        int
@@ -27,7 +26,6 @@ func (m *measurer) walk(root ast.Node, nesting int) {
 	})
 }
 
-// visit measures the node and reports whether its children are still to be walked.
 func (m *measurer) visit(node ast.Node, nesting int) bool {
 	switch n := node.(type) {
 	case *ast.IfStmt:
@@ -64,13 +62,11 @@ func (m *measurer) visit(node ast.Node, nesting int) bool {
 	return false
 }
 
-// structure counts one control structure, plus one for each level it is nested in.
 func (m *measurer) structure(nesting int) {
 	m.own += 1 + nesting
 	m.nestable++
 }
 
-// nest counts a structure whose body is one level deeper than its header.
 func (m *measurer) nest(nesting int, body *ast.BlockStmt, header ...ast.Node) {
 	m.structure(nesting)
 	for _, part := range header {
@@ -81,7 +77,7 @@ func (m *measurer) nest(nesting int, body *ast.BlockStmt, header ...ast.Node) {
 	m.walk(body, nesting+1)
 }
 
-// branches walks an if statement; each else costs one, whatever its nesting.
+// Each else costs one, whatever its nesting.
 func (m *measurer) branches(n *ast.IfStmt, nesting int) {
 	if n.Init != nil {
 		m.walk(n.Init, nesting)
@@ -99,7 +95,7 @@ func (m *measurer) branches(n *ast.IfStmt, nesting int) {
 	m.walk(n.Else, nesting+1)
 }
 
-// logical counts one for each run of the same operator: `a && b && c` is 1, `a && b || c` is 2.
+// One point per run of the same operator: `a && b && c` is 1, `a && b || c` is 2.
 func (m *measurer) logical(root *ast.BinaryExpr, nesting int) {
 	last := token.ILLEGAL
 	var flatten func(operand ast.Expr)
@@ -121,7 +117,6 @@ func (m *measurer) logical(root *ast.BinaryExpr, nesting int) {
 
 func isLogical(n *ast.BinaryExpr) bool { return n.Op == token.LAND || n.Op == token.LOR }
 
-// stmt and expr turn an absent part of a statement into a nil ast.Node.
 func stmt(part ast.Stmt) ast.Node {
 	if part == nil {
 		return nil

@@ -1,12 +1,5 @@
 #!/usr/bin/env node
-//
-// Verifies that the Go code has no dead functions: each one must be reachable from a binary
-// (cmd/*) or from the integration tests, which drive the app through a few seams of its own
-// (`app.With*`, `RunOnce`, ...). A function only its unit tests call is dead. Test support
-// packages are out of scope. The rule is zero, so the check needs no baseline.
-//
-// The decision lives in scripts/dead-code.mjs. The web app has the same rule, checked by knip
-// (knip.json). Needs go on the PATH. Run from the repo root via `make lint`.
+// Integration tests count as users.
 
 import { execFileSync } from 'node:child_process';
 import { dirname, resolve } from 'node:path';

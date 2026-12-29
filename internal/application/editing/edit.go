@@ -22,14 +22,13 @@ const (
 	changesExample = `Send changes such as [{"at":"pay","text":"Pay now"}]`
 )
 
-// Move says where an element goes. Set exactly one.
+// Exactly one field must be set.
 type Move struct {
 	Before string `json:"before,omitempty" doc:"element it goes before"`
 	After  string `json:"after,omitempty" doc:"element it goes after"`
 	Into   string `json:"into,omitempty" doc:"element it goes into, last"`
 }
 
-// Change is one change of an edit: an element and what to do to it, or a find and replace.
 type Change struct {
 	At      string         `json:"at,omitempty" doc:"element name, such as pay; default the element of the target"`
 	Text    *string        `json:"text,omitempty" doc:"new text of an element without child elements"`
@@ -48,13 +47,11 @@ type Change struct {
 	All     bool           `json:"all,omitempty" doc:"replace every occurrence of find"`
 }
 
-// EditInput changes one file.
 type EditInput struct {
 	Target  string   `json:"target" required:"true" doc:"board (cart), element (cart/pay), component (c-button) or path (styles.css)"`
 	Changes []Change `json:"changes" required:"true" doc:"applied in order, all or nothing; names are those from before the call, or data-ids inserted by an earlier change"`
 }
 
-// EditOutput says what was edited.
 type EditOutput = Output
 
 func (c Change) isElement() bool {
@@ -70,7 +67,6 @@ func (c Change) restyles() bool {
 	return c.Text != nil || len(c.Attrs) > 0 || len(c.Style) > 0 || c.Class != ""
 }
 
-// check refuses a change that says nothing, or two things that undo each other.
 func (c Change) check() error {
 	wrong := func(message, fix string) error { return fault.New(fault.Invalid, codeChange, message, fix) }
 	textual := c.Find != "" || c.Replace != nil || c.All
@@ -93,7 +89,6 @@ func (c Change) check() error {
 	return nil
 }
 
-// Edit changes elements or text of one file, all or nothing.
 func (s *Service) Edit(ctx context.Context, in EditInput) (EditOutput, error) {
 	if len(in.Changes) == 0 {
 		return Output{}, fault.New(fault.Invalid, codeChange, "there are no changes", changesExample)

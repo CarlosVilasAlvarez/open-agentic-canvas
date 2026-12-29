@@ -16,7 +16,6 @@ var (
 	classWord = regexp.MustCompile(`(?:^|[^\w-])(text-[\w-]+)`)
 )
 
-// translated lists the edits that replace the first group of each match that the names translate.
 func translated(text string, offset int, pattern *regexp.Regexp, names map[string]string) []markup.Edit {
 	var edits []markup.Edit
 	for _, m := range pattern.FindAllStringSubmatchIndex(text, -1) {
@@ -27,7 +26,6 @@ func translated(text string, offset int, pattern *regexp.Regexp, names map[strin
 	return edits
 }
 
-// classEdits renames the text classes in the class attributes of a file.
 func classEdits(doc *markup.Document, names map[string]string) []markup.Edit {
 	var edits []markup.Edit
 	for node := range doc.Elements() {
@@ -39,7 +37,6 @@ func classEdits(doc *markup.Document, names map[string]string) []markup.Edit {
 	return edits
 }
 
-// retoken rewrites the uses of renamed tokens in a file with styles.
 func retoken(b *batch, path string, names map[string]string) error {
 	text := b.text(path)
 	edits := translated(text, 0, variableUse, names)
@@ -50,7 +47,6 @@ func retoken(b *batch, path string, names map[string]string) error {
 	return b.edit(path, edits)
 }
 
-// themed lists the paths that themes give values to.
 func themed(set *tokens.Set) []string {
 	var paths []string
 	for _, theme := range set.Themes() {
@@ -61,7 +57,6 @@ func themed(set *tokens.Set) []string {
 	return paths
 }
 
-// grouped writes one line per first segment of the paths, in the order of the file.
 func grouped(list []tokens.Token) []string {
 	var lines []string
 	group := ""
@@ -84,7 +79,6 @@ func grouped(list []tokens.Token) []string {
 	return lines
 }
 
-// listing is the compact text of the tokens.
 func listing(set *tokens.Set) string {
 	lines := grouped(set.All())
 	var styles []string

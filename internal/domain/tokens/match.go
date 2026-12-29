@@ -8,7 +8,6 @@ import (
 	"strings"
 )
 
-// category is what a CSS property takes and what a group holds.
 type category int
 
 const (
@@ -35,7 +34,6 @@ var propertyRules = []struct {
 	{regexp.MustCompile(`^((padding|margin|inset|scroll-padding|scroll-margin)(-.+)?|((row|column)-)?gap|top|right|bottom|left|((min|max)-)?(width|height|inline-size|block-size))$`), spacing},
 }
 
-// groups lists what the familiar group names fit. A name containing "size" also fits font-size.
 var groups = map[string][]category{
 	"color": {color}, "colors": {color},
 	"space": {spacing}, "spacing": {spacing},
@@ -55,7 +53,6 @@ func propertyCategory(property string) category {
 	return unknown
 }
 
-// fits says whether a token of this group may stand for a value of the property.
 func fits(group, value string, wanted category) bool {
 	if known, ok := groups[group]; ok {
 		return slices.Contains(known, wanted)
@@ -74,7 +71,6 @@ func fits(group, value string, wanted category) bool {
 	return false
 }
 
-// Match returns the names of the tokens whose value equals a value of a CSS property.
 func (s *Set) Match(property, value string) []string {
 	wanted := propertyCategory(strings.ToLower(property))
 	if wanted == unknown {
@@ -104,7 +100,6 @@ func (s *Set) textSizes(target string) []string {
 	return names
 }
 
-// canonical writes equal values of a category the same way.
 func canonical(c category, value string) string {
 	value = strings.ToLower(strings.Join(strings.Fields(value), " "))
 	switch c {

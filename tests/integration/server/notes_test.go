@@ -21,13 +21,11 @@ import (
 // A button in the top left corner, so that a place of the frame is known to be on it.
 const payBoard = `<main data-id="page"><button data-id="pay" style="display:block;width:200px;height:60px">Pay</button></main>`
 
-// say posts a note the way the person's own page does.
 func say(t *testing.T, url, note string) answer {
 	t.Helper()
 	return do(t, "POST", url+"/view/notes", note, map[string]string{"Content-Type": "application/json", "Origin": url})
 }
 
-// said posts a note that has to be taken.
 func said(t *testing.T, url, note string) noting.Note {
 	t.Helper()
 	got := say(t, url, note)
@@ -38,7 +36,6 @@ func said(t *testing.T, url, note string) noting.Note {
 	return left
 }
 
-// seenByThePerson are the notes as the viewer gets them.
 func seenByThePerson(t *testing.T, url string) []noting.Note {
 	t.Helper()
 	got := do(t, "GET", url+"/view/notes", "", nil)
@@ -54,7 +51,6 @@ type ran struct {
 	exit      int
 }
 
-// later runs the command line in the background.
 func (p *project) later(args ...string) <-chan ran {
 	done := make(chan ran, 1)
 	go func() {
@@ -64,7 +60,6 @@ func (p *project) later(args ...string) <-chan ran {
 	return done
 }
 
-// stillWaiting gives a command the time to be seen waiting.
 func stillWaiting(t *testing.T, done <-chan ran) {
 	t.Helper()
 	select {
@@ -248,7 +243,6 @@ func TestNotes_keepEveryOneWhenPersonAndAgentWriteAtOnce(t *testing.T) {
 	check(seenByThePerson(t, p.url()))
 }
 
-// A server told to leave does not sit out the wait of an agent, nor leaves it without an answer.
 func TestNotes_waitingEndsWhenTheServerStops(t *testing.T) {
 	p := newProject(t)
 	p.ok("status")
@@ -275,7 +269,6 @@ func TestNotes_tickingNeverHidesAChangeOfMindThatWasNotRead(t *testing.T) {
 	url := p.url()
 	said(t, url, `{"kind":"choice","frame":"cart-b"}`)
 	p.ok("notes")
-	// The person changes their mind while the agent is still keeping the first choice.
 	changed := said(t, url, `{"kind":"choice","frame":"cart-c"}`)
 	_, errs, exit := p.run("", "notes", "--done", "1")
 	if exit != 1 || !strings.HasPrefix(errs, "note.unread: ") {

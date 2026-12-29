@@ -65,7 +65,6 @@ type record struct {
 	Token string `json:"token"`
 }
 
-// authorised are the headers of a caller of the operations.
 func (p *project) authorised(more map[string]string) map[string]string {
 	p.t.Helper()
 	info, ok := p.record()
@@ -80,11 +79,9 @@ func (p *project) authorised(more map[string]string) map[string]string {
 type project struct {
 	t    *testing.T
 	root string
-	// port is the OAC_PORT of its commands, empty for none.
 	port string
 }
 
-// newProject makes an initialised folder whose server is ended when the test is, however it ends.
 func newProject(t *testing.T) *project {
 	t.Helper()
 	root, err := filepath.EvalSymlinks(t.TempDir())
@@ -242,7 +239,7 @@ func TestCommandLine_startsReusesAndStopsTheServer(t *testing.T) {
 	}
 }
 
-// alive says whether a process exists and has not merely to be collected.
+// A zombie, not yet collected, does not count.
 func alive(pid int) bool {
 	status, err := os.ReadFile("/proc/" + strconv.Itoa(pid) + "/stat")
 	return err == nil && !strings.Contains(string(status), ") Z ")
@@ -305,7 +302,6 @@ func TestCommandLine_startsOneServerForClientsThatRace(t *testing.T) {
 	}
 }
 
-// foreground runs `oac serve` as a child of the test and returns how it ends.
 func (p *project) foreground(ctx context.Context, args ...string) (ended <-chan error, address string) {
 	p.t.Helper()
 	command := p.command(ctx, append([]string{"serve"}, args...)...)
@@ -355,8 +351,7 @@ func TestServe_leavesAfterTheIdleTimeButNotWhileWatched(t *testing.T) {
 	}
 }
 
-// subscribe returns the lines of the event stream once it is connected; the channel closes when
-// the context ends.
+// subscribe returns the lines of the event stream once it is connected.
 func subscribe(t *testing.T, ctx context.Context, url string) <-chan string {
 	t.Helper()
 	request, err := http.NewRequestWithContext(ctx, http.MethodGet, url+"/view/events", nil)
@@ -526,7 +521,6 @@ func TestServer_writesNothingThroughALinkOfTheProject(t *testing.T) {
 	}
 }
 
-// outcome waits for a server run in the foreground to end.
 func outcome(t *testing.T, ended <-chan error) error {
 	t.Helper()
 	select {

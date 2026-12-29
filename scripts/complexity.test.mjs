@@ -1,5 +1,3 @@
-// Run via `make test-unit`.
-
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 

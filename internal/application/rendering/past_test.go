@@ -66,7 +66,6 @@ func TestScreenshot_ofThePast(t *testing.T) {
 	}
 }
 
-// atWidths answers a problem of the element p at some widths, and none in the frames themselves.
 func atWidths(from, to int) func(ports.PageSpec, string) (any, error) {
 	return func(spec ports.PageSpec, expression string) (any, error) {
 		switch {
@@ -159,7 +158,6 @@ func TestCheck_variantsDoNotRepeatTheValuesOfTheirBoard(t *testing.T) {
 	}
 }
 
-// A section to choose in may hold designs of their own, whose values are as real as any.
 func TestCheck_countsTheValuesOfDesignsOfferedThatAreNoCopies(t *testing.T) {
 	const board = `<style>.a{margin:13px}</style><main class="a">a</main>`
 	f := open(t, map[string]string{

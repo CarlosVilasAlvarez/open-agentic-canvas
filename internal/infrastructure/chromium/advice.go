@@ -18,18 +18,16 @@ const (
 	chromePage  = "https://www.google.com/chrome/"
 )
 
-// installers are the commands by the ID that /etc/os-release gives a distribution.
 var installers = map[string]string{
 	"debian": "run `sudo apt install chromium`",
 	"ubuntu": "run `wget https://dl.google.com/linux/direct/google-chrome-stable_current_" + runtime.GOARCH +
 		".deb && sudo apt install ./google-chrome-stable_current_" + runtime.GOARCH + ".deb`",
 	"fedora": "run `sudo dnf install chromium`",
 	"arch":   "run `sudo pacman -S chromium`",
-	// The distributions like RHEL say that they are like Fedora too, but lack its package.
+	// RHEL-likes say they are like Fedora too, but lack its package.
 	"rhel": "install Chrome from " + chromePage,
 }
 
-// howToInstall says how to get a browser on a system, given its /etc/os-release if it has one.
 func howToInstall(system, release string) string {
 	if system == "darwin" {
 		return "run `brew install --cask google-chrome`, or download it from " + chromePage
@@ -62,8 +60,7 @@ func missing(configured string) error {
 		"To install it, "+howToInstallHere()+". Then try again. If you have one in an unusual place, set OAC_CHROMIUM to its full path")
 }
 
-// reasons are what browsers say when they cannot start, what it means and what to do. The first that
-// matches counts: a browser started by root complains about its sandbox too.
+// The first match wins: a browser started by root also complains about its sandbox.
 var reasons = []struct {
 	said  *regexp.Regexp
 	means string
@@ -104,7 +101,6 @@ func allowSandbox(isContainer bool) string {
 		". On Debian, run `sudo apt install chromium-sandbox`"
 }
 
-// startFault explains why a browser could not start from everything it said, or else from its end.
 func startFault(binary, said, ending string) error {
 	reason, fix := ending, "Run `"+binary+" --headless=new --dump-dom about:blank` to see the whole error"
 	for _, known := range reasons {

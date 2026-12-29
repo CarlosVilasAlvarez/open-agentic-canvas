@@ -2,7 +2,6 @@ package operations
 
 import "github.com/nemetoncollective/open-agentic-canvas/internal/application/reading"
 
-// Reading are the operations that answer questions about the design.
 func Reading(s *reading.Service) []Operation {
 	return []Operation{
 		Define(Operation{

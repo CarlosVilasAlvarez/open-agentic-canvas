@@ -21,24 +21,19 @@ const (
 	codeDanglingLink = "board.dangling_link"
 )
 
-// DeleteInput deletes files.
 type DeleteInput struct {
 	Targets []string `json:"targets" required:"true" doc:"boards (cart), components (c-button) or paths; a board's frames go with it"`
 	Force   bool     `json:"force,omitempty" doc:"delete a component that is still used"`
 }
 
-// DeleteOutput lists what was deleted and what now leads nowhere.
 type DeleteOutput = Output
 
-// deletion is what a delete takes away.
 type deletion struct {
 	*batch
-	gone []target.Target
-	// frames are the ids of the frames that went with their boards.
+	gone   []target.Target
 	frames []string
 }
 
-// names lists the deleted files of a family.
 func (d *deletion) names(kind workspace.Kind) []string {
 	var names []string
 	for _, found := range d.gone {
@@ -49,7 +44,6 @@ func (d *deletion) names(kind workspace.Kind) []string {
 	return names
 }
 
-// Delete deletes files, and the frames of a board.
 func (s *Service) Delete(ctx context.Context, in DeleteInput) (DeleteOutput, error) {
 	if len(in.Targets) == 0 {
 		return Output{}, fault.New(fault.Invalid, codeDelete, "there is nothing to delete", `Send {"targets":["cart"]}`)
@@ -91,7 +85,6 @@ func (d *deletion) take(sent string) error {
 	return nil
 }
 
-// deletable refuses targets that are not a file of their own.
 func deletable(sent string, found target.Target) error {
 	refuse := func(message, fix string) error { return fault.New(fault.Invalid, codeDelete, message, fix) }
 	switch {
@@ -106,7 +99,6 @@ func deletable(sent string, found target.Target) error {
 	return nil
 }
 
-// inUse refuses to delete a component that stays in use.
 func (d *deletion) inUse() error {
 	for _, name := range d.names(workspace.Components) {
 		if users := d.users("c-" + name); len(users) > 0 {
@@ -117,7 +109,6 @@ func (d *deletion) inUse() error {
 	return nil
 }
 
-// users lists the files that stay and have an instance of the tag.
 func (d *deletion) users(tag string) []string {
 	return slices.DeleteFunc(d.sources(), func(path string) bool { return !uses(path, d.text(path), tag) })
 }
@@ -135,7 +126,6 @@ func uses(path, text, tag string) bool {
 	return false
 }
 
-// clearCanvas removes the frames of the deleted boards.
 func (d *deletion) clearCanvas() error {
 	boards := d.names(workspace.Boards)
 	if len(boards) == 0 {
@@ -194,7 +184,6 @@ func (d *deletion) danglingFlows() []workspace.Problem {
 	return problems
 }
 
-// lostSteps says which parts of a flow name something that is gone.
 func lostSteps(flow *jsonfile.Object, gone map[string]bool) []string {
 	var where []string
 	if gone[field(flow, "start")] {

@@ -11,9 +11,8 @@ import (
 	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/fault"
 )
 
-// Private opens design/.oac, where the tool keeps what is its own, creating what is missing. A
-// project can come from anyone, links included: nothing opened through the result leaves the
-// folder, and a design that leads out of its project is refused.
+// A project can come from anyone: nothing opened through the result leaves design/.oac,
+// and a design that leads out of its project is refused.
 func Private(design string) (*os.Root, error) {
 	root, err := confined(design)
 	if err != nil {
@@ -30,8 +29,6 @@ func Private(design string) (*os.Root, error) {
 	return owned, err
 }
 
-// confined creates the design folder when it is missing and returns where it really is, which has
-// to be inside its project.
 func confined(design string) (string, error) {
 	if err := os.MkdirAll(design, 0o777); err != nil {
 		return "", fmt.Errorf("create the design folder: %w", err)
@@ -62,7 +59,6 @@ func resolve(path string) (string, error) {
 	return followed, nil
 }
 
-// preparePrivate makes the private folder of an open design folder, keeping itself out of git.
 func preparePrivate(design *os.Root) (*os.Root, error) {
 	if err := design.Mkdir(private, 0o777); err != nil && !errors.Is(err, fs.ErrExist) {
 		return nil, fmt.Errorf("create %s: %w", private, err)

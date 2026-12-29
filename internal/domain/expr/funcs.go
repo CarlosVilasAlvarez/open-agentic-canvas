@@ -36,8 +36,7 @@ func length(args []any) any {
 	return float64(0)
 }
 
-// halfUp rounds halves towards +infinity, like JavaScript's Math.round. The scaled value is
-// rounded first so that 2.345 with two digits counts as a half.
+// Halves round up like Math.round; significant() first makes 2.345 count as a half.
 func halfUp(x float64, places int) float64 {
 	scale := math.Pow10(places)
 	return math.Floor(significant(x*scale)+0.5) / scale

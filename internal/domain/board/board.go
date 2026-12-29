@@ -16,44 +16,32 @@ const (
 	codeEmpty       = "board.empty"
 )
 
-// Component instances are elements whose tag starts with this.
 const componentPrefix = "c-"
 
-// source is what boards and components have in common: a fragment with data, styles and scripts
-// apart from its content, and a name for every element.
 type source struct {
-	Name string
-	Doc  *markup.Document
-	// Content is the fragment without data, styles, scripts and comments.
-	Content []*markup.Node
-	// CSS joins the <style> elements.
-	CSS     string
-	scripts []*markup.Node
-	names   map[*markup.Node]string
-	byName  map[string]*markup.Node
-	// numbered is the next number to try for a name that repeats.
+	Name     string
+	Doc      *markup.Document
+	Content  []*markup.Node
+	CSS      string
+	scripts  []*markup.Node
+	names    map[*markup.Node]string
+	byName   map[string]*markup.Node
 	numbered map[string]int
 }
 
-// Board is one screen, page, poster or document.
 type Board struct {
 	source
-	// State is the declaration in <script data-state>, as written.
 	State map[string]any
-	// Links are the places where the board goes to another one.
 	Links []Link
 }
 
-// Link is a navigation written in a board.
 type Link struct {
-	// Element is the address of the element that navigates.
 	Element string `json:"element"`
 	Board   string `json:"board"`
-	// Transition is empty when the design leaves it to the player.
+	// Empty when the design leaves it to the player.
 	Transition string `json:"transition,omitempty"`
 }
 
-// Parse reads the file of a board and checks every expression in it.
 func Parse(name, path, text string) (*Board, error) {
 	src, data, err := parseSource(name, path, text, "data-state")
 	if err != nil {
@@ -71,16 +59,13 @@ func Parse(name, path, text string) (*Board, error) {
 	return b, err
 }
 
-// Element finds an element by its name in the file.
 func (s *source) Element(name string) (*markup.Node, bool) {
 	node, ok := s.byName[name]
 	return node, ok
 }
 
-// NameOf returns the name of an element of the file.
 func (s *source) NameOf(node *markup.Node) string { return s.names[node] }
 
-// Names lists the names of all elements in document order.
 func (s *source) Names() []string {
 	var names []string
 	for node := range s.elements() {
@@ -101,7 +86,6 @@ func (s *source) elements() func(yield func(*markup.Node) bool) {
 	}
 }
 
-// IsComponent tells whether an element is an instance, and of what.
 func IsComponent(node *markup.Node) (name string, ok bool) {
 	if node.Kind != markup.Element {
 		return "", false
@@ -134,7 +118,6 @@ func parseSource(name, path, text, dataAttr string) (*source, map[string]any, er
 	return s, data, s.nameElements()
 }
 
-// fault builds an Invalid fault that points at an element of the file.
 func (s *source) fault(node *markup.Node, code, format string, args ...any) *fault.Error {
 	line, column := s.Doc.Position(node.Start)
 	return fault.Newf(fault.Invalid, code, "%s:%d:%d: "+format, append([]any{s.Doc.Path, line, column}, args...)...)

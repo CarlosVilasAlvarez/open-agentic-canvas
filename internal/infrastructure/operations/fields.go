@@ -7,7 +7,6 @@ import (
 	"strings"
 )
 
-// field is one input of a struct, as its tags describe it.
 type field struct {
 	name     string
 	typ      reflect.Type
@@ -16,7 +15,6 @@ type field struct {
 	enum     []string
 }
 
-// fieldsOf lists the inputs of a struct the way encoding/json sees them, embedded structs included.
 func fieldsOf(t reflect.Type) []field {
 	var fields []field
 	for f := range t.Fields() {
@@ -47,7 +45,6 @@ func indirect(t reflect.Type) reflect.Type {
 	return t
 }
 
-// shape is what kind of JSON value a type takes.
 type shape string
 
 const (
@@ -71,7 +68,6 @@ var shapes = map[reflect.Kind]shape{
 	reflect.Struct: structShape,
 }
 
-// shapeOf says how a type reads JSON. Types that decode themselves can take anything.
 func shapeOf(t reflect.Type) shape {
 	t = indirect(t)
 	pointer := reflect.PointerTo(t)

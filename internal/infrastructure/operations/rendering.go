@@ -2,7 +2,6 @@ package operations
 
 import "github.com/nemetoncollective/open-agentic-canvas/internal/application/rendering"
 
-// Rendering are the operations that look at the design in a real browser.
 func Rendering(s *rendering.Service) []Operation {
 	return []Operation{
 		Define(Operation{

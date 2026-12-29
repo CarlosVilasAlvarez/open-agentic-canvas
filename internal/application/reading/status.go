@@ -18,37 +18,31 @@ import (
 
 const (
 	problemsShown = 20
-	// framesListed is the most frames that are told one by one without asking for their page.
-	framesListed = 60
-	closestPages = 5
+	framesListed  = 60
+	closestPages  = 5
 )
 
-// StatusInput asks for everything, or for one page.
 type StatusInput struct {
 	Page string `json:"page,omitempty" doc:"List only the frames of this page"`
 }
 
-// Page is a page with its frames or, on a big canvas, how many it has.
 type Page struct {
 	canvas.Page
 	SectionCount int `json:"section_count,omitempty"`
 	FrameCount   int `json:"frame_count,omitempty"`
 }
 
-// Component is a component and the props it takes.
 type Component struct {
 	Name  string   `json:"name"`
 	Props []string `json:"props,omitempty"`
 }
 
-// Flow is a walkthrough and its length.
 type Flow struct {
 	ID    string `json:"id"`
 	Title string `json:"title,omitempty"`
 	Steps int    `json:"steps"`
 }
 
-// StatusOutput is everything there is, or one page of it.
 type StatusOutput struct {
 	Title      string              `json:"title,omitempty"`
 	URL        string              `json:"url"`
@@ -60,7 +54,7 @@ type StatusOutput struct {
 	Components []Component         `json:"components,omitempty"`
 	Flows      []Flow              `json:"flows,omitempty"`
 	Problems   []workspace.Problem `json:"problems,omitempty"`
-	// Notes counts what the person has asked for on the canvas and is not done.
+	// Notes counts the open notes.
 	Notes int `json:"notes,omitempty"`
 }
 
@@ -75,7 +69,7 @@ func (s *Service) withoutBrowser() []workspace.Problem {
 	return []workspace.Problem{{Code: f.Code, Message: f.Message, Fix: f.Fix}}
 }
 
-// Status describes the design. A big canvas is summarized, so that it costs little to start with.
+// A big canvas is summarized, to keep this first call cheap.
 func (s *Service) Status(_ context.Context, in StatusInput) (StatusOutput, error) {
 	now := s.deps.Workspace.Snapshot()
 	open := 0
@@ -137,7 +131,6 @@ func frames(pages []Page) int {
 	return count
 }
 
-// summarize puts numbers in the place of frames and boards.
 func (o *StatusOutput) summarize() {
 	for i, page := range o.Pages {
 		o.Pages[i] = Page{
@@ -172,7 +165,6 @@ func flows(now *workspace.Snapshot) []Flow {
 	return found
 }
 
-// frameLine says what sets a frame apart from a plain frame of the board it is named after.
 func frameLine(f canvas.Frame) string {
 	parts := []string{f.ID}
 	if f.Board != f.ID {
@@ -254,7 +246,6 @@ func writeProblems(b *strings.Builder, problems []workspace.Problem) {
 	}
 }
 
-// Text is the design at a glance, the canvas as an indented list.
 func (o StatusOutput) Text() string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "%s · rev %d · %s\n", cmp.Or(o.Title, "untitled"), o.Rev, o.URL)

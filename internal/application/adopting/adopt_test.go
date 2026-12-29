@@ -17,7 +17,6 @@ import (
 
 var ctx = context.Background()
 
-// project is a folder in memory.
 type project struct {
 	files     map[string]string
 	truncated bool
@@ -194,7 +193,6 @@ func TestAdopt_passesOnAListingThatFails(t *testing.T) {
 	}
 }
 
-// Every theme is worked out whole, so a sheet cannot make as many as it likes.
 func TestAdopt_takesNoMoreThemesThanAProjectHas(t *testing.T) {
 	var css strings.Builder
 	css.WriteString("@theme{--color-ink:#111}")

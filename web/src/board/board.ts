@@ -17,7 +17,7 @@ import type { Pace } from './steps.ts';
 import { readTemplates } from './template.ts';
 import type { Template } from './template.ts';
 
-/** What the server writes into the document for the runtime. */
+/** The JSON of #oac-boot, written by the server. */
 export interface Boot {
   readonly board: string;
   readonly state: Values;
@@ -25,7 +25,6 @@ export interface Boot {
   readonly app: Values;
 }
 
-/** Where the board tells what happens outside of it. */
 export interface Outside {
   go(board: string, transition: Transition): void;
   back(): void;
@@ -39,7 +38,6 @@ const LINK = 'board:';
 const isTransition = (name: string): name is Transition =>
   TRANSITIONS.some((known) => known === name);
 
-/** A running board: its state, its page and what it does on events. */
 export class Board {
   readonly motion: Motion;
   #boot: Boot;
@@ -78,7 +76,6 @@ export class Board {
     this.#page.show(renderAll(this.#templates, this.#state.read));
   }
 
-  /** Shows a new version of the design and keeps the state it still declares. */
   update(templates: readonly Template[], boot: Boot): void {
     this.#templates = templates;
     this.#state.declare(boot.state);
@@ -105,7 +102,6 @@ export class Board {
     this.#listeners.add(listener);
   }
 
-  /** Redraws after the state changed. */
   changed(): void {
     this.show();
     for (const listener of this.#listeners) {
@@ -168,7 +164,6 @@ export class Board {
     }
   }
 
-  /** Does an action that changes the state. */
   #change({ do: name, path, args }: Action, environment: Environment): void {
     if (path === null) {
       return;
@@ -199,7 +194,6 @@ export class Board {
     }
   }
 
-  /** Does an action that moves the board or leaves it. */
   async #act({ do: name, args }: Action, environment: Environment): Promise<void> {
     const [target = '', detail = ''] = args.map((argument) => format(argument(environment)));
     if (name === 'go') {
@@ -220,7 +214,7 @@ export class Board {
     }
   }
 
-  /** A board has nowhere to navigate to: links move the prototype, or do nothing. */
+  /** A board has nowhere to navigate to. */
   #onLink(event: MouseEvent): void {
     const link = event.target instanceof Element ? event.target.closest('a[href]') : null;
     const href = link?.getAttribute('href') ?? '#';
@@ -239,10 +233,7 @@ export class Board {
   }
 }
 
-/**
- * In a shared file the board is written into its frame, where the browser resolves `#part` against
- * the file around it and would load that one inside the board.
- */
+/** A shared file puts the board in a srcdoc frame, where `#part` would load the outer file in it. */
 function toAnchor(event: MouseEvent, anchor: string): void {
   if (location.href.startsWith('about:srcdoc') && !event.defaultPrevented) {
     event.preventDefault();

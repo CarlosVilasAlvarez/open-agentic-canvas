@@ -1,11 +1,8 @@
-// Run via `make test-unit`.
-
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
 import { tokenize } from './clones-web.mjs';
 
-/** The shapes of the tokens of each function of `source`, by name. */
 const shapesOf = (source) =>
   Object.fromEntries(
     tokenize('a.tsx', source).functions.map(({ name, tokens }) => [

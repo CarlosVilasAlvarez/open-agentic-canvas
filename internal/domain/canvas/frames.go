@@ -15,7 +15,6 @@ func value(p *string) string {
 	return *p
 }
 
-// stateName derives a short name from the values of a state: {"status":"error"} gives "error".
 func stateName(state map[string]any) string {
 	var words []string
 	for _, key := range slices.Sorted(maps.Keys(state)) {
@@ -31,8 +30,6 @@ func stateName(state map[string]any) string {
 	return slug(strings.Join(words, " "))
 }
 
-// frameID is the board's name when free, otherwise the board followed by what sets the frame
-// apart from the one that has that name.
 func (e *editor) frameID(f Frame, state string) string {
 	taken := e.canvas.frameIDs()
 	base, ok := e.canvas.Frame(f.Board)
@@ -85,7 +82,6 @@ type variant struct {
 	frame Frame
 }
 
-// variants lists one frame per state, size and theme, grouped by state.
 func variants(ch Change) ([]variant, error) {
 	states := ch.States
 	if len(states) == 0 {
@@ -171,8 +167,6 @@ func (e *editor) removeFrame(ch Change) error {
 	return nil
 }
 
-// moveTarget is the section a moved frame goes to: the named one, else the one of the frame it
-// follows, else the board's section on a named page, else the one it is in.
 func (e *editor) moveTarget(ch Change, from position) (string, error) {
 	switch {
 	case ch.Section != "":

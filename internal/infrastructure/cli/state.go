@@ -12,27 +12,24 @@ import (
 	"github.com/nemetoncollective/open-agentic-canvas/internal/infrastructure/disk"
 )
 
-// ServerInfo is design/.oac/server.json: where the running server of a project is.
+// ServerInfo is the content of design/.oac/server.json.
 type ServerInfo struct {
 	PID     int    `json:"pid"`
 	Port    int    `json:"port"`
 	Version string `json:"version"`
-	// Token is what the operations ask for. The record is only its owner's to read.
+	// Operations require it; only the owner may read the record.
 	Token string `json:"token"`
 }
 
-// URL is the address of the server.
 func (i ServerInfo) URL() string { return fmt.Sprintf("http://127.0.0.1:%d", i.Port) }
 
-// private returns a path inside design/.oac, to read it. Writing goes through owned.
+// For reading only: writes go through owned, which follows no link out of the folder.
 func private(root, name string) string {
 	return filepath.Join(root, config.DesignDir, ".oac", name)
 }
 
-// owned opens design/.oac to write there, without following links out of it.
 func owned(root string) (*os.Root, error) { return disk.Private(filepath.Join(root, config.DesignDir)) }
 
-// readInfo says false when there is no readable record of a server.
 func readInfo(root string) (ServerInfo, bool) {
 	data, err := os.ReadFile(private(root, "server.json"))
 	if err != nil {
@@ -42,7 +39,6 @@ func readInfo(root string) (ServerInfo, bool) {
 	return info, json.Unmarshal(data, &info) == nil && info.Port > 0
 }
 
-// WriteInfo records the running server, all at once.
 func WriteInfo(root string, info ServerInfo) (err error) {
 	data, err := json.Marshal(info)
 	if err != nil {
@@ -67,7 +63,6 @@ func WriteInfo(root string, info ServerInfo) (err error) {
 	return nil
 }
 
-// RemoveInfo forgets the server, unless the record is of another process.
 func RemoveInfo(root string, pid int) (err error) {
 	info, ok := readInfo(root)
 	if !ok || info.PID != pid {

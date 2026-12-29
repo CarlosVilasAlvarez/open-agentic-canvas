@@ -1,5 +1,4 @@
-// Package target turns the string an agent uses to point at something into the file and element it
-// means. Reading, editing and rendering share it, so a name means the same everywhere.
+// Package target resolves the string an agent uses to point at a file or element.
 package target
 
 import (
@@ -17,19 +16,16 @@ const (
 	codeName    = "target.name"
 
 	componentPrefix = "c-"
-	// closestCount is how many names a fault suggests.
-	closestCount = 3
+	closestCount    = 3
 )
 
-// Target is what a target string points at.
 type Target struct {
 	// Kind is zero for plain files, such as tokens.json or an asset.
 	Kind workspace.Kind
-	// Name is the board, component or flow, empty for plain files.
 	Name string
-	// Path is where the file lives inside design/.
+	// Path is relative to design/.
 	Path string
-	// Element is the part after the file, such as "pay" or "pay/label".
+	// Element may be nested, such as "pay/label".
 	Element string
 	// Frame is set when the first part is the id of a frame.
 	Frame *canvas.Frame
@@ -39,8 +35,7 @@ func named(kind workspace.Kind, name, element string) Target {
 	return Target{Kind: kind, Name: name, Path: kind.Path(name), Element: element}
 }
 
-// fixed tells whether a path is one of the files that have their own place. They resolve even
-// before they exist, because they have a meaning when empty.
+// Fixed files resolve before they exist, because they have a meaning when empty.
 func fixed(p string) bool {
 	switch p {
 	case workspace.CanvasFile, workspace.TokensFile, workspace.StylesFile, workspace.AppFile:
@@ -51,7 +46,6 @@ func fixed(p string) bool {
 
 var families = []workspace.Kind{workspace.Boards, workspace.Components, workspace.Flows}
 
-// familyOf reads a path of a board, component or flow, such as boards/cart.html.
 func familyOf(p string) (workspace.Kind, string, bool) {
 	for _, kind := range families {
 		dir, extension := path.Split(kind.Path(""))
@@ -72,7 +66,6 @@ func isPath(target string) bool {
 	return head == "boards" || head == "components" || head == "flows" || head == "assets"
 }
 
-// Resolve finds an existing file, and the element part when there is one.
 func Resolve(s *workspace.Snapshot, target string) (Target, error) {
 	if target == "" {
 		return Target{}, fault.New(fault.Invalid, codeName, "the target is empty",
@@ -116,7 +109,7 @@ func component(s *workspace.Snapshot, head, element string) (Target, bool) {
 	return named(workspace.Components, name, element), true
 }
 
-// resolveBoard reads the head as a frame id first, as Snapshot.Frame does, then as a board.
+// Frame ids win over board names, as in Snapshot.Frame.
 func resolveBoard(s *workspace.Snapshot, head, element string) (Target, error) {
 	c, err := s.Canvas()
 	if err != nil {
@@ -137,7 +130,6 @@ func resolveBoard(s *workspace.Snapshot, head, element string) (Target, error) {
 	return Target{}, unknown(s, c, head)
 }
 
-// unknown says that nothing is called head, and what is called something like it.
 func unknown(s *workspace.Snapshot, c *canvas.Canvas, head string) error {
 	code, what := codeMissing, "board, frame or component"
 	if strings.HasPrefix(head, componentPrefix) {
@@ -159,7 +151,6 @@ func unknown(s *workspace.Snapshot, c *canvas.Canvas, head string) error {
 	return suggest(missing, head, names, "The design is empty: create a board with write "+head)
 }
 
-// suggest adds the closest names to a fault, or what to do when there are none.
 func suggest(missing *fault.Error, want string, names []string, none string) *fault.Error {
 	if len(names) == 0 {
 		return missing.WithFix("%s", none)

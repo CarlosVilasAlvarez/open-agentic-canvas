@@ -1,4 +1,4 @@
-// The files a captured page points at. Each gets a placeholder that Go replaces with its path.
+// Each file gets a placeholder that Go replaces with its path.
 
 export interface Asset {
   token: string;
@@ -10,12 +10,10 @@ export class Assets {
   readonly #tokens = new Map<string, string>();
   readonly #base: string;
 
-  /** `base` is the address of the page, empty when it has none. */
   constructor(base: string) {
     this.#base = /^https?:/.test(base) ? base : '';
   }
 
-  /** The placeholder of a url written in a page or a style sheet. */
   add(written: string, from = ''): string {
     const url = this.absolute(written, from);
     let token = this.#tokens.get(url);

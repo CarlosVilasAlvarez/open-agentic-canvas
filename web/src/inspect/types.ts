@@ -1,4 +1,4 @@
-// What oacInspect answers. The Go side (internal/application/rendering) reads exactly these.
+// The Go side (internal/application/rendering) reads exactly these.
 
 export interface Box {
   x: number;
@@ -7,7 +7,6 @@ export interface Box {
   h: number;
 }
 
-/** One element of the measured tree, in document order. */
 export interface Measured {
   id: string;
   /** Index of the nearest measured ancestor, -1 for a root. */
@@ -20,7 +19,7 @@ export interface Measured {
   box: Box;
   visible: boolean;
   styles: Record<string, string>;
-  /** The variables the matching rules use for a style, so that a value can be named by its token. */
+  /** The CSS variables behind each style property. */
   vars?: Record<string, string[]>;
   classes?: string[];
   lines: number;

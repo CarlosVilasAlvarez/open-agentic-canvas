@@ -67,7 +67,6 @@ func quoted(t *testing.T, text string) string {
 	return string(data)
 }
 
-// paints is what a board measures with the adopted tokens, in the light and the dark theme.
 const paints = `<style>.p{background:var(--color-background);color:var(--color-primary);border-radius:var(--radius-lg);min-height:200px}</style>
 <main class="p" data-id="page"><p data-id="text">Total</p></main>`
 
@@ -119,10 +118,8 @@ func TestAdopt_startsFromTheLookOfAProject(t *testing.T) {
 			}
 			call("adopt", `{"replace":true}`, 200, append(test.text, "button  src/components/ui/button.tsx  size=sm|lg  props: asChild")...)
 			call("write", `{"target":"page","content":`+quoted(t, paints)+`,"size":"phone"}`, 200)
-			// Inspect names the token a measure comes from, in both themes.
 			call("inspect", `{"target":"page"}`, 200, "bg background · radius lg · color primary")
 			call("inspect", `{"target":"page","theme":"dark"}`, 200, "bg background · radius lg · color primary")
-			// What it measured is the value of each theme.
 			measured := func(theme, background string) {
 				t.Helper()
 				headers := p.authorised(map[string]string{"Content-Type": "application/json"})
@@ -144,7 +141,6 @@ func TestAdopt_startsFromTheLookOfAProject(t *testing.T) {
 	}
 }
 
-// Only the design folder of the tool is left aside: a project may keep its theme in one of that name.
 func TestAdopt_looksInAFolderOfTheProjectThatIsAlsoCalledDesign(t *testing.T) {
 	p := newProject(t)
 	p.put("src/design/theme.css", "@theme{--color-brand:#123456}")

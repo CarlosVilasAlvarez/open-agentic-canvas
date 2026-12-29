@@ -16,7 +16,6 @@ func put(path, text string) workspace.Commit {
 	return workspace.Commit{Changes: []workspace.Change{{Path: path, Data: []byte(text)}}}
 }
 
-// appendStyle adds a rule the way an operation does: from the snapshot taken once it may change.
 func appendStyle(t *testing.T, w *workspace.Workspace, rule string) error {
 	t.Helper()
 	ctx, done, err := w.Change(t.Context())

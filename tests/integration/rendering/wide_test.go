@@ -10,7 +10,6 @@ import (
 	"testing"
 )
 
-// Pages made for a computer.
 var computerPages = []struct {
 	name, page string
 	tooWide    bool
@@ -45,13 +44,11 @@ func TestCheck_saysWhenAPageFallsApartOnALargeMonitor(t *testing.T) {
 			}
 		})
 	}
-	// What gets the size of a desktop because nobody named another is looked at in the same way.
 	if found := findings(t, service, "screen"); !slices.ContainsFunc(found, func(f string) bool { return strings.HasPrefix(f, "too-wide") }) {
 		t.Errorf("a screen: %q", found)
 	}
 }
 
-// The layout breaks between 701 and 1000 px, and in a state, where no frame shows it.
 const breaksBetween = `<script type="application/json" data-state>{"isOpen": false}</script>
 <style>main{padding:20px} .row{display:grid;grid-template-columns:480px 480px} h1{white-space:nowrap;font-size:16px}
 @media (max-width: 700px){.row{grid-template-columns:1fr}}</style>

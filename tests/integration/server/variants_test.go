@@ -13,7 +13,6 @@ import (
 	"testing"
 )
 
-// design is every file of the design by its path, without what the server keeps for itself.
 func (p *project) design() map[string]string {
 	p.t.Helper()
 	files := map[string]string{}

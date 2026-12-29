@@ -9,14 +9,10 @@ import (
 	"strings"
 )
 
-// sharedPrefix marks a value of the state that boards share.
 const sharedPrefix = "app."
 
-// Refusal is a value that a board cannot be set to.
 type Refusal struct{ Message, Fix string }
 
-// Refused lists what of the values the board cannot take: names that neither it nor app declares,
-// and values that are not among the choices of a declaration.
 func (b *Board) Refused(set, app map[string]any) []Refusal {
 	var refused []Refusal
 	for _, name := range slices.Sorted(maps.Keys(set)) {
@@ -42,15 +38,12 @@ func (b *Board) Refused(set, app map[string]any) []Refusal {
 	return refused
 }
 
-// Setting is one value of the state of a board.
 type Setting struct {
 	Name  string
 	Value any
 }
 
-// Settings lists the values that the state of the board can take besides those it starts with: the
-// other choices of a declaration, the opposite of a yes or no, and a list left empty when the board
-// changes that list.
+// Settings lists the values the state can take besides those it starts with.
 func (b *Board) Settings(app map[string]any) []Setting {
 	source := b.Doc.Source
 	found := settings(b.State, "", source)
@@ -71,13 +64,11 @@ func settings(declarations map[string]any, prefix, source string) []Setting {
 	return found
 }
 
-// changes says whether an action or a script writes to a list.
 func changes(source, list string) bool {
 	name := regexp.QuoteMeta(list)
 	return regexp.MustCompile(`(?:push|remove)\(\s*` + name + `\b|\b` + name + `\s*=\s*[^="\s]`).MatchString(source)
 }
 
-// others are the values that a declaration allows and does not start with.
 func others(declared any, isChanged bool) []any {
 	start := initial(declared)
 	object, _ := declared.(map[string]any)
@@ -95,7 +86,6 @@ func others(declared any, isChanged bool) []any {
 	return nil
 }
 
-// Shows says whether a frame that sets some state has a value of the board in it.
 func (b *Board) Shows(set, app map[string]any, wanted Setting) bool {
 	value, ok := set[wanted.Name]
 	if !ok {
@@ -109,7 +99,6 @@ func (b *Board) Shows(set, app map[string]any, wanted Setting) bool {
 	return written(value) == written(wanted.Value)
 }
 
-// initial is the value that a declaration starts with.
 func initial(declared any) any {
 	object, ok := declared.(map[string]any)
 	if !ok {
@@ -134,7 +123,7 @@ func choicesOf(declared any) []string {
 	return choices
 }
 
-// written is a value as JSON, which compares numbers however they were decoded.
+// Comparing as JSON matches numbers however they were decoded.
 func written(value any) string {
 	// Values come from JSON, so writing them back cannot fail.
 	data, _ := json.Marshal(value)

@@ -1,4 +1,3 @@
-// The player: runs a flow by itself, and gives it to the person as soon as they touch it.
 import { Clock } from '../shared/clock.ts';
 import { byId, create } from '../shared/dom.ts';
 import { keyOf, PLAYER_KEYS } from '../shared/messages.ts';

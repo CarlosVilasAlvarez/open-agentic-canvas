@@ -25,7 +25,6 @@ import (
 	"github.com/nemetoncollective/open-agentic-canvas/internal/infrastructure/operations"
 )
 
-// Process is what the program gets from the system.
 type Process struct {
 	Args    []string
 	Stdin   io.Reader
@@ -34,7 +33,6 @@ type Process struct {
 	Version string
 }
 
-// features are the services behind the operations.
 type features struct {
 	reading   *reading.Service
 	adopting  *adopting.Service
@@ -45,8 +43,7 @@ type features struct {
 	noting    *noting.Service
 }
 
-// registry lists every operation. The features are only called when an operation runs, so the
-// command line and MCP, which only describe them, give none.
+// Features are only called when an operation runs: the command line and MCP only describe them.
 func registry(f features, design operations.Design, viewers operations.Viewers) *operations.Registry {
 	ops := append([]operations.Operation{guide.Operation()}, operations.Reading(f.reading)...)
 	ops = append(ops, operations.Adopting(f.adopting)...)
@@ -59,7 +56,6 @@ func registry(f features, design operations.Design, viewers operations.Viewers) 
 	return operations.NewRegistry(ops...)
 }
 
-// Run does what the command line says and returns the exit code.
 func Run(ctx context.Context, p Process) int {
 	configured, err := config.FromEnv(os.Getenv)
 	if err != nil {
@@ -103,7 +99,7 @@ func Run(ctx context.Context, p Process) int {
 	return command.Run(ctx, p.Args)
 }
 
-// projectRoot names each project by one path, however it was reached.
+// Symlinks are resolved so that each project has one path, however it was reached.
 func projectRoot(c config.Config, dir string) (string, error) {
 	root, err := config.Root(c.Project, dir, isDir)
 	if err != nil {
@@ -121,7 +117,6 @@ func isDir(path string) bool {
 	return err == nil && info.IsDir()
 }
 
-// bundled asks the server for the text and pictures of an operation together.
 func bundled(server cli.Server) func(context.Context, string, json.RawMessage) (httpapi.Answer, error) {
 	return func(ctx context.Context, operation string, input json.RawMessage) (httpapi.Answer, error) {
 		var answer httpapi.Answer

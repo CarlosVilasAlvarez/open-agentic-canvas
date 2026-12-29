@@ -8,13 +8,11 @@ import (
 	"slices"
 )
 
-// facts is the output of the tool.
 type facts struct {
 	Functions []function `json:"functions"`
 	// Outside lists the references made outside any function (package variables).
 	Outside []outsideReference `json:"outside"`
-	// Dynamic names the methods called through an interface: a method with one of these names may
-	// have callers nobody can see in the code.
+	// Methods called through an interface: one with such a name may have callers nobody can see.
 	Dynamic []string `json:"dynamic"`
 }
 
@@ -23,17 +21,14 @@ type function struct {
 	Name string `json:"name"`
 	Path string `json:"path"`
 	Line int    `json:"line"`
-	// Own is the cognitive complexity of the function by itself, closures included, without the
-	// point for recursion: a reference to itself gives it away.
+	// Cognitive complexity, closures included, without the point for recursion (a self reference shows it).
 	Own int `json:"own"`
 	// Nestable counts the structures that cost one more for each level they are nested in.
-	Nestable int `json:"nestable"`
-	// Width counts the values the function exchanges with its caller.
+	Nestable   int         `json:"nestable"`
 	Width      int         `json:"width"`
 	References []reference `json:"references"`
 }
 
-// reference is the use of a function, at a nesting level.
 type reference struct {
 	To      string `json:"to"`
 	Nesting int    `json:"nesting"`
@@ -44,7 +39,6 @@ type outsideReference struct {
 	Path string `json:"path"`
 }
 
-// checkedPackage is a parsed and type-checked package.
 type checkedPackage struct {
 	files []*ast.File
 	info  *types.Info
@@ -86,7 +80,7 @@ func declarations(files []*ast.File) func(yield func(ast.Decl) bool) {
 
 func measureFunction(info *types.Info, declared *ast.FuncDecl) function {
 	f := function{ID: declared.Name.Name, Name: declared.Name.Name, References: []reference{}}
-	// init functions define no object: nothing can refer to them.
+	// init functions define no object, so nothing can refer to them.
 	if object, ok := info.Defs[declared.Name].(*types.Func); ok {
 		f.ID, f.Name = object.FullName(), displayName(object)
 		f.Width = width(info, declared, object)
@@ -98,7 +92,6 @@ func measureFunction(info *types.Info, declared *ast.FuncDecl) function {
 	return f
 }
 
-// interfaceMethods names the interface methods the package uses.
 func interfaceMethods(info *types.Info) map[string]bool {
 	names := map[string]bool{}
 	for _, used := range info.Uses {

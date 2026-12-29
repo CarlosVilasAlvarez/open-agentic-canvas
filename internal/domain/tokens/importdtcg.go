@@ -11,8 +11,7 @@ import (
 
 const importName = "import"
 
-// ImportDTCG reads a W3C design tokens file, or a plain nested object of values, as changes for
-// Update.
+// ImportDTCG also accepts a plain nested object of values.
 func ImportDTCG(data []byte) (map[string]any, error) {
 	decoded, err := jsonfile.Decode(data)
 	if err != nil {
@@ -45,7 +44,6 @@ func isDTCG(o *jsonfile.Object) bool {
 	})
 }
 
-// imported is the changes being collected from a DTCG file.
 type imported map[string]any
 
 func (changes imported) node(o *jsonfile.Object, path []string, inherited string) error {
@@ -121,7 +119,7 @@ func (changes imported) typography(value any, path []string) error {
 	return nil
 }
 
-// alias rewrites a {a.b} reference the way its target was renamed.
+// Rewrites a {a.b} reference the way its target was renamed.
 func alias(value string) string {
 	return reference.ReplaceAllStringFunc(value, func(match string) string {
 		parts := strings.Split(match[1:len(match)-1], ".")
@@ -136,7 +134,6 @@ func alias(value string) string {
 	})
 }
 
-// dtcgValue writes a $value as CSS text, or keeps a number.
 func dtcgValue(value any, kind string) (any, bool) {
 	switch v := value.(type) {
 	case string:
@@ -169,7 +166,6 @@ func dtcgList(list []any, kind string) (any, bool) {
 	return strings.Join(parts, ", "), true
 }
 
-// dtcgObject reads dimensions and durations, colours and shadows.
 func dtcgObject(o *jsonfile.Object) (any, bool) {
 	text := func(key string) (string, bool) {
 		v, present := o.Get(key)

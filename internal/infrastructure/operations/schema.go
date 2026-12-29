@@ -2,7 +2,6 @@ package operations
 
 import "reflect"
 
-// schemaOf writes the JSON Schema of a type.
 func schemaOf(t reflect.Type) map[string]any {
 	t = indirect(t)
 	switch s := shapeOf(t); s {

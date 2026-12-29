@@ -21,8 +21,6 @@ const (
 	transition = "data-transition"
 )
 
-// check reads every expression of the file, so a mistake is found when it is written and not when
-// it runs. It returns the navigations it finds on the way.
 func check(s *source) ([]Link, error) {
 	var links []Link
 	for node := range s.elements() {
@@ -67,7 +65,6 @@ func (s *source) checkAttrs(node *markup.Node) ([]Link, error) {
 	return links, nil
 }
 
-// within says where in the file an expression is wrong.
 func (s *source) within(node *markup.Node, place string, err error) error {
 	message := err.Error()
 	return s.fault(node, "board.expression", "<%s> %s: %s", node.Tag, place, message).
@@ -111,13 +108,12 @@ func actionLinks(source string) ([]Link, error) {
 	return links, nil
 }
 
-// repeat is a parsed data-each.
 type repeat struct {
 	item, index string
 	list        *expr.Expr
 }
 
-// The names are those of the expression language.
+// Must match the identifiers of package expr.
 const itemName = `([\p{L}_$][\p{L}\p{N}_$]*)`
 
 var repeatPattern = regexp.MustCompile(`(?s)^\s*` + itemName + `(?:\s*,\s*` + itemName + `)?(?:\s+|\s*,\s*)in\b(.*)$`)
@@ -131,7 +127,6 @@ func parseRepeat(source string) (repeat, error) {
 	return repeat{item: parts[1], index: parts[2], list: list}, err
 }
 
-// checkState reads the computed values of a state declaration.
 func checkState(path string, state map[string]any) error {
 	for name, value := range state {
 		declared, _ := value.(map[string]any)

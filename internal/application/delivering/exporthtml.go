@@ -19,7 +19,6 @@ import (
 	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/fault"
 )
 
-// htmlPages names one file per board; a frame asked for by name gets its own.
 func htmlPages(frames []canvas.Frame, targets []string) map[string]canvas.Frame {
 	pages := map[string]canvas.Frame{}
 	for _, frame := range frames {
@@ -34,8 +33,7 @@ func htmlPages(frames []canvas.Frame, targets []string) map[string]canvas.Frame 
 	return pages
 }
 
-// standalone lets a board work from file://: with no viewer around it, it plays the viewer's
-// part itself. Links open the file of the board, and shared state travels in window.name.
+// Lets a board work from file://, playing the viewer's part. Shared state travels in window.name.
 func standalone(pages map[string]canvas.Frame) string {
 	files := map[string]string{}
 	for name := range pages {
@@ -58,7 +56,6 @@ func standalone(pages map[string]canvas.Frame) string {
 		`addEventListener('DOMContentLoaded',()=>{if(window.name.startsWith('{'))window.__oac?.setApp(JSON.parse(window.name))})})()</script>`
 }
 
-// html writes each board as one file with everything inside.
 func (s *Service) html(ctx context.Context, job Job) (Produced, error) {
 	pages := htmlPages(job.Frames, job.In.Targets)
 	names := slices.Sorted(maps.Keys(pages))
@@ -79,11 +76,9 @@ func (s *Service) html(ctx context.Context, job Job) (Produced, error) {
 	return Produced{files, inline.notes}, nil
 }
 
-// Inliner puts what a page points at into the page.
 type Inliner struct {
 	service *Service
-	// done maps a reference to what replaces it.
-	done map[string]string
+	done    map[string]string
 	// lost are the addresses that failed: a second try could take as long as the first.
 	lost  map[string]bool
 	notes []string
@@ -104,7 +99,6 @@ func (s *Service) inliner() *Inliner {
 var (
 	// pointing is where a page can name a file: a script, a style sheet or a tag, not its texts.
 	pointing = regexp.MustCompile(`(?is)<script\b.*?</script>|<style\b.*?</style>|<[a-z](?:"[^"]*"|'[^']*'|[^>"'])*>`)
-	// assetRef is any mention of a file.
 	assetRef = regexp.MustCompile(`assets/[^\s"'()<>,?#]+`)
 	// A file is named between quotes, in url() or in the list of a srcset, and served also as /assets/
 	// and with a query. Longer addresses that hold assets/ are of other places.
@@ -124,8 +118,7 @@ func (in *Inliner) note(text string) {
 	}
 }
 
-// exportPolicy is what a served board may do, as far as a <meta> can say it: whoever opens the file runs
-// the scripts of the design, with no sandbox around them.
+// Whoever opens the file runs the design's scripts with no sandbox; this limits them as a <meta> can.
 const exportPolicy = `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; ` +
 	`style-src 'unsafe-inline' https:; img-src data: blob: https:; font-src data: https:; media-src data: blob: https:; ` +
 	`connect-src 'none'; base-uri 'none'; form-action 'none'">`
@@ -138,7 +131,6 @@ func (in *Inliner) page(ctx context.Context, doc string, boards map[string]canva
 	return in.files(ctx, doc)
 }
 
-// files puts the assets and the linked style sheets of a document into it.
 func (in *Inliner) files(ctx context.Context, doc string) (string, error) {
 	var failed error
 	inlined := func(pattern *regexp.Regexp) func(string) string {
@@ -175,7 +167,6 @@ func dataURI(kind string, data []byte) string {
 	return "data:" + kind + ";base64," + base64.StdEncoding.EncodeToString(data)
 }
 
-// asset returns what replaces the name of a file, false when it names none.
 func (in *Inliner) asset(ctx context.Context, ref string) (data string, ok bool, err error) {
 	if known, ok := in.done[ref]; ok {
 		return known, true, nil
@@ -201,8 +192,6 @@ func (in *Inliner) asset(ctx context.Context, ref string) (data string, ok bool,
 	return in.done[ref], true, nil
 }
 
-// sheet copies a linked style sheet, such as web fonts, with its files; when it cannot be fetched
-// the link stays.
 func (in *Inliner) sheet(ctx context.Context, address, rule string) string {
 	if known, ok := in.done[address]; ok {
 		return known
@@ -228,8 +217,7 @@ func (in *Inliner) sheet(ctx context.Context, address, rule string) string {
 	return in.done[address]
 }
 
-// remote downloads a file of the web as a data address, once however often it is linked: the
-// weights of a variable font are one file.
+// Cached: the weights of a variable font are often one file.
 func (in *Inliner) remote(ctx context.Context, address string) (string, bool) {
 	if known, ok := in.done[address]; ok {
 		return known, true

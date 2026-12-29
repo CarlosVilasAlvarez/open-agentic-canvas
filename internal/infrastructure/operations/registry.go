@@ -1,5 +1,4 @@
-// Package operations is the registry of what an agent can do. Each operation is defined once here
-// and is reachable through HTTP, the command line and MCP with the same input and output.
+// Package operations defines each thing an agent can do once, for HTTP, the command line and MCP.
 package operations
 
 import (
@@ -12,14 +11,12 @@ import (
 	"github.com/nemetoncollective/open-agentic-canvas/internal/application/ports"
 )
 
-// Operation is one thing an agent can do.
 type Operation struct {
 	Name, Summary, Details string
-	// Writes is false for operations that only read, which may also be called with GET.
+	// Operations that do not write may also be called with GET.
 	Writes bool
-	// Edits says that it changes the design, so it waits its turn behind a Gate.
-	Edits bool
-	// Positional names the fields the command line takes without a flag, in order.
+	// Edits change the design, so they wait their turn behind a Gate.
+	Edits      bool
 	Positional []string
 	Example    string
 
@@ -27,8 +24,7 @@ type Operation struct {
 	run   func(ctx context.Context, raw json.RawMessage) (Result, error)
 }
 
-// Define binds the description of an operation to the function that does it. In is a struct whose
-// tags (json, doc, required, enum) make its schema.
+// In must be a struct; its json, doc, required and enum tags make the schema.
 func Define[In, Out any](meta Operation, run func(ctx context.Context, in In) (Out, error)) Operation {
 	meta.input = reflect.TypeFor[In]()
 	meta.run = func(ctx context.Context, raw json.RawMessage) (Result, error) {
@@ -45,25 +41,19 @@ func Define[In, Out any](meta Operation, run func(ctx context.Context, in In) (O
 	return meta
 }
 
-// Run decodes the input, strictly, and does the operation.
 func (o Operation) Run(ctx context.Context, raw json.RawMessage) (Result, error) {
 	return o.run(ctx, raw)
 }
 
-// Schema is the JSON Schema of the input.
 func (o Operation) Schema() map[string]any { return schemaOf(o.input) }
 
-// Registry holds the operations in the order they were given.
 type Registry struct{ operations []Operation }
 
-// NewRegistry lists operations.
 func NewRegistry(ops ...Operation) *Registry { return &Registry{operations: ops} }
 
-// Gate lets one change of the design happen at a time: it returns the context to make it with and
-// what gives the turn away.
+// Gate takes the one turn to change the design: it returns the context to use and what releases it.
 type Gate func(ctx context.Context) (context.Context, func(), error)
 
-// Guard returns the registry with every operation that changes the design behind the gate.
 func (r *Registry) Guard(enter Gate) *Registry {
 	guarded := r.All()
 	for i := range guarded {
@@ -87,10 +77,8 @@ func behind(enter Gate, run running) running {
 	}
 }
 
-// All returns every operation in order.
 func (r *Registry) All() []Operation { return slices.Clone(r.operations) }
 
-// Names lists the operations in order.
 func (r *Registry) Names() []string {
 	names := make([]string, len(r.operations))
 	for i, o := range r.operations {
@@ -99,7 +87,6 @@ func (r *Registry) Names() []string {
 	return names
 }
 
-// Get finds an operation.
 func (r *Registry) Get(name string) (Operation, bool) {
 	for _, o := range r.operations {
 		if o.Name == name {
@@ -113,10 +100,9 @@ type texter interface{ Text() string }
 
 type pictured interface{ Pictures() []ports.Picture }
 
-// Result is what an operation returned.
 type Result struct{ Value any }
 
-// resultOf keeps the pointer when only the pointer has the optional methods.
+// Keeps the pointer when only the pointer has the optional methods.
 func resultOf[Out any](out *Out) Result {
 	var value any = *out
 	_, text := value.(texter)
@@ -127,7 +113,6 @@ func resultOf[Out any](out *Out) Result {
 	return Result{Value: out}
 }
 
-// Text is the compact form for an agent: the output's own, else indented JSON.
 func (r Result) Text() string {
 	if t, ok := r.Value.(texter); ok {
 		return t.Text()
@@ -139,7 +124,6 @@ func (r Result) Text() string {
 	return string(data)
 }
 
-// Pictures returns the images of the result.
 func (r Result) Pictures() []ports.Picture {
 	if p, ok := r.Value.(pictured); ok {
 		return p.Pictures()

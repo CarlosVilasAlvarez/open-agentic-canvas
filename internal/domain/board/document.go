@@ -11,16 +11,13 @@ import (
 	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/stylesheet"
 )
 
-// Kit is what every board of a project shares.
 type Kit struct {
-	// TokensCSS and Styles are tokens.json as CSS and styles.css.
 	TokensCSS, Styles string
 	Components        map[string]*Component
 	// App is the declaration of the state that boards share.
 	App map[string]any
 }
 
-// View is how a frame shows a board.
 type View struct {
 	// Frame is the frame's id, or the board's name when it is shown without one.
 	Frame string
@@ -29,26 +26,20 @@ type View struct {
 	Size  canvas.Size
 }
 
-// Built is a board ready to show.
 type Built struct {
-	HTML string
-	// Content is the expanded tree, where every element carries its address.
-	Content []*markup.Node
-	// Components are the components it uses, in order.
+	HTML       string
+	Content    []*markup.Node
 	Components []string
 }
 
-// RuntimePath is where the document loads the board runtime from.
 const RuntimePath = "/_oac/board.js"
 
 // Browsers end a style element at this tag in any case.
 var endOfStyle = regexp.MustCompile(`(?i)<(/style)`)
 
-// The defaults are in a layer of their own, the first one, so that any style of a design wins,
-// layered or not.
+// In the first cascade layer, so any style of a design wins, layered or not.
 const baseCSS = `@layer oac{*,*::before,*::after{box-sizing:border-box}body{margin:0}}html[data-oac-loading] body{visibility:hidden}`
 
-// Expand turns the instances of a board into the elements of their components.
 func (b *Board) Expand(kit Kit) (*Built, error) {
 	x := &expander{components: kit.Components}
 	content, err := x.nodes(b.Content, &scope{src: &b.source, prefix: b.Name})
@@ -58,7 +49,7 @@ func (b *Board) Expand(kit Kit) (*Built, error) {
 	return &Built{Content: content, Components: x.used}, nil
 }
 
-// Build returns the document that shows a board in a view. The same input gives the same text.
+// Build must give the same text for the same input.
 func (b *Board) Build(kit Kit, view View) (*Built, error) {
 	built, err := b.Expand(kit)
 	if err != nil {
@@ -99,7 +90,7 @@ func orEmpty(values map[string]any) map[string]any {
 	return values
 }
 
-// pageCSS sets the paper for printing. The pages of a flowing size have the A4 or Letter shape.
+// 794x1123 is A4 and 816x1056 is Letter, in CSS px.
 func pageCSS(size canvas.Size) string {
 	height := size.Height
 	if size.Auto {
@@ -114,7 +105,6 @@ func pageCSS(size canvas.Size) string {
 	return fmt.Sprintf("@page{size:%dpx %dpx;margin:0}", size.Width, height)
 }
 
-// componentsCSS keeps the styles of each component inside the elements it is the root of.
 func componentsCSS(kit Kit, used []string) string {
 	var css strings.Builder
 	for _, name := range used {

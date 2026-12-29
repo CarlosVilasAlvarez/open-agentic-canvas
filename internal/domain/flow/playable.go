@@ -1,8 +1,6 @@
 package flow
 
-// Playable is what the player shows: a flow, or a frame or board without steps. It lives here
-// because the feature that resolves it and the one that writes it into a file may not import each
-// other.
+// Playable lives here because the feature that resolves it and the one that writes it may not import each other.
 type Playable struct {
 	ID     string            `json:"id"`
 	Title  string            `json:"title"`

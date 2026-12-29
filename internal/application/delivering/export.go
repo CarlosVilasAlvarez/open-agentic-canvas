@@ -14,29 +14,24 @@ import (
 
 const codeFormat = "export.format"
 
-// ExportInput says what to export and how.
 type ExportInput struct {
-	Format  string   `json:"format" required:"true" enum:"html,prototype,pdf,png,webp,jpeg,zip" doc:"html (one offline file per board), prototype (one file that plays), pdf, png, webp, jpeg or zip"`
-	Targets []string `json:"targets" doc:"Frames, boards or pages; default everything on the canvas. For prototype: flows, frames or boards; default every flow"`
-	Out     string   `json:"out" doc:"Project path: a folder, or the file for a single result (a .pdf joins several frames). Default exports/, never inside design/"`
-	Scale   float64  `json:"scale" doc:"Picture pixels per CSS pixel for png, webp and jpeg (default 1)"`
-	// Overwrite is the same word, with the same meaning, in handoff and import.
-	Overwrite bool `json:"overwrite,omitempty" doc:"replace files that are already there; without it the export is refused"`
+	Format    string   `json:"format" required:"true" enum:"html,prototype,pdf,png,webp,jpeg,zip" doc:"html (one offline file per board), prototype (one file that plays), pdf, png, webp, jpeg or zip"`
+	Targets   []string `json:"targets" doc:"Frames, boards or pages; default everything on the canvas. For prototype: flows, frames or boards; default every flow"`
+	Out       string   `json:"out" doc:"Project path: a folder, or the file for a single result (a .pdf joins several frames). Default exports/, never inside design/"`
+	Scale     float64  `json:"scale" doc:"Picture pixels per CSS pixel for png, webp and jpeg (default 1)"`
+	Overwrite bool     `json:"overwrite,omitempty" doc:"replace files that are already there; without it the export is refused"`
 }
 
-// Exported is one file written.
 type Exported struct {
 	Path  string `json:"path"`
 	Bytes int    `json:"bytes"`
 }
 
-// ExportOutput lists what was written.
 type ExportOutput struct {
 	Files []Exported `json:"files"`
 	Notes []string   `json:"notes,omitempty"`
 }
 
-// Text is the short form.
 func (o ExportOutput) Text() string {
 	var b strings.Builder
 	for i, file := range o.Files {
@@ -52,28 +47,23 @@ func (o ExportOutput) Text() string {
 	return b.String()
 }
 
-// Content is a file that is about to be written.
 type Content struct {
 	name string
 	data []byte
 }
 
-// defaultFolder is where exports go when no place is named.
 const defaultFolder = "exports"
 
-// Job is one export: what to write and how.
 type Job struct {
 	Frames []canvas.Frame
 	In     ExportInput
 }
 
-// Produced are the files of an export before they are saved.
 type Produced struct {
 	Files []Content
 	Notes []string
 }
 
-// producers make the files of each format.
 var producers = map[string]func(*Service, context.Context, Job) (Produced, error){
 	"html":          (*Service).html,
 	formatPrototype: (*Service).prototypes,
@@ -84,7 +74,6 @@ var producers = map[string]func(*Service, context.Context, Job) (Produced, error
 	"zip":           (*Service).zip,
 }
 
-// Export writes frames as files of the project.
 func (s *Service) Export(ctx context.Context, in ExportInput) (ExportOutput, error) {
 	frames, err := s.framesOfExport(in)
 	if err != nil {
@@ -108,8 +97,8 @@ func (s *Service) Export(ctx context.Context, in ExportInput) (ExportOutput, err
 	return s.save(ctx, produced, in)
 }
 
-// framesOfExport are the frames to write. The targets of a prototype may be flows, which are not
-// on the canvas, so they are resolved when it is made.
+// The targets of a prototype may be flows, which are not on the canvas, so they are resolved
+// when it is made.
 func (s *Service) framesOfExport(in ExportInput) ([]canvas.Frame, error) {
 	if in.Format == formatPrototype {
 		return nil, nil
@@ -117,7 +106,6 @@ func (s *Service) framesOfExport(in ExportInput) ([]canvas.Frame, error) {
 	return framesFor(s.deps.Workspace.Snapshot(), in.Targets)
 }
 
-// place says where a file goes: out itself when it is named for it, else inside out.
 func place(out, name string) string {
 	if strings.EqualFold(path.Ext(out), path.Ext(name)) {
 		return out
@@ -138,7 +126,6 @@ func (s *Service) save(ctx context.Context, produced Produced, in ExportInput) (
 	return ExportOutput{Files: written, Notes: produced.Notes}, err
 }
 
-// images photographs each frame.
 func (s *Service) images(ctx context.Context, job Job) (Produced, error) {
 	format, scale := job.In.Format, cmp.Or(job.In.Scale, 1)
 	files := make([]Content, len(job.Frames))

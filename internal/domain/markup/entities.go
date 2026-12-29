@@ -6,9 +6,8 @@ import (
 	"unicode/utf8"
 )
 
-// DecodeAttribute decodes the character references of an attribute value as browsers do there,
-// which is not as in text: a named one without ";" stays as written before "=", a letter or a
-// digit, so the query of an address keeps its "&copy=2".
+// Unlike in text, a named reference without ";" stays as written before "=", a letter or a digit,
+// so "&copy=2" in a URL survives.
 func DecodeAttribute(written string) string {
 	parts := strings.Split(written, "&")
 	var b strings.Builder
@@ -19,7 +18,6 @@ func DecodeAttribute(written string) string {
 	return b.String()
 }
 
-// decodeReference decodes what follows one "&".
 func decodeReference(after string) string {
 	end := 0
 	for end < len(after) && isAlphanumeric(after[end]) {

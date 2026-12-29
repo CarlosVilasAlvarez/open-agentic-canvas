@@ -10,10 +10,9 @@ import (
 	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/markup"
 )
 
-// replace changes the raw text of the file.
 func (d *draft) replace(c Change) error {
 	find, with := c.Find, *c.Replace
-	// Lines are sent as they are read, without what a Windows editor ends them with.
+	// Text is sent with bare line feeds, also for files with Windows line ends.
 	if strings.Contains(d.src, "\r\n") && !strings.Contains(find, "\r") {
 		find, with = strings.ReplaceAll(find, "\n", "\r\n"), strings.ReplaceAll(with, "\n", "\r\n")
 	}
@@ -41,7 +40,6 @@ func (d *draft) replace(c Change) error {
 	return d.change(edits...)
 }
 
-// difference returns how many bytes two texts share at the start and at the end.
 func difference(a, b string) (head, tail int) {
 	for head < min(len(a), len(b)) && a[head] == b[head] {
 		head++
@@ -67,14 +65,12 @@ func (d *draft) notFound(find string) error {
 	return missing.WithFix("Copy it exactly, spaces included. The closest line is: %s", closestLine(wanted, lines))
 }
 
-// closestLine returns the line that shares the longest run of characters with the wanted text.
 func closestLine(wanted string, lines []string) string {
 	return slices.MaxFunc(lines, func(a, b string) int {
 		return cmp.Compare(common(wanted, a), common(wanted, b))
 	})
 }
 
-// common is the length of the longest run of bytes that two texts share.
 func common(a, b string) int {
 	longest := 0
 	row := make([]int, len(b)+1)

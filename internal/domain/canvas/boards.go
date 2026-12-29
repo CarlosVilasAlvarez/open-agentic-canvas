@@ -5,8 +5,6 @@ import (
 	"strings"
 )
 
-// RenameBoard points the frames of a board to its new name, and renames the frames whose id is
-// the board's name or starts with it and "-", and the section of its variants.
 func (c *Canvas) RenameBoard(from, to string) {
 	taken := c.frameIDs()
 	c.eachFrame(func(f *Frame) {
@@ -25,7 +23,6 @@ func (c *Canvas) RenameBoard(from, to string) {
 	c.renameVariants(from, to)
 }
 
-// renameVariants renames the section of the variants of a board, which is named after it.
 func (c *Canvas) renameVariants(from, to string) {
 	taken := c.sectionIDs()
 	for _, p := range c.Pages {
@@ -37,7 +34,6 @@ func (c *Canvas) renameVariants(from, to string) {
 	}
 }
 
-// RemoveBoard removes the frames of a board and returns their ids.
 func (c *Canvas) RemoveBoard(board string) []string {
 	var removed []string
 	for _, f := range c.FramesOf(board) {

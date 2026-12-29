@@ -4,28 +4,23 @@ package jsliteral
 
 import "strings"
 
-// Kind says what a token is.
 type Kind uint8
 
-// The kinds of tokens.
 const (
-	// Punct is one punctuation character, or "...".
 	Punct Kind = iota
 	Ident
-	// String is a quoted text, or a template literal without holes; Text is what it says.
+	// String includes template literals without holes.
 	String
 	Number
-	// Opaque is a regular expression or a template literal with holes.
+	// A regular expression or a template literal with holes.
 	Opaque
 )
 
-// Token is one word of a source.
 type Token struct {
 	Kind Kind
 	Text string
 }
 
-// Is tells whether the token is this punctuation or this identifier.
 func (t Token) Is(text string) bool {
 	return (t.Kind == Punct || t.Kind == Ident) && t.Text == text
 }
@@ -39,7 +34,6 @@ type lexer struct {
 	unclosed map[byte]int
 }
 
-// Lex splits a source into tokens, leaving out spaces and comments.
 func Lex(source string) []Token {
 	l := &lexer{source: source, unclosed: map[byte]int{}}
 	for l.at < len(l.source) {
@@ -104,8 +98,7 @@ func (l *lexer) run(kind Kind, belongs func(byte) bool) {
 	l.emit(kind, l.source[l.at:end], end-l.at)
 }
 
-// quoted reads up to the closing delimiter. One that never closes is only punctuation, as the
-// apostrophe of a text in markup is.
+// A delimiter that never closes is only punctuation, like an apostrophe in markup.
 func (l *lexer) quoted(delimiter byte) {
 	end, closed := l.closing(delimiter)
 	if !closed {
@@ -120,7 +113,6 @@ func (l *lexer) quoted(delimiter byte) {
 	l.emit(kind, unescape(body), end+1-l.at)
 }
 
-// closing finds the delimiter that ends what starts here. Only a template takes several lines.
 func (l *lexer) closing(delimiter byte) (int, bool) {
 	if l.at < l.unclosed[delimiter] {
 		return 0, false
@@ -141,7 +133,6 @@ func (l *lexer) closing(delimiter byte) (int, bool) {
 	return 0, false
 }
 
-// regexMayStart tells a regular expression from a division by what comes before.
 func (l *lexer) regexMayStart() bool {
 	if len(l.tokens) == 0 {
 		return true

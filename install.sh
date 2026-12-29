@@ -26,7 +26,6 @@ has() {
 	command -v "$1" >/dev/null 2>&1
 }
 
-# platform prints the part of the archive's name that says what it runs on.
 platform() {
 	system=$(uname -s)
 	machine=$(uname -m)
@@ -48,7 +47,6 @@ platform() {
 	printf '%s_%s\n' "$system" "$machine"
 }
 
-# download saves an address into a file. The downloader says what went wrong.
 download() {
 	if has curl; then
 		curl -fsSL -o "$2" "$1"
@@ -57,7 +55,6 @@ download() {
 	fi
 }
 
-# landing prints where an address leads after its redirections.
 landing() {
 	if has curl; then
 		curl -fsSL -o /dev/null -w '%{url_effective}' "$1"
@@ -68,7 +65,7 @@ landing() {
 	fi
 }
 
-# newest prints the tag of the latest release, without an API that asks for a token.
+# The API of GitHub would ask for a token.
 newest() {
 	address=$(landing "$1/releases/latest") || die "cannot reach $1/releases/latest"
 	case $address in
@@ -102,7 +99,6 @@ require() {
 	done
 }
 
-# destination prints the folder to install in, as an absolute path.
 destination() {
 	folder=${OAC_BIN_DIR:-}
 	if [ -z "$folder" ]; then
@@ -116,7 +112,7 @@ destination() {
 	printf '%s\n' "${folder%/}"
 }
 
-# The browsers that oac looks for by itself.
+# The same browsers that oac looks for.
 browser() {
 	if [ -n "${OAC_CHROMIUM:-}" ]; then
 		command -v "$OAC_CHROMIUM"

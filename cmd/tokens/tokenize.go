@@ -9,7 +9,6 @@ import (
 	"regexp"
 )
 
-// The shapes of the tokens whose text does not matter to tell a copy.
 const (
 	nameShape    = "name"
 	literalShape = "literal"
@@ -25,8 +24,7 @@ type function struct {
 	Tokens []functionToken `json:"tokens"`
 }
 
-// functionToken is one token. Name is the text of an identifier: it has the same shape as any
-// other, so a renamed copy is still a copy.
+// Name is kept apart from Shape so that a renamed copy is still a copy.
 type functionToken struct {
 	Shape string `json:"shape"`
 	Name  string `json:"name,omitempty"`
@@ -35,11 +33,10 @@ type functionToken struct {
 	pos token.Pos
 }
 
-// words splits a raw string, which holds code of another language (SQL) or a prompt.
+// Raw strings hold SQL or prompts, so they are compared word by word.
 var words = regexp.MustCompile(`\w+|[^\s\w]`)
 
-// tokenize returns the tokens of the functions of a file. It leaves out what repeats without being
-// a copy: comments, separators, functions that only delegate, and plain fields of literals.
+// Comments, separators, delegating functions and plain fields repeat without being copies.
 func tokenize(path string, source []byte) (sourceFile, error) {
 	fset := token.NewFileSet()
 	parsed, err := parser.ParseFile(fset, path, source, parser.SkipObjectResolution)
@@ -112,7 +109,6 @@ func withinAny(nodes []ast.Node, pos token.Pos) bool {
 	return false
 }
 
-// onlyDelegates tells if a body is empty or a single call or result: it already reuses.
 func onlyDelegates(body *ast.BlockStmt) bool {
 	if len(body.List) == 0 {
 		return true
@@ -139,7 +135,6 @@ func containsFunction(body ast.Node) bool {
 	return found
 }
 
-// plainFields returns the `Field: value` pairs that only carry a value over: data, not logic.
 func plainFields(fn *ast.FuncDecl) []ast.Node {
 	var fields []ast.Node
 	ast.Inspect(fn, func(node ast.Node) bool {
@@ -156,7 +151,6 @@ func plainFields(fn *ast.FuncDecl) []ast.Node {
 	return fields
 }
 
-// isPlain tells if an expression only names a value: a name, a literal, a field or a getter.
 func isPlain(expression ast.Expr) bool {
 	switch e := expression.(type) {
 	case *ast.Ident, *ast.BasicLit:

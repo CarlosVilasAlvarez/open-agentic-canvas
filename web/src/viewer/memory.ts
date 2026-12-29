@@ -1,5 +1,3 @@
-// Where the person was, kept for the tab: the page and the camera of each page.
-
 import { type Camera, isCamera } from './camera.ts';
 
 const key = (name: string): string => `oac:${name}`;

@@ -16,7 +16,7 @@ func (w *Workspace) lastRev() int {
 	return w.revisions[len(w.revisions)-1].Rev
 }
 
-// Revisions returns the latest revisions, newest first.
+// Newest first.
 func (w *Workspace) Revisions(limit int) []Revision {
 	w.writing.Lock()
 	defer w.writing.Unlock()
@@ -26,7 +26,6 @@ func (w *Workspace) Revisions(limit int) []Revision {
 	return latest
 }
 
-// Revision returns one revision.
 func (w *Workspace) Revision(rev int) (Revision, error) {
 	w.writing.Lock()
 	defer w.writing.Unlock()
@@ -39,7 +38,7 @@ func (w *Workspace) Revision(rev int) (Revision, error) {
 		WithFix("Revisions go from 1 to %d", w.lastRev())
 }
 
-// Content returns a version of a file by its hash, empty for no file.
+// Content is nil only for the empty hash: a Change with nil Data deletes the file.
 func (w *Workspace) Content(ctx context.Context, hash string) ([]byte, error) {
 	if hash == "" {
 		return nil, nil
@@ -51,7 +50,6 @@ func (w *Workspace) Content(ctx context.Context, hash string) ([]byte, error) {
 	return data, err
 }
 
-// stateAt returns the hash of every file at a revision.
 func (w *Workspace) stateAt(rev int) map[string]string {
 	state := map[string]string{}
 	for _, revision := range w.revisions {
@@ -83,7 +81,6 @@ func (w *Workspace) origin() int {
 	return 0
 }
 
-// Undo brings back the state before the last change that was not undone yet.
 func (w *Workspace) Undo(ctx context.Context) (Result, error) {
 	w.writing.Lock()
 	target := w.origin() - 1
@@ -94,8 +91,7 @@ func (w *Workspace) Undo(ctx context.Context) (Result, error) {
 	return w.Restore(ctx, target, nil)
 }
 
-// Restore brings the design, or only some files, back to how they were at a revision. It is a new
-// revision, so it can be undone too.
+// Restore with no paths restores the whole design.
 func (w *Workspace) Restore(ctx context.Context, rev int, paths []string) (Result, error) {
 	if _, err := w.Revision(rev); err != nil {
 		return Result{}, err
@@ -127,7 +123,6 @@ func (s *Snapshot) addedSince(state map[string]string) []string {
 	return added
 }
 
-// changesTo returns what gives the paths the contents they have in a state.
 func (w *Workspace) changesTo(ctx context.Context, state map[string]string, paths []string) ([]Change, error) {
 	now := w.Snapshot()
 	var changes []Change

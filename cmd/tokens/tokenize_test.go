@@ -6,7 +6,6 @@ import (
 	"testing"
 )
 
-// shapesOf returns the shapes of the tokens of each function of source, by name.
 func shapesOf(t *testing.T, source string) map[string]string {
 	t.Helper()
 	file, err := tokenize("a.go", []byte("package a\n"+source))

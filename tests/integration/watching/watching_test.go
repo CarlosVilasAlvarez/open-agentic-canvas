@@ -145,7 +145,6 @@ func (s screen) do(expression string) string {
 	return ""
 }
 
-// becomes waits for an expression of the page to have a value, as text.
 func (s screen) becomes(what, expression, want string) {
 	s.t.Helper()
 	var got string

@@ -1,9 +1,5 @@
-// Which computed styles are worth telling: those that are neither the initial value nor the one
-// inherited from the parent.
-
 export type Read = (property: string) => string;
 
-/** Properties that children inherit: told only where they change. */
 const INHERITED: Record<string, string> = {
   color: '',
   'font-family': '',
@@ -14,7 +10,6 @@ const INHERITED: Record<string, string> = {
   'text-align': 'start',
 };
 
-/** Properties with an initial value that says nothing. */
 const INITIAL: Record<string, string[]> = {
   'flex-direction': ['row'],
   'flex-wrap': ['nowrap'],
@@ -100,7 +95,6 @@ function position(read: Read, out: Record<string, string>): void {
   if (inset.length > 0) out.inset = inset.map(({ side, offset }) => `${side} ${offset}`).join(' ');
 }
 
-/** `parent` is null when there is nothing above, so inherited values are compared with the initial ones. */
 export function pickStyles(read: Read, parent: Read | null): Record<string, string> {
   const out: Record<string, string> = {};
   const display = read('display');

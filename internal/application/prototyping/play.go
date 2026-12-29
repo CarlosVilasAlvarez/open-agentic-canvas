@@ -16,7 +16,6 @@ import (
 	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/flow"
 )
 
-// PlayInput says what to play: a saved flow, or steps from a frame.
 type PlayInput struct {
 	Flow     string      `json:"flow" doc:"A saved flow. Without it, give start and steps"`
 	Start    string      `json:"start" doc:"The frame or board where the steps begin"`
@@ -25,33 +24,26 @@ type PlayInput struct {
 	Pictures bool        `json:"pictures" doc:"Return a picture after every step that changed the screen"`
 }
 
-// PlayOutput says how it went.
 type PlayOutput struct {
 	Title string `json:"title"`
 	OK    bool   `json:"ok"`
 	// Steps are those that were done. When it failed, the last one is the one that did.
-	Steps []StepResult `json:"steps"`
-	Total int          `json:"total"`
-	// Board is the board that was open at the end.
-	Board string `json:"board"`
-	// Problems are errors the pages reported on the way.
-	Problems []string `json:"problems,omitempty"`
-	// Watch is where a person can see it.
-	Watch    string `json:"watch,omitempty"`
+	Steps    []StepResult `json:"steps"`
+	Total    int          `json:"total"`
+	Board    string       `json:"board"`
+	Problems []string     `json:"problems,omitempty"`
+	Watch    string       `json:"watch,omitempty"`
 	pictures []ports.Picture
 }
 
-// StepResult is one step.
 type StepResult struct {
 	Step    string `json:"step"`
 	Board   string `json:"board"`
 	Failure string `json:"failure,omitempty"`
 }
 
-// Pictures are one per step, when they were asked for.
 func (o PlayOutput) Pictures() []ports.Picture { return o.pictures }
 
-// Text is the short form for an agent.
 func (o PlayOutput) Text() string {
 	var b strings.Builder
 	if o.OK {
@@ -70,7 +62,6 @@ func (o PlayOutput) Text() string {
 	return b.String()
 }
 
-// Play runs a flow in a real browser, as fast as it can, and says where it fails.
 func (s *Service) Play(ctx context.Context, in PlayInput) (PlayOutput, error) {
 	p, err := s.playableFor(in)
 	if err != nil {
@@ -147,7 +138,6 @@ func (s *Service) playableFor(in PlayInput) (*flow.Playable, error) {
 	return playable(now, in.Flow, &f)
 }
 
-// validated reads steps sent in a call as those of a flow file are read.
 func validated(sent flow.Flow) (*flow.Flow, error) {
 	data, err := json.Marshal(sent)
 	if err != nil {
@@ -156,7 +146,7 @@ func validated(sent flow.Flow) (*flow.Flow, error) {
 	return flow.Parse("steps", data)
 }
 
-// run is a flow being played: the screens that are open, the one in front last.
+// screens are the open ones, the one in front last.
 type run struct {
 	service  *Service
 	playable *flow.Playable
@@ -197,7 +187,6 @@ func (r *run) keepProblems(s *screen) {
 // openScreens is how many pages a run keeps: the browser has few to share.
 const openScreens = 2
 
-// open shows a frame or board on top of the others.
 func (r *run) open(ctx context.Context, target, board string, state map[string]any) error {
 	page, err := r.load(ctx, target, state)
 	if err != nil {
@@ -224,7 +213,6 @@ func (r *run) load(ctx context.Context, target string, state map[string]any) (po
 	return page, nil
 }
 
-// back closes the screen in front. The first one stays.
 func (r *run) back(ctx context.Context) error {
 	if len(r.screens) == 1 {
 		return nil
@@ -242,7 +230,6 @@ func (r *run) back(ctx context.Context) error {
 	return r.shareApp(ctx)
 }
 
-// shareApp gives the screen in front the state that all boards share.
 func (r *run) shareApp(ctx context.Context) error {
 	if r.app == nil {
 		return nil
@@ -254,7 +241,6 @@ func (r *run) shareApp(ctx context.Context) error {
 	return r.top().page.Evaluate(ctx, call, nil)
 }
 
-// expectLimit is how long a board has to open.
 const (
 	expectLimit = 5 * time.Second
 	poll        = 100
@@ -294,13 +280,11 @@ func (r *run) expectBoard(ctx context.Context, board string) (string, error) {
 	return "", nil
 }
 
-// answer is what the runtime of a board says about a step.
 type answer struct {
 	Failure string  `json:"failure"`
 	Events  []event `json:"events"`
 }
 
-// event is something a board asks for.
 type event struct {
 	Type    string         `json:"type"`
 	Board   string         `json:"board"`
@@ -308,7 +292,6 @@ type event struct {
 	Message string         `json:"message"`
 }
 
-// perform does a step on the board in front, and then what it asks for.
 func (r *run) perform(ctx context.Context, step flow.Step) (string, error) {
 	call, err := javascript("__oac.perform", step)
 	if err != nil {
@@ -350,7 +333,6 @@ func (r *run) missingBoard(name string) string {
 	return r.service.deps.Workspace.Snapshot().Missing(workspace.Boards, name).Error()
 }
 
-// refused says why the board in front cannot be set as a step says, empty when it can.
 func (r *run) refused(step flow.Step) string {
 	now := r.service.deps.Workspace.Snapshot()
 	b, err := now.Board(r.top().board)

@@ -7,13 +7,11 @@ var (
 	attrEscaper = strings.NewReplacer("&", "&amp;", "<", "&lt;", ">", "&gt;", `"`, "&quot;")
 )
 
-// EscapeText makes a string safe as the text of an element.
 func EscapeText(s string) string { return textEscaper.Replace(s) }
 
-// EscapeAttr makes a string safe inside a double-quoted attribute.
+// Safe only inside a double-quoted attribute.
 func EscapeAttr(s string) string { return attrEscaper.Replace(s) }
 
-// Render writes a tree back as markup.
 func Render(nodes []*Node) string {
 	var b strings.Builder
 	for _, n := range nodes {

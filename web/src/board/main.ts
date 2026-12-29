@@ -1,6 +1,5 @@
-// The runtime inside every board. It is the first script of the document: it takes over the clock,
-// then waits for `boot`, which the document calls when its body is complete and before the scripts
-// of the design run.
+// The first script of the document, which calls `oacBoot` when its body is complete and before
+// the scripts of the design run.
 import type { Value } from '../expression/values.ts';
 import { keyOf, PLAYER_KEYS } from '../shared/messages.ts';
 import type { BoardEvent, FlowStep, HostCommand, HostMessage, Place } from '../shared/messages.ts';
@@ -14,13 +13,10 @@ import { Touch } from './touch.ts';
 
 const clock = installClock(window);
 const isHosted = window.parent !== window;
-/** Time runs this much faster while the server plays a flow. */
 const TEST_RATE = 8;
-/** A board without its fonts is better than none. */
 const FONTS_LIMIT = 4000;
-/** Time for the browser to draw with a font that has just arrived. */
+/** Milliseconds for the browser to draw with a font that has just arrived. */
 const FRAMES = 40;
-/** What the board asked from outside since the last step while no host was there, for tests. */
 const unheard: BoardEvent[] = [];
 
 function tell(event: BoardEvent): void {
@@ -84,7 +80,7 @@ function start(): void {
   }
 }
 
-/** What scripts of the design and the server's own browser can use. */
+/** `oac` is for the scripts of the design, `__oac` for the server's own browser. */
 function expose(board: Board): void {
   const state = new Proxy<Values>(
     {},
@@ -99,7 +95,6 @@ function expose(board: Board): void {
   Object.assign(window, {
     oac: {
       state,
-      /** Sets several values and draws once. */
       set: (values: Values) => {
         board.set(values);
       },
@@ -135,10 +130,9 @@ function expose(board: Board): void {
   });
 }
 
-/** The host is doing steps here. Keys then belong to the player, until a person takes over. */
+/** While steps are done here, keys belong to the player, until a person takes over. */
 let isDriven = false;
 
-/** Tells the host that a person, not a step, used the board. */
 function notice(event: Event): void {
   if (!event.isTrusted) {
     return;
@@ -166,7 +160,7 @@ function connect(board: Board): void {
   void announce(board);
 }
 
-/** Takes the scroll bars away where there are none, before anything is measured. */
+/** Before anything is measured: scroll bars change the layout. */
 function settleIn(place: string): void {
   if (place === ('hand' satisfies Place)) {
     new Touch(clock).start();
@@ -177,10 +171,7 @@ function settleIn(place: string): void {
   }
 }
 
-/**
- * Says that the board can be seen, once its fonts are in place: before that, its text has another
- * shape and its height is another. Nothing moves meanwhile, so no entrance is missed.
- */
+/** Fonts change the height of the board. Nothing moves meanwhile, so no entrance is missed. */
 async function announce(board: Board): Promise<void> {
   board.motion.pause();
   await Promise.race([fontsInPlace(), elapsed(FONTS_LIMIT)]);
@@ -191,7 +182,7 @@ async function announce(board: Board): Promise<void> {
   }).observe(document.documentElement);
 }
 
-/** Text in one font can make the browser want another, so it is over when nothing moves any more. */
+/** Text in one font can make the browser want another, hence the loop. */
 async function fontsInPlace(): Promise<void> {
   // Asking for the layout is what makes the browser want the fonts.
   let [before, now] = [NaN, heightNow()];
@@ -202,7 +193,7 @@ async function fontsInPlace(): Promise<void> {
   }
 }
 
-/** Real time, while the clock of the board stands still. */
+/** `AbortSignal.timeout` runs in real time, unlike the board's replaced `setTimeout`. */
 const elapsed = (milliseconds: number): Promise<void> =>
   new Promise((resolve) => {
     AbortSignal.timeout(milliseconds).addEventListener('abort', () => {
@@ -246,14 +237,12 @@ function obey(board: Board, command: HostCommand): void {
   }
 }
 
-/** What is drawn at a place of the window, for a person who points at it. */
 function elementAt(left: number, top: number) {
   const found = document.elementFromPoint(left, top)?.closest(`[${ADDRESS}]`);
   const { x, y, width, height } = found?.getBoundingClientRect() ?? new DOMRect();
   return { element: found?.getAttribute(ADDRESS) ?? '', x, y, width, height };
 }
 
-/** Takes a new build of the board without loading the page again, unless its scripts changed. */
 function update(board: Board, html: string): void {
   const next = new DOMParser().parseFromString(html, 'text/html');
   if (designScripts(next) !== designScripts(document)) {

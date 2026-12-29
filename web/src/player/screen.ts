@@ -3,11 +3,9 @@ import { hostMessage, readBoardMessage } from '../shared/messages.ts';
 import type { BoardEvent, FlowStep, HostCommand, Place, Transition } from '../shared/messages.ts';
 import type { Content } from './source.ts';
 
-/** One board of the prototype, in its own sandboxed page. */
 export class Screen {
   readonly box = create('div', 'screen waiting');
   readonly board: string;
-  /** How it came in. Going back plays it in reverse. */
   readonly transition: Transition;
   readonly ready: Promise<void>;
   readonly #content: Content;
@@ -39,7 +37,6 @@ export class Screen {
     this.box.append(this.#iframe);
   }
 
-  /** Reads a message when it comes from this board, and handles what only concerns this screen. */
   read({ source, data }: MessageEvent<unknown>): BoardEvent | null {
     const message = source === this.#iframe.contentWindow ? readBoardMessage(data) : null;
     if (message?.type === 'ready') {
@@ -57,7 +54,6 @@ export class Screen {
     this.#iframe.contentWindow?.postMessage(hostMessage(command), '*');
   }
 
-  /** Does a step and returns why it failed, or nothing. */
   perform(step: FlowStep): Promise<string> {
     this.#ids += 1;
     const id = this.#ids;
@@ -71,7 +67,6 @@ export class Screen {
     this.box.classList.remove('waiting', 'resting');
   }
 
-  /** Leaves the screen out of sight, as it is, for when the person comes back. */
   rest(): void {
     this.box.classList.add('resting');
     this.send({ type: 'pause' });
@@ -84,7 +79,6 @@ export class Screen {
     this.#finishAll();
   }
 
-  /** Brings the screen to the newest build of its board. */
   async refresh(): Promise<void> {
     if (!('url' in this.#content)) {
       return;

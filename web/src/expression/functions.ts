@@ -50,7 +50,7 @@ const includes = (holder: Value, item: Value): Value =>
     ? holder.some((entry) => equal(entry, item))
     : typeof holder === 'string' && holder.includes(format(item));
 
-/** The functions an expression can call. The same list as internal/domain/expr. */
+/** The same list as internal/domain/expr. */
 export const FUNCTIONS: Readonly<Record<string, BuiltIn>> = {
   len: { min: 1, max: 1, call: (value = null) => length(value) },
   round: { min: 1, max: 2, call: (value = null, digits = 0) => round(value, digits) },

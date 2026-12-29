@@ -14,8 +14,6 @@ const (
 	codeTarget  = "deliver.target"
 )
 
-// framesFor turns targets (frames, boards, pages or sections) into frames, without repeats. With
-// no target it takes everything on the canvas, and the boards that are not on it.
 func framesFor(now *workspace.Snapshot, targets []string) ([]canvas.Frame, error) {
 	c, err := now.Canvas()
 	if err != nil {
@@ -59,7 +57,6 @@ func distinctFrames(frames []canvas.Frame) []canvas.Frame {
 	})
 }
 
-// framesOf resolves one target: a frame, a page, a section or a board.
 func framesOf(now *workspace.Snapshot, name string) ([]canvas.Frame, error) {
 	c, err := now.Canvas()
 	if err != nil {
@@ -74,7 +71,6 @@ func framesOf(now *workspace.Snapshot, name string) ([]canvas.Frame, error) {
 	return boardFrames(now, name)
 }
 
-// boardFrames are the frames of a board, or one made up for a board that is not on the canvas.
 func boardFrames(now *workspace.Snapshot, name string) ([]canvas.Frame, error) {
 	found, err := target.Resolve(now, name)
 	if err != nil {
@@ -95,7 +91,6 @@ func boardFrames(now *workspace.Snapshot, name string) ([]canvas.Frame, error) {
 	return []canvas.Frame{frame}, err
 }
 
-// grouped returns the frames of a page or of a section.
 func grouped(c *canvas.Canvas, id string) []canvas.Frame {
 	var frames []canvas.Frame
 	for _, p := range c.Pages {

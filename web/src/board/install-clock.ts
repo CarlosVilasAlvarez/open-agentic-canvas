@@ -2,7 +2,7 @@ import { Clock } from '../shared/clock.ts';
 
 type Callback = string | ((...args: unknown[]) => void);
 
-/** Puts the page on a clock of ours. Must run before any script of the design. */
+/** Must run before any script of the design. */
 export function installClock(page: Window & typeof globalThis): Clock {
   const RealDate = page.Date;
   const clock = new Clock({

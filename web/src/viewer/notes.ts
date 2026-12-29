@@ -1,5 +1,3 @@
-// What the person says to the agent on the canvas: pins, the card to write and read, and the list.
-
 import { byId, create } from '../shared/dom.ts';
 import { chosenIn, fetchNotes, leaveNote, type Note, NoteError } from '../shared/notes.ts';
 import type { Point, Rect, Size } from './camera.ts';
@@ -10,15 +8,11 @@ import { Pointing, type PointingHost } from './pointing.ts';
 
 export interface NotesHost extends PointingHost {
   readonly viewport: Size;
-  /** Whether a frame is on some page of the canvas. */
   exists(frame: string): boolean;
-  /** Goes to a frame, on whatever page it is. */
   show(frame: string): void;
-  /** Called with the new notes, to draw again what depends on them. */
   noted(notes: readonly Note[]): void;
 }
 
-/** How long a message stays. */
 const TOLD_MS = 6000;
 
 export class Notes {
@@ -52,7 +46,6 @@ export class Notes {
     return this.pointing.on;
   }
 
-  /** Starts or ends pointing at what a note is about. */
   point(isOn: boolean): void {
     if (isOn) this.card.close();
     this.pointing.set(isOn);
@@ -61,7 +54,6 @@ export class Notes {
     else this.message.hidden = true;
   }
 
-  /** Closes the card, or ends pointing. Returns whether there was something to close. */
   dismiss(): boolean {
     const isOpen = this.card.place !== null || this.pointing.on;
     this.card.close();
@@ -116,7 +108,6 @@ export class Notes {
     this.card.paint(onScreen(place, camera, placed(place.frame)) ?? nowhere, viewport);
   }
 
-  /** The entries of the list of notes: the open ones first, the newest on top. */
   entries(): HTMLElement[] {
     const ordered = [...this.notes].reverse();
     return [...ordered.filter(({ done }) => !done), ...ordered.filter(({ done }) => done)].map(

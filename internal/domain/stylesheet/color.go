@@ -32,8 +32,7 @@ var namedColors = set(`aliceblue antiquewhite aqua aquamarine azure beige bisque
 	slategray slategrey snow springgreen steelblue tan teal thistle tomato turquoise violet wheat white
 	whitesmoke yellow yellowgreen`)
 
-// Colors lists the raw color literals of a value: hexadecimal, color functions and named colors. A
-// color function built from a var() is not raw, but the literals inside it are.
+// A color function built from a var() is not raw, but the literals inside it are.
 func Colors(value string) []string {
 	var found []string
 	all := tokens(value)
@@ -56,7 +55,7 @@ func Colors(value string) []string {
 	return found
 }
 
-// tokenNames lists the functions called in a value, in lowercase.
+// Function names only, in lowercase.
 func tokenNames(value string) []string {
 	var names []string
 	for _, t := range tokens(value) {
@@ -67,7 +66,7 @@ func tokenNames(value string) []string {
 	return names
 }
 
-// closingParen returns the offset after the ")" that closes a "(" already read before i.
+// The "(" is already read; returns the offset after its ")".
 func closingParen(value string, i int) int {
 	for depth := 1; i < len(value); i++ {
 		switch value[i] {

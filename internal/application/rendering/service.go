@@ -10,9 +10,7 @@ import (
 )
 
 const (
-	// thumbBytes bounds the thumbnails kept in memory.
-	thumbBytes = 64 << 20
-	// measuresKept and checksKept bound how many frames are remembered.
+	thumbBytes   = 64 << 20
 	measuresKept = 200
 	checksKept   = 1000
 	heightsKept  = 5000
@@ -20,33 +18,28 @@ const (
 	preparedWidth = 640
 )
 
-// Deps are what the service needs.
 type Deps struct {
 	Workspace Workspace
 	Browser   ports.Browser
-	// BaseURL is where the boards are served.
-	BaseURL func() string
+	BaseURL   func() string
 	// Scripts is the inspect bundle that measures a page.
 	Scripts    string
 	Shots      Shots
 	Files      Files
 	Thumbnails Thumbnails
-	// Report receives what goes wrong in the background, where there is no caller to tell.
+	// Report receives the errors of background work, which has no caller.
 	Report func(error)
 }
 
-// Service is the feature.
 type Service struct {
-	deps     Deps
-	measures *cache[*Measurement]
-	checks   *cache[[]Finding]
-	trials   *cache[[]Finding]
-	thumbs   *cache[[]byte]
-	heights  *cache[int]
-	// prepared are the documents whose picture was made ahead of time.
-	prepared *cache[struct{}]
-	watched  atomic.Bool
-	// unmeasured and unprepared are what is left to do in the background.
+	deps                   Deps
+	measures               *cache[*Measurement]
+	checks                 *cache[[]Finding]
+	trials                 *cache[[]Finding]
+	thumbs                 *cache[[]byte]
+	heights                *cache[int]
+	prepared               *cache[struct{}]
+	watched                atomic.Bool
 	unmeasured, unprepared *pending
 	demand                 demand
 
@@ -54,7 +47,6 @@ type Service struct {
 	onHeight []func(frameID string, height int)
 }
 
-// New returns the service.
 func New(deps Deps) *Service {
 	one := func(int) int { return 1 }
 	return &Service{

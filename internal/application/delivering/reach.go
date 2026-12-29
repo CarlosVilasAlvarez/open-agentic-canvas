@@ -10,16 +10,13 @@ import (
 	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/flow"
 )
 
-// reached are the boards a prototype can get to, built as the player shows them.
 type reached struct {
-	// start is the first screen, which may be a frame with the state of the flow.
 	start     *workspace.Document
 	names     []string
 	documents map[string]*workspace.Document
 	notes     []string
 }
 
-// walk follows the navigations of boards.
 type walk struct {
 	now      *workspace.Snapshot
 	canvas   *canvas.Canvas
@@ -28,7 +25,6 @@ type walk struct {
 	queue    []string
 }
 
-// reachable lists the start, what its links and the steps of the flow open, and so on.
 func reachable(now *workspace.Snapshot, playable *flow.Playable) (reached, error) {
 	c, err := now.Canvas()
 	if err != nil {
@@ -51,7 +47,7 @@ func reachable(now *workspace.Snapshot, playable *flow.Playable) (reached, error
 	return w.found, nil
 }
 
-// add queues the names that are boards and not queued yet: a step may expect an element.
+// A step may expect an element, so only names of boards are queued.
 func (w *walk) add(names ...string) {
 	for _, name := range names {
 		if _, isBoard := w.playable.Boards[name]; isBoard && !slices.Contains(w.queue, name) {
@@ -69,8 +65,6 @@ func (w *walk) visit(name string) error {
 	return w.follow(name, doc)
 }
 
-// build is the document the server would render for a screen: at the size and theme of the flow,
-// with the state of the flow on the first one only.
 func (w *walk) build(target string, state map[string]any) (*workspace.Document, error) {
 	frame, err := w.now.Frame(target)
 	if err != nil {
@@ -123,7 +117,6 @@ func (w *walk) guess(name string) {
 	}
 }
 
-// pageBoards are the boards of the pages that show a board.
 func pageBoards(c *canvas.Canvas, name string) []string {
 	var boards []string
 	for _, page := range c.Pages {

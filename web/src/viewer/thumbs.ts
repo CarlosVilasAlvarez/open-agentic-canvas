@@ -1,5 +1,3 @@
-// Which frame pictures to ask for.
-
 import { MIN_LIVE_WIDTH } from './live.ts';
 import type { Seen } from './visibility.ts';
 
@@ -9,15 +7,14 @@ const PREPARED = 640;
 const WIDEST = 2000;
 
 /**
- * Small pictures share a width. One of a frame that will run has the very pixels of the screen, so
- * that its letters do not turn from soft to sharp when the board itself takes its place.
+ * A frame that will run gets the pixels of the screen, so that its letters do not sharpen when
+ * the board takes its place.
  */
 export function pictureWidth(screenWidth: number, { pixelRatio, still }: View): number {
   const runs = still && screenWidth >= MIN_LIVE_WIDTH;
   return runs ? Math.min(Math.round(screenWidth * pixelRatio), WIDEST) : PREPARED;
 }
 
-/** The picture a frame has or is getting: the build it shows and at what width. */
 export interface Picture {
   hash: string;
   width: number;
@@ -41,11 +38,9 @@ export interface PictureState {
 
 export interface View {
   pixelRatio: number;
-  /** While the view moves, only frames with no picture at all are loaded. */
   still: boolean;
 }
 
-/** The request a frame calls for: none or one. */
 function wanted(seen: Seen, state: PictureState, view: View): PictureRequest[] {
   const { hash, has } = state;
   const width = pictureWidth(seen.screen.width, view);
@@ -55,7 +50,6 @@ function wanted(seen: Seen, state: PictureState, view: View): PictureRequest[] {
   return useless ? [] : [{ id: seen.id, hash, width }];
 }
 
-/** Pictures to load now, those closest to the centre of the screen first. */
 export function pictureRequests(
   seen: readonly Seen[],
   states: ReadonlyMap<string, PictureState>,

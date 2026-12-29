@@ -1,6 +1,5 @@
 import type { Handlers, View } from './render.ts';
 
-/** Runs what the design says for an event. */
 export type Dispatch = (event: Event, handlers: Handlers) => void;
 
 interface Mounted {
@@ -10,8 +9,8 @@ interface Mounted {
 }
 
 /**
- * Keeps the page equal to the views. Only the difference with the previous views touches the page,
- * so running animations, focus, scroll and what a script of the design added stay as they are.
+ * Only the difference with the previous views touches the page, so running animations, focus,
+ * scroll and what a script of the design added stay as they are.
  */
 export class Page {
   readonly #root: Element;
@@ -19,10 +18,9 @@ export class Page {
   readonly #handlers = new WeakMap<EventTarget, Handlers>();
   readonly #listening = new WeakMap<EventTarget, Set<string>>();
   #mounted: Mounted[] = [];
-  /** What to show next. Drawing can call back here: taking away a focused field makes it blur. */
+  /** Drawing can call back here: taking away a focused field makes it blur. */
   #next: readonly View[] | null = null;
   #isShowing = false;
-  /** New elements that have not been told yet that they are here. */
   #arrived: Mounted[] = [];
 
   constructor(root: Element, dispatch: Dispatch) {
@@ -135,7 +133,6 @@ export class Page {
     }
   };
 
-  /** Tells the elements that just arrived with `data-on-load`. */
   #announce(mounted: readonly Mounted[]): void {
     for (const { view, node, children } of mounted) {
       this.#announce(children);
@@ -146,7 +143,6 @@ export class Page {
   }
 }
 
-/** Two views with the same identity are the same element at different times. */
 const identity = (view: View): string =>
   view.kind === 'text' ? view.key : `${view.template.tag} ${view.key}`;
 

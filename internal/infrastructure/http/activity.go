@@ -5,7 +5,6 @@ import (
 	"time"
 )
 
-// activity counts the requests in flight, so the server can leave when nobody needs it.
 type activity struct {
 	now    func() time.Time
 	mu     sync.Mutex
@@ -15,7 +14,6 @@ type activity struct {
 
 func newActivity(now func() time.Time) *activity { return &activity{now: now, since: now()} }
 
-// begin records a request; the returned function ends it.
 func (a *activity) begin() func() {
 	a.mu.Lock()
 	defer a.mu.Unlock()

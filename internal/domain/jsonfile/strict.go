@@ -10,15 +10,12 @@ import (
 	"strings"
 )
 
-// ShapeError is well formed JSON that does not have the expected shape.
 type ShapeError struct {
-	// Path leads to the wrong value: string keys and int indexes.
-	Path []any
-	// Reason says what is wrong there.
+	// String keys and int indexes.
+	Path   []any
 	Reason string
 }
 
-// Where writes the path as pages[0].sections, empty for the whole document.
 func (e *ShapeError) Where() string {
 	var b strings.Builder
 	for _, step := range e.Path {
@@ -35,7 +32,6 @@ func (e *ShapeError) Where() string {
 	return b.String()
 }
 
-// Error implements error.
 func (e *ShapeError) Error() string {
 	if where := e.Where(); where != "" {
 		return where + ": " + e.Reason
@@ -43,8 +39,7 @@ func (e *ShapeError) Error() string {
 	return e.Reason
 }
 
-// Strict decodes into target, a pointer to a struct, refusing unknown fields and wrong types.
-// It returns a *SyntaxError or a *ShapeError. Numbers inside `any` values are json.Number.
+// target points to a struct. Errors are *SyntaxError or *ShapeError; numbers in `any` are json.Number.
 func Strict(data []byte, target any) error {
 	tree, err := Decode(data)
 	if err != nil {
@@ -65,7 +60,6 @@ func Strict(data []byte, target any) error {
 	return nil
 }
 
-// slot is a decoded value and the Go type it is meant to fill.
 type slot struct {
 	value any
 	shape reflect.Type
@@ -78,7 +72,7 @@ func (s slot) child(step, value any, shape reflect.Type) slot {
 	return slot{value: value, shape: shape, path: append(slices.Clip(s.path), step)}
 }
 
-// check compares the value with its type. Null fits anything.
+// Null fits any type.
 func (s slot) check() *ShapeError {
 	if s.value == nil {
 		return nil

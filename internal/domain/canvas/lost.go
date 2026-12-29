@@ -1,7 +1,6 @@
 package canvas
 
-// Lost lists the changes that add again the frames that an earlier canvas had of the boards, where
-// it had them.
+// Lost lists the changes that restore the frames an earlier canvas had of these boards.
 func (c *Canvas) Lost(earlier *Canvas, boards map[string]bool) []Change {
 	var changes []Change
 	for _, page := range earlier.Pages {

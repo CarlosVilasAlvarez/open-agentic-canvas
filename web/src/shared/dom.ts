@@ -1,6 +1,3 @@
-// The smallest helpers the DOM code shares.
-
-/** The page lacks an element the code needs: index.html and the code disagree. */
 export class MissingElementError extends Error {}
 
 export function byId<T extends HTMLElement>(id: string, type: new () => T): T {

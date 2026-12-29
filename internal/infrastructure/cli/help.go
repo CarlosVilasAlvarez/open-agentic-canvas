@@ -24,7 +24,6 @@ Every operation: --field value, --field=value, repeat a flag for a list, JSON fo
 - reads standard input, @file reads a file. --json prints JSON. --project <folder>.
 `
 
-// overview lists what can be done.
 func overview(registry *operations.Registry) string {
 	var b strings.Builder
 	b.WriteString("oac <operation> [arguments]\n\nStart with `oac init` in your project, then `oac open`. If something fails, `oac doctor`.\n\noperations\n")
@@ -48,7 +47,6 @@ func usage(o operations.Operation) string {
 	return strings.Join(words, " ")
 }
 
-// detail explains one operation.
 func detail(o operations.Operation) string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "oac %s [--field value]\n%s.\n", usage(o), strings.TrimSuffix(o.Summary, "."))

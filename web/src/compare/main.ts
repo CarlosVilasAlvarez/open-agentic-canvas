@@ -1,16 +1,11 @@
-// The pages /compare/{section} and /history/{frame}: designs beside each other, or one at a time in
-// the same place, where a change jumps out. The person picks one and the agent is told.
-
 import { byId, create } from '../shared/dom.ts';
 import { fetchNotes, leaveNote, type Note, NoteError } from '../shared/notes.ts';
 import { type Design, fetchSubject, NothingError, type Subject } from './data.ts';
 import { scaleFor, step } from './layout.ts';
 import { Screen } from './screen.ts';
 
-/** On a narrower window two designs beside each other are too small to see. */
 const ROOM_FOR_TWO = 720;
 
-/** What stays when the page starts again because the agent changed something. */
 interface Kept {
   picked: number;
   isSide: boolean;
@@ -24,7 +19,6 @@ class Comparison {
   private readonly told = byId('told', HTMLParagraphElement);
   private readonly sideButton = byId('side', HTMLButtonElement);
   private readonly oneButton = byId('one', HTMLButtonElement);
-  /** Those that have been shown stay, so that going back to one is instant. */
   private readonly screens = new Map<number, Screen>();
   private readonly entries: HTMLButtonElement[];
   private notes: readonly Note[] = [];
@@ -75,7 +69,6 @@ class Comparison {
     }
   }
 
-  /** Starts again when the designs are others, with the same one picked. */
   private async followChanges(): Promise<void> {
     const pictures = ({ designs }: Subject): string => designs.map(({ thumb }) => thumb).join(' ');
     try {
@@ -110,7 +103,6 @@ class Comparison {
     this.entries[index]?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }
 
-  /** The designs on the stage, in the order they are shown. */
   private visible(): number[] {
     const { designs, fixed } = this.subject;
     if (!this.isSide) return [this.picked];
@@ -211,7 +203,7 @@ class Comparison {
   }
 }
 
-/** The height of the name over a design. */
+/** The height of `figcaption` in compare.css. */
 const CAPTION = 28;
 
 async function start(): Promise<void> {

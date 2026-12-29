@@ -8,10 +8,8 @@ import (
 	"strings"
 )
 
-// private is what of the design folder is never handed out.
 const private = ".oac/"
 
-// zip packs the design folder and the exported pages.
 func (s *Service) zip(ctx context.Context, job Job) (Produced, error) {
 	pages, err := s.html(ctx, job)
 	if err != nil {
@@ -37,7 +35,6 @@ func (s *Service) zip(ctx context.Context, job Job) (Produced, error) {
 	return Produced{[]Content{{"design.zip", packed.Bytes()}}, pages.Notes}, nil
 }
 
-// designFiles reads what of the design folder is handed out.
 func (s *Service) designFiles(ctx context.Context) ([]Content, error) {
 	var files []Content
 	for _, path := range s.deps.Workspace.Snapshot().Paths("") {

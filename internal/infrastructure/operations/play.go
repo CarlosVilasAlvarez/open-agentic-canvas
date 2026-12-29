@@ -2,7 +2,6 @@ package operations
 
 import "github.com/nemetoncollective/open-agentic-canvas/internal/application/prototyping"
 
-// Prototyping are the operations that run prototypes.
 func Prototyping(s *prototyping.Service) []Operation {
 	return []Operation{
 		Define(Operation{

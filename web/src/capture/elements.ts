@@ -1,5 +1,3 @@
-// What is on a page, to compare it with another element by element.
-
 export interface Seen {
   oid: string;
   testid: string;

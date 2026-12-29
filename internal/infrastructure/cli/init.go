@@ -24,7 +24,6 @@ const starterTokens = `{
 }
 `
 
-// initialise creates design/ with a starter canvas and tokens, leaving what exists as it is.
 func initialise(root string) (created []string, err error) {
 	if err := prepare(root); err != nil {
 		return nil, err
@@ -46,7 +45,6 @@ func initialise(root string) (created []string, err error) {
 	return created, nil
 }
 
-// prepare makes design/.oac, which keeps itself out of git.
 func prepare(root string) error {
 	dir, err := owned(root)
 	if err != nil {
@@ -55,7 +53,6 @@ func prepare(root string) error {
 	return dir.Close()
 }
 
-// writeMissing creates a file and never replaces one.
 func writeMissing(path string, data []byte) error {
 	file, err := os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o644)
 	if errors.Is(err, fs.ErrExist) {

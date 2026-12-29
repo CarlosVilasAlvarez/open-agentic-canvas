@@ -21,10 +21,9 @@ type frameChanges struct {
 	Frames []frameChange `json:"frames"`
 }
 
-// seen is what a viewer was last told about.
 type seen struct {
 	view viewCanvas
-	// files are the hashes of what redraws the whole canvas.
+	// Hashes of the files whose change redraws the whole canvas.
 	files string
 }
 
@@ -43,7 +42,6 @@ func (s *Server) seenNow() seen {
 	return seen{view: view, files: files}
 }
 
-// difference is the event that brings a viewer from one state to another, if any is needed.
 func difference(before, after seen) (event, bool) {
 	old, now := before.view.frames(), after.view.frames()
 	if before.files != after.files || !reflect.DeepEqual(before.view.layout(), after.view.layout()) {
@@ -68,7 +66,7 @@ func (c viewCanvas) frames() []viewFrame {
 	return all
 }
 
-// layout is the canvas without what a `frames` event can change.
+// The canvas without what a `frames` event can change.
 func (c viewCanvas) layout() []any {
 	all := []any{c.Title, c.Flows}
 	for _, p := range c.Pages {
@@ -84,7 +82,6 @@ func (c viewCanvas) layout() []any {
 	return all
 }
 
-// measured tells viewers the height of a document that grows with its content.
 func (s *Server) measured(frameID string, height int) {
 	snapshot := s.deps.Design.Snapshot()
 	frame, err := snapshot.Frame(frameID)
@@ -98,13 +95,11 @@ func (s *Server) measured(frameID string, height int) {
 	s.deps.Hub.tell(event{"frames", frameChanges{[]frameChange{{ID: frameID, Hash: doc.Hash, Height: height}}}})
 }
 
-// follower remembers what one viewer was told, to tell it only what changed since.
 type follower struct {
 	server *Server
 	last   seen
 }
 
-// catchUp sends what the viewer is missing.
 func (f *follower) catchUp(out *stream) {
 	now := f.server.seenNow()
 	if e, ok := difference(f.last, now); ok {
@@ -143,7 +138,6 @@ func (s *Server) events(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-// stream writes events until one cannot be written.
 type stream struct {
 	w       io.Writer
 	control *http.ResponseController

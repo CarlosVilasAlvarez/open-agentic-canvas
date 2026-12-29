@@ -1,13 +1,4 @@
 #!/usr/bin/env node
-//
-// Verifies that production code does not copy itself: no two fragments with 100 tokens in common,
-// renamed, slightly edited or split copies included. The rules live in scripts/clones.mjs.
-//
-// What was already copied when the rule was introduced is in clones-baseline.json, by pair of
-// files. It can only shrink: `--update` (`make clones-baseline`) records improvements and refuses
-// anything else. Tests and their doubles are out of scope.
-//
-// Needs go on the PATH. Run from the repo root via `make lint`.
 
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync } from 'node:fs';

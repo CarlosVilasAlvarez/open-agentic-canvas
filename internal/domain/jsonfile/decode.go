@@ -8,18 +8,16 @@ import (
 	"unicode/utf8"
 )
 
-// SyntaxError is JSON that cannot be read.
 type SyntaxError struct {
 	Line, Column int
 	Reason       string
 }
 
-// Error implements error.
 func (e *SyntaxError) Error() string {
 	return fmt.Sprintf("line %d, column %d: %s", e.Line, e.Column, e.Reason)
 }
 
-// Decode reads one JSON value: objects as *Object and numbers as json.Number.
+// Objects are decoded as *Object and numbers as json.Number.
 func Decode(data []byte) (any, error) {
 	data = withoutMark(data)
 	var whole json.RawMessage
@@ -91,5 +89,5 @@ func array(d *json.Decoder) (any, error) {
 	return list, err
 }
 
-// withoutMark drops the byte order mark that some Windows editors put first.
+// Some Windows editors put a byte order mark first.
 func withoutMark(data []byte) []byte { return bytes.TrimPrefix(data, []byte("\xef\xbb\xbf")) }

@@ -86,7 +86,6 @@ func TestExport_writesEveryFormat(t *testing.T) {
 	}
 }
 
-// offline opens an exported page from disk and follows a link and a button.
 func offline(t *testing.T, h *harness) {
 	t.Helper()
 	server := httptest.NewServer(http.FileServer(http.Dir(h.root + "/exports")))

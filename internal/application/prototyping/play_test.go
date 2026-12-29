@@ -15,7 +15,6 @@ import (
 	"github.com/nemetoncollective/open-agentic-canvas/internal/testdoubles"
 )
 
-// browser answers steps as boards would: answers maps "board step" to what the runtime says.
 type browser struct {
 	answers map[string]string
 	log     []string

@@ -9,28 +9,25 @@ import type { Content, Source } from './source.ts';
 import { cross } from './transitions.ts';
 
 const ARRIVAL_LIMIT = 5000;
-/** The screens kept for going back. A prototype can go round for ever. */
+/** A prototype can go round for ever. */
 const MOST_SCREENS = 8;
 
 /**
- * A board in a frame that was out of sight learns that it can be seen with the next picture that
- * is drawn. A step sent before that finds nothing visible.
+ * A frame that was out of sight learns that it is visible with the next paint. A step sent
+ * before that finds nothing visible.
  */
 const drawn = (): Promise<unknown> =>
   new Promise((resolve) => {
     requestAnimationFrame(() => requestAnimationFrame(resolve));
   });
 
-/** What the person does, for the player to follow. */
 export interface Audience {
-  /** The first screen can be seen. */
   arrived(): void;
   touched(): void;
   key(key: string): void;
   error(message: string): void;
 }
 
-/** The screens of a prototype, stacked in the order they were opened. */
 export class Theatre implements Stage {
   readonly #playable: Playable;
   readonly #device: HTMLElement;
@@ -40,11 +37,9 @@ export class Theatre implements Stage {
   readonly #audience: Audience;
   #screens: Screen[] = [];
   #app: Record<string, StateValue> = {};
-  /** Screens of before a restart, in sight until the first one is ready. */
   #leaving: Screen[] = [];
   #rate = 1;
   #isPaused = false;
-  /** The navigation under way. Screens change one after another. */
   #moving: Promise<void> = Promise.resolve();
 
   constructor(
@@ -73,7 +68,6 @@ export class Theatre implements Stage {
     return this.#screens.at(-1);
   }
 
-  /** Starts again from the first screen, without anything left of before. */
   async restart(): Promise<void> {
     this.#leaving.push(...this.#screens);
     this.#app = {};
@@ -93,7 +87,6 @@ export class Theatre implements Stage {
     await this.#moving;
   }
 
-  /** Does a step and returns why it failed, or nothing. */
   async perform(step: FlowStep): Promise<string> {
     await this.#moving;
     const { go, expect = '' } = step;
@@ -153,7 +146,6 @@ export class Theatre implements Stage {
     await drawn();
   }
 
-  /** Brings a screen to the time and the shared state of the prototype. */
   #prepare(screen: Screen): void {
     screen.send({ type: 'speed', rate: this.#rate });
     if (Object.keys(this.#app).length > 0) {
@@ -172,7 +164,7 @@ export class Theatre implements Stage {
     return '';
   }
 
-  /** Navigates after what is under way, unless the prototype starts again before. */
+  /** Waits for the navigation under way, and does nothing if the prototype restarted meanwhile. */
   #move(navigate: () => Promise<void>): Promise<void> {
     const [first] = this.#screens;
     this.#moving = this.#moving.then(() =>

@@ -1,5 +1,4 @@
-// Package reading answers questions about a design: what there is, how a board is built, its
-// source, where something is and what changed.
+// Package reading answers questions about a design without changing it.
 package reading
 
 import (
@@ -9,7 +8,6 @@ import (
 	"github.com/nemetoncollective/open-agentic-canvas/internal/application/workspace"
 )
 
-// Workspace is the design that is read.
 type Workspace interface {
 	Snapshot() *workspace.Snapshot
 	ReadFile(ctx context.Context, path string) (workspace.File, bool, error)
@@ -18,30 +16,25 @@ type Workspace interface {
 	Content(ctx context.Context, hash string) ([]byte, error)
 }
 
-// Boxes says where the shown elements of a frame are, by address.
+// Boxes are keyed by element address.
 type Boxes interface {
 	Boxes(ctx context.Context, frameID string) (map[string]ports.Rect, error)
 }
 
-// Deps are what the service needs.
 type Deps struct {
 	Workspace Workspace
 	Boxes     Boxes
-	// ViewerURL is where a person watches the canvas.
 	ViewerURL func() string
-	// OpenNotes counts what the person has asked for on the canvas; nil when nobody can.
+	// OpenNotes may be nil.
 	OpenNotes func() int
-	// Browser says why nothing can be drawn or checked, or nothing.
+	// Browser may be nil. It returns why nothing can be drawn or checked, or nil.
 	Browser func() error
 }
 
-// Service is the feature.
 type Service struct{ deps Deps }
 
-// New returns the service.
 func New(deps Deps) *Service { return &Service{deps: deps} }
 
-// short cuts a text to a number of characters.
 func short(text string, limit int) string {
 	runes := []rune(text)
 	if len(runes) <= limit {

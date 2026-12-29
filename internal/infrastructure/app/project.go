@@ -10,13 +10,10 @@ import (
 	"github.com/nemetoncollective/open-agentic-canvas/internal/infrastructure/config"
 )
 
-// maxProjectEntries bounds the listing of a project.
 const maxProjectEntries = 20000
 
-// unlisted are the folders of dependencies and build output, besides the hidden ones.
 var unlisted = []string{"node_modules", "dist", "build", "out", "coverage", "vendor", "target", "public"}
 
-// Files lists the files of the project. It goes into no link, and says when it stopped early.
 func (p projectFiles) Files(ctx context.Context) ([]string, bool, error) {
 	var files []string
 	seen, truncated := 0, false
@@ -32,7 +29,7 @@ func (p projectFiles) Files(ctx context.Context) ([]string, bool, error) {
 		// A folder that cannot be read has nothing to give.
 		case err != nil:
 			return fs.SkipDir
-		// Only the design folder of the tool: a folder of the project may have its name deeper down.
+		// DesignDir is compared by full path: deeper folders of that name belong to the project.
 		case entry.IsDir() && (hidden || name == config.DesignDir || slices.Contains(unlisted, entry.Name())):
 			return fs.SkipDir
 		case seen >= maxProjectEntries:

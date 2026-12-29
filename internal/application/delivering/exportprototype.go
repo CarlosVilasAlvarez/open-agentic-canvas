@@ -18,14 +18,12 @@ import (
 
 const formatPrototype = "prototype"
 
-// prototypePolicy keeps a shared file from the network: everything it needs is inside. It is the
-// policy of a served board as far as a <meta> can say it; the sandbox is set on the frames.
+// A shared file never reaches the network. A <meta> cannot set sandbox, so the frames do.
 const prototypePolicy = "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; " +
 	"img-src data: blob:; font-src data:; media-src data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'"
 
 var policyTag = `<meta http-equiv="Content-Security-Policy" content="` + prototypePolicy + `">`
 
-// The places of the player's page that change in a shared file.
 const (
 	playerCharset = `<meta charset="utf-8" />`
 	playerIcon    = `href="/_oac/player.svg"`
@@ -34,14 +32,12 @@ const (
 )
 
 var (
-	// linkedFile is a picture or a film that an element loads from the web.
 	linkedFile = regexp.MustCompile(`\b(src|poster)="(https://[^"]+)"`)
-	// served is what only the server of the tool can answer.
+	// Paths that only the server of the tool answers.
 	served = regexp.MustCompile(`["'(]/(_oac|_fonts|render|view)/`)
 )
 
-// shared is what the player of a shared file reads instead of asking a server. A board is a
-// document with marks, __oac_part_N__, where Parts[N] goes; a part may hold earlier ones.
+// In Boards and Start, __oac_part_N__ stands for Parts[N]; a part may hold marks of earlier ones.
 type shared struct {
 	Playable flow.Playable     `json:"playable"`
 	Parts    []string          `json:"parts"`
@@ -49,7 +45,6 @@ type shared struct {
 	Boards   map[string]string `json:"boards"`
 }
 
-// prototypes writes each target as one file that plays on its own.
 func (s *Service) prototypes(ctx context.Context, job Job) (Produced, error) {
 	targets, err := s.prototypeTargets(job.In.Targets)
 	if err != nil {
@@ -83,7 +78,6 @@ func (s *Service) prototypeTargets(named []string) ([]string, error) {
 	return slices.Compact(unique), nil
 }
 
-// prototype makes the file of one target.
 func (s *Service) prototype(ctx context.Context, target string) ([]byte, []string, error) {
 	playable, err := s.deps.Prototypes.Playable(target)
 	if err != nil {
@@ -114,7 +108,6 @@ func (s *Service) prototype(ctx context.Context, target string) ([]byte, []strin
 	return page, append(found.notes, bundle.inline.notes...), err
 }
 
-// bundling gathers the documents of one file and what they share.
 type bundling struct {
 	data   shared
 	inline *Inliner
@@ -124,18 +117,16 @@ func (s *Service) bundle(playable flow.Playable) *bundling {
 	b := &bundling{data: shared{Playable: playable, Boards: map[string]string{}}, inline: s.inliner()}
 	b.inline.unfetched = "it is not in the file"
 	b.inline.keep = b.part
-	// The first part is the runtime of the boards.
+	// Part 0, which document() refers to.
 	b.part(scriptElement(s.deps.RuntimeScript))
 	return b
 }
 
-// part stores a text once and returns the mark that stands for it.
 func (b *bundling) part(text string) string {
 	b.data.Parts = append(b.data.Parts, text)
 	return fmt.Sprintf("__oac_part_%d__", len(b.data.Parts)-1)
 }
 
-// document makes a built board ready for a frame of a shared file.
 func (b *bundling) document(ctx context.Context, doc *workspace.Document) (string, error) {
 	text := strings.Replace(doc.HTML, `<script src="`+board.RuntimePath+`"></script>`, "__oac_part_0__", 1)
 	text = strings.Replace(text, "<head>", "<head>\n"+policyTag, 1)
@@ -153,7 +144,6 @@ func (b *bundling) document(ctx context.Context, doc *workspace.Document) (strin
 	return text, nil
 }
 
-// linked copies the pictures and fonts that a document takes from the web.
 func (b *bundling) linked(ctx context.Context, text string) string {
 	if b.inline.service.deps.Fetcher == nil {
 		return text
@@ -175,7 +165,6 @@ func (b *bundling) linked(ctx context.Context, text string) string {
 	})
 }
 
-// playerPage is the player's own page with everything inside and its data embedded.
 func (s *Service) playerPage(data *shared) ([]byte, error) {
 	// Marshal escapes <, >, & and the line separators, so no board can end the element early.
 	encoded, err := json.Marshal(data)

@@ -5,11 +5,9 @@ import (
 	"strings"
 )
 
-// rewrite is what a browser would do to a nesting, and how to write it instead.
 type rewrite struct{ problem, fix string }
 
-// nestingRewrite says why a browser would rewrite <tag> opened inside the open elements, so that
-// the tree would not be the page's DOM. It returns nil when the nesting is kept.
+// nil means browsers keep the nesting.
 func nestingRewrite(open []*Node, tag string) *rewrite {
 	if tag == "image" {
 		return &rewrite{"browsers read <image> as <img>", "Write <img>"}
@@ -49,11 +47,9 @@ var holds = map[string]map[string]bool{
 	"colgroup": set("col template"),
 }
 
-// IsTablePart tells whether only the elements of a table can stand inside the element.
 func IsTablePart(tag string) bool { return holds[tag] != nil }
 
-// standsForOthers reports the elements that are replaced before a browser sees them, or that keep
-// their content apart, so what stands in or around them is not judged.
+// Replaced before a browser sees them, or keeping their content apart: not judged.
 func standsForOthers(tag string) bool {
 	return tag == "slot" || tag == "template" || strings.HasPrefix(tag, "c-") ||
 		strings.HasPrefix(tag, "sc-") || strings.HasPrefix(tag, "dc-")
@@ -90,15 +86,13 @@ func tableRewrite(parent, tag string) *rewrite {
 // itemEnds are the items whose start tag closes an open one of the same group.
 var itemEnds = map[string][]string{"li": {"li"}, "dt": {"dt", "dd"}, "dd": {"dt", "dd"}}
 
-// itemBarriers keep an outer item open: the special elements of HTML other than address, div
-// and p.
+// The special elements of HTML other than address, div and p keep an outer item open.
 var itemBarriers = set("applet article aside blockquote body button caption center details dir dl " +
 	"fieldset figcaption figure footer form h1 h2 h3 h4 h5 h6 header hgroup main marquee menu nav " +
 	"object ol pre section summary table tbody td template tfoot th thead tr ul")
 
 var headings = set("h1 h2 h3 h4 h5 h6")
 
-// closedByNext covers the elements whose end tag is optional, which the start of another ends.
 func closedByNext(open []*Node, parent, tag string) *rewrite {
 	closed := ""
 	switch {
@@ -162,7 +156,6 @@ func isOpen(open []*Node, tag string) bool {
 	return slices.ContainsFunc(open, func(n *Node) bool { return n.Tag == tag })
 }
 
-// textRewrite says why a browser would move text out of the element it is written in.
 func textRewrite(open []*Node, text string) *rewrite {
 	if len(open) == 0 || !IsTablePart(open[len(open)-1].Tag) || strings.TrimSpace(text) == "" {
 		return nil

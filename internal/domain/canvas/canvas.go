@@ -23,24 +23,20 @@ const (
 	codeLastPage  = "canvas.last_page"
 )
 
-// Canvas is what is on the canvas.
 type Canvas struct {
 	Title string `json:"title,omitempty"`
 	Pages []Page `json:"pages"`
 }
 
-// Page is a tab of the canvas.
 type Page struct {
 	ID       string    `json:"id"`
 	Title    string    `json:"title,omitempty"`
 	Sections []Section `json:"sections,omitempty"`
 }
 
-// VariantsSuffix ends the id of the section that shows the variants of a board, which starts with
-// the name of the board.
+// The variants of a board are in the section "<board>-variants".
 const VariantsSuffix = "-variants"
 
-// Section is a titled row of frames.
 type Section struct {
 	ID    string `json:"id"`
 	Title string `json:"title,omitempty"`
@@ -50,7 +46,6 @@ type Section struct {
 	Frames []Frame `json:"frames,omitempty"`
 }
 
-// Frame shows a board at one size, state and theme.
 type Frame struct {
 	ID    string         `json:"id"`
 	Board string         `json:"board"`
@@ -62,12 +57,11 @@ type Frame struct {
 
 var validName = regexp.MustCompile(`^[a-z0-9][a-z0-9-]*$`)
 
-// ValidName says whether a string can name a board, frame or other part of a design.
 func ValidName(name string) bool { return validName.MatchString(name) }
 
 func empty() []Page { return []Page{{ID: "main", Title: "Main"}} }
 
-// Parse reads and validates canvas.json. Empty data is one empty page.
+// Empty data gives one empty page.
 func Parse(path string, data []byte) (*Canvas, error) {
 	c := &Canvas{}
 	if len(strings.TrimSpace(string(data))) > 0 {
@@ -85,7 +79,6 @@ func Parse(path string, data []byte) (*Canvas, error) {
 	return c, nil
 }
 
-// prefixed adds where a fault happened to its message.
 func prefixed(where string, err error) error {
 	var f *fault.Error
 	if !errors.As(err, &f) {
@@ -104,7 +97,6 @@ func plainState(state map[string]any) map[string]any {
 	return plain
 }
 
-// seen records the ids of one kind.
 type seen map[string]bool
 
 func (s seen) add(kind, id string) error {
@@ -144,7 +136,6 @@ func (c *Canvas) validate() error {
 	return nil
 }
 
-// first returns the first of joined errors.
 func first(err error) error {
 	var joined interface{ Unwrap() []error }
 	if errors.As(err, &joined) {
@@ -164,10 +155,8 @@ func checkFrame(f Frame) error {
 	return nil
 }
 
-// Encode writes canvas.json.
 func (c *Canvas) Encode() []byte { return jsonfile.Encode(c) }
 
-// Clone returns a deep copy.
 func (c *Canvas) Clone() *Canvas {
 	clone := &Canvas{Title: c.Title, Pages: slices.Clone(c.Pages)}
 	for i := range clone.Pages {
@@ -191,7 +180,6 @@ func (c *Canvas) eachFrame(visit func(f *Frame)) {
 	}
 }
 
-// Frame returns the frame with an id.
 func (c *Canvas) Frame(id string) (Frame, bool) {
 	for _, f := range c.Frames() {
 		if f.ID == id {
@@ -201,14 +189,12 @@ func (c *Canvas) Frame(id string) (Frame, bool) {
 	return Frame{}, false
 }
 
-// Frames returns every frame in order.
 func (c *Canvas) Frames() []Frame {
 	var list []Frame
 	c.eachFrame(func(f *Frame) { list = append(list, *f) })
 	return list
 }
 
-// FramesOf returns the frames that show a board.
 func (c *Canvas) FramesOf(board string) []Frame {
 	return slices.DeleteFunc(c.Frames(), func(f Frame) bool { return f.Board != board })
 }

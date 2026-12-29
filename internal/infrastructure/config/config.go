@@ -11,7 +11,6 @@ import (
 	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/fault"
 )
 
-// DesignDir is the folder of a project that holds its design.
 const DesignDir = "design"
 
 // The server's port is taken from this range.
@@ -20,25 +19,22 @@ const (
 	Ports     = 1000
 )
 
-// AutoIdle is how long a server that was started on demand waits without use before it leaves.
+// Idle time of a server started on demand.
 const AutoIdle = 30 * time.Minute
 
 const codeConfig = "config.invalid"
 
-// CodeNoProject is the code of the fault when no design folder is found.
 const CodeNoProject = "project.missing"
 
-// Config is what was set from outside.
 type Config struct {
-	// Project is the folder that holds design/, empty to search from the current one.
+	// Empty searches from the current folder.
 	Project string
-	// Chromium is the browser to use, empty to look it up.
+	// Empty looks one up.
 	Chromium string
-	// Port is the one to listen on, 0 to derive it from the project.
+	// 0 derives it from the project.
 	Port int
 }
 
-// FromEnv reads OAC_PROJECT, OAC_CHROMIUM and OAC_PORT.
 func FromEnv(getenv func(string) string) (Config, error) {
 	c := Config{Project: getenv("OAC_PROJECT"), Chromium: getenv("OAC_CHROMIUM")}
 	if port := getenv("OAC_PORT"); port != "" {
@@ -51,7 +47,6 @@ func FromEnv(getenv func(string) string) (Config, error) {
 	return c, nil
 }
 
-// ParsePort reads a port number; name says where it was set.
 func ParsePort(name, text string) (int, error) {
 	const highest = 65535
 	n, err := strconv.Atoi(text)
@@ -62,8 +57,6 @@ func ParsePort(name, text string) (int, error) {
 	return n, nil
 }
 
-// Root finds the project: the one that was named, else the nearest folder from dir upwards that
-// holds design/.
 func Root(named, dir string, isDir func(string) bool) (string, error) {
 	if named != "" {
 		root := absolute(named, dir)
@@ -100,7 +93,6 @@ func ID(root string) string {
 	return strconv.FormatUint(binary.BigEndian.Uint64(sum[:bytes]), 16)
 }
 
-// PreferredPort is the port a project asks for first, the same every time.
 func PreferredPort(root string) int {
 	sum := sha256.Sum256([]byte(root))
 	return FirstPort + int(binary.BigEndian.Uint32(sum[:4])%Ports)

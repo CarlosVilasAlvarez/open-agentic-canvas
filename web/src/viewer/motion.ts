@@ -1,6 +1,3 @@
-// The camera in motion: at most one paint per animation frame, flights, and the two moments after
-// it stops (text gets sharp again, then frames may go live).
-
 import { between, type Camera, easeInOut, type Size } from './camera.ts';
 import type { Stage } from './stage.ts';
 
@@ -34,22 +31,17 @@ export class Motion {
     private readonly stopped: (camera: Camera) => void,
   ) {}
 
-  /**
-   * Puts the camera where a page starts. Nothing moves, so all is drawn sharp and runs at once. The
-   * next `refresh` shows it.
-   */
+  /** Does not paint: the next `refresh` does. */
   place(camera: Camera): void {
     this.flight = null;
     this.camera = camera;
   }
 
-  /** Moves the camera now, ending any flight. */
   set(camera: Camera): void {
     this.flight = null;
     this.move(camera);
   }
 
-  /** Eases to a camera, or jumps when the person asks for reduced motion. */
   fly(to: Camera): void {
     if (this.reduced.matches) {
       this.set(to);
@@ -59,7 +51,6 @@ export class Motion {
     this.schedule();
   }
 
-  /** Surveys again after something other than the camera changed. */
   refresh(): void {
     const nextDrop = this.stage.survey(this.camera, this.viewport, !this.moving);
     window.clearTimeout(this.drop);

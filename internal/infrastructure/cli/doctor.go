@@ -9,7 +9,6 @@ import (
 	"github.com/nemetoncollective/open-agentic-canvas/internal/infrastructure/config"
 )
 
-// doctor uses each thing that oac depends on, and says how to repair what fails.
 func (a *App) doctor(ctx context.Context, c command) error {
 	checks := []struct {
 		name string
@@ -34,7 +33,6 @@ func (a *App) doctor(ctx context.Context, c command) error {
 		WithFix("Do what each fix says, then run `oac doctor` again")
 }
 
-// tryCanvas starts the server like any other command. Having no project yet is not a problem.
 func (a *App) tryCanvas(ctx context.Context, c config.Config) (string, error) {
 	info, err := a.Connect(c).Ensure(ctx)
 	var f *fault.Error

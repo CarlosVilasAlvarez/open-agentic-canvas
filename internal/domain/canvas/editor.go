@@ -9,13 +9,11 @@ import (
 	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/fault"
 )
 
-// editor applies changes to a canvas that nobody else sees yet.
 type editor struct {
 	canvas  *Canvas
 	touched map[string]bool // frames that were moved
 }
 
-// position locates a page, a section of it and a frame of the section.
 type position struct{ page, section, frame int }
 
 func missing(kind, id string, known []string) error {
@@ -79,13 +77,11 @@ func (e *editor) findFrame(id string) (position, error) {
 	return position{}, missing("frame", id, known)
 }
 
-// humanise turns an id into a title: "cart-error" gives "Cart error".
 func humanise(id string) string {
 	title := strings.ReplaceAll(id, "-", " ")
 	return strings.ToUpper(title[:1]) + title[1:]
 }
 
-// slug turns free text into a name, empty when nothing of it can be used.
 func slug(text string) string {
 	words := strings.FieldsFunc(strings.ToLower(text), func(r rune) bool {
 		return (r < 'a' || r > 'z') && (r < '0' || r > '9')
@@ -93,7 +89,6 @@ func slug(text string) string {
 	return strings.Join(words, "-")
 }
 
-// free returns id, or id with the first number that makes it unused.
 func free(id string, taken seen) string {
 	candidate := id
 	for n := 2; taken[candidate]; n++ {
@@ -102,7 +97,6 @@ func free(id string, taken seen) string {
 	return candidate
 }
 
-// chooseID validates an explicit id, or derives an unused one.
 func chooseID(kind, explicit, derived string, taken seen) (string, error) {
 	if explicit == "" {
 		return free(derived, taken), nil
@@ -110,7 +104,6 @@ func chooseID(kind, explicit, derived string, taken seen) (string, error) {
 	return explicit, taken.add(kind, explicit)
 }
 
-// pageOrLast returns the named page, creating it when needed, or the last one.
 func (e *editor) pageOrLast(id string) (int, error) {
 	if id == "" {
 		return len(e.canvas.Pages) - 1, nil
@@ -125,7 +118,6 @@ func (e *editor) pageOrLast(id string) (int, error) {
 	return len(e.canvas.Pages) - 1, nil
 }
 
-// destination returns the section a frame goes to, creating it and its page when needed.
 func (e *editor) destination(sectionID, pageID string) (position, error) {
 	if at, ok := e.findSection(sectionID); ok {
 		if on := e.canvas.Pages[at.page].ID; pageID != "" && on != pageID {
@@ -146,7 +138,6 @@ func (e *editor) destination(sectionID, pageID string) (position, error) {
 	return position{page: i, section: len(p.Sections) - 1}, nil
 }
 
-// insertAt says where to put an item: first, after the item with an id, or last.
 func insertAt[T any](list []T, idOf func(T) string, kind, after string, first bool) (int, error) {
 	switch {
 	case first && after != "":

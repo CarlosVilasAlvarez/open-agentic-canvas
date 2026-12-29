@@ -16,10 +16,9 @@ func isMarkup(path string) bool {
 	return strings.HasSuffix(path, ".html") && (strings.HasPrefix(path, boardsDir) || strings.HasPrefix(path, componentsDir))
 }
 
-// batch gathers the changes of an operation that touches several files.
 type batch struct {
 	snapshot *workspace.Snapshot
-	// pending holds the new contents by path, nil for a deletion.
+	// A nil content is a deletion.
 	pending map[string][]byte
 }
 
@@ -27,7 +26,6 @@ func newBatch(s *workspace.Snapshot) *batch {
 	return &batch{snapshot: s, pending: map[string][]byte{}}
 }
 
-// text returns a file as the batch leaves it so far.
 func (b *batch) text(path string) string {
 	if data, ok := b.pending[path]; ok {
 		return string(data)
@@ -50,7 +48,6 @@ func (b *batch) put(path, text string) {
 
 func (b *batch) remove(path string) { b.pending[path] = nil }
 
-// edit changes parts of a file. A file without edits stays out of the batch.
 func (b *batch) edit(path string, edits []markup.Edit) error {
 	if len(edits) == 0 {
 		return nil
@@ -63,7 +60,6 @@ func (b *batch) edit(path string, edits []markup.Edit) error {
 	return nil
 }
 
-// written lists the files of a family that the batch creates or replaces.
 func (b *batch) written(kind workspace.Kind) []string {
 	var names []string
 	for _, change := range b.changes() {
@@ -74,7 +70,6 @@ func (b *batch) written(kind workspace.Kind) []string {
 	return names
 }
 
-// sources lists the boards and components that are not being deleted: the files with markup.
 func (b *batch) sources() []string {
 	paths := slices.Concat(b.snapshot.Paths(boardsDir), b.snapshot.Paths(componentsDir))
 	for path := range b.pending {

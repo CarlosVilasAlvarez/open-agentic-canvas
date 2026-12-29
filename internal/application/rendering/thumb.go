@@ -15,8 +15,7 @@ const (
 	longestThumb = 16000
 )
 
-// Thumb returns a settled picture of a frame as WebP, and the hash of what it shows. Those who ask
-// for the same picture at once share one render.
+// Thumb returns a WebP picture of a frame and the hash of the document it shows.
 func (s *Service) Thumb(ctx context.Context, frameID string, width int) ([]byte, string, error) {
 	defer s.demand.begin()()
 	v, err := s.view(s.deps.Workspace.Snapshot(), frameID, overrides{})
@@ -34,7 +33,6 @@ func (s *Service) picture(ctx context.Context, v view, width int) ([]byte, error
 	})
 }
 
-// thumbnail takes the picture from disk, or renders and keeps it.
 func (s *Service) thumbnail(ctx context.Context, v view, width int) ([]byte, error) {
 	kept, ok, err := s.deps.Thumbnails.LoadThumb(ctx, v.doc.Hash, width)
 	if err != nil {

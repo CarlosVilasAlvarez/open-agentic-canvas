@@ -10,7 +10,6 @@ import (
 	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/flow"
 )
 
-// places are the boards, the frames and the element names a flow can point at.
 type places struct {
 	boards, frames []string
 	elements       []string
@@ -37,7 +36,6 @@ func placesOf(now *workspace.Snapshot) places {
 	return p
 }
 
-// has says whether an element of some board is called this: by its whole name or its end.
 func (p places) has(name string) bool {
 	name = board.Bare(name)
 	return p.partial || slices.ContainsFunc(p.elements, func(address string) bool {
@@ -45,7 +43,6 @@ func (p places) has(name string) bool {
 	})
 }
 
-// missing says what a step points at that does not exist, empty when nothing is.
 func (p places) missing(step flow.Step) string {
 	kind, name := step.Action()
 	switch kind {

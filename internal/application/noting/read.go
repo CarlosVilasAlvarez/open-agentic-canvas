@@ -15,7 +15,6 @@ import (
 
 const longestWait = 300
 
-// Input says which notes to read, and which are dealt with.
 type Input struct {
 	Done  []int  `json:"done,omitempty" doc:"Numbers of the notes you have dealt with: the person sees them ticked"`
 	Reply string `json:"reply,omitempty" doc:"What you did about them, in a few words for the person; goes with done"`
@@ -23,15 +22,12 @@ type Input struct {
 	Wait  int    `json:"wait,omitempty" doc:"When there is none, wait this many seconds for the person to leave one (at most 300; some clients give up after 60)"`
 }
 
-// Output is the notes, oldest first.
 type Output struct {
-	Notes []Note `json:"notes"`
-	// Finished counts the notes that this call ticked.
-	Finished int `json:"finished,omitempty"`
+	Notes    []Note `json:"notes"`
+	Finished int    `json:"finished,omitempty"`
 	waited   bool
 }
 
-// Notes ticks the notes that are dealt with and returns the others.
 func (s *Service) Notes(ctx context.Context, in Input) (Output, error) {
 	if in.Reply != "" && len(in.Done) == 0 {
 		return Output{}, fault.New(fault.Invalid, codeInvalid, "a reply needs the notes it answers", `Send {"done":[1],"reply":"..."}`)
@@ -67,7 +63,6 @@ func (s *Service) finish(ctx context.Context, ids []int, reply string) error {
 	})
 }
 
-// await returns when there is an open note, or after the time.
 func (s *Service) await(ctx context.Context, limit time.Duration) {
 	ctx, cancel := context.WithTimeout(ctx, limit)
 	defer cancel()
@@ -88,7 +83,6 @@ func (s *Service) await(ctx context.Context, limit time.Duration) {
 	}
 }
 
-// read returns the open notes, or all of them, and marks them as read.
 func (s *Service) read(ctx context.Context, all bool) ([]Note, error) {
 	wanted := func(notes []Note) []Note {
 		return slices.DeleteFunc(notes, func(n Note) bool { return n.Done && !all })
@@ -96,7 +90,7 @@ func (s *Service) read(ctx context.Context, all bool) ([]Note, error) {
 	if _, unread := s.Pending(); unread == 0 {
 		return wanted(s.All()), nil
 	}
-	// Those marked are those returned: the person may leave another right after.
+	// Return exactly those marked: the person may leave another right after.
 	var marked []Note
 	err := s.change(ctx, func(notes []Note) ([]Note, error) {
 		for i := range notes {
@@ -108,7 +102,6 @@ func (s *Service) read(ctx context.Context, all bool) ([]Note, error) {
 	return wanted(marked), err
 }
 
-// Text lists what the person asks for, each with its number, and how to answer.
 func (o Output) Text() string {
 	var b strings.Builder
 	if o.Finished > 0 {
@@ -136,7 +129,7 @@ func (o Output) Text() string {
 }
 
 func (n Note) line() string {
-	// What the person wrote stays apart from what the tool says: always inside quotes, on one line.
+	// The person's words stay apart from the tool's: always quoted, on one line.
 	said := strconv.Quote(n.Text)
 	line := fmt.Sprintf("%d. ", n.ID)
 	switch n.Kind {
@@ -168,7 +161,6 @@ func replied(reply string) string {
 	return ": " + strconv.Quote(reply) + ")"
 }
 
-// where is the element, or the frame and the place in it.
 func (n Note) where() string {
 	if n.Element == "" {
 		return fmt.Sprintf("%s at %.0f,%.0f", n.Frame, n.X, n.Y)

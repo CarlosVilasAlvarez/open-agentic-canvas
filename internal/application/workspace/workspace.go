@@ -12,29 +12,26 @@ import (
 	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/fault"
 )
 
-// Workspace is the live design of one project.
 type Workspace struct {
 	disk    Disk
 	journal Journal
 	clock   Clock
 
 	current atomic.Pointer[Snapshot]
-	// writing serialises commits. Reads never wait for it.
+	// writing serialises commits and guards revisions. Snapshot reads never take it.
 	writing   sync.Mutex
 	revisions []Revision
 
-	// catching lets one caller at a time take in what changed on disk.
+	// catching makes CatchUp wait for a caller that already consumed Disk.Changed.
 	catching sync.Mutex
-	// turn is held by the one operation that is changing the design.
-	turn   chan struct{}
-	report func(error)
+	turn     chan struct{}
+	report   func(error)
 
 	listening sync.Mutex
 	listeners map[int]func(Event)
 	nextID    int
 }
 
-// Deps are the adapters a workspace needs.
 type Deps struct {
 	Disk    Disk
 	Journal Journal
@@ -43,13 +40,11 @@ type Deps struct {
 	Report func(error)
 }
 
-// Event says that the design changed.
 type Event struct {
 	Before, After *Snapshot
 	Revision      Revision
 }
 
-// Paths lists the files that changed.
 func (e Event) Paths() []string {
 	paths := make([]string, len(e.Revision.Files))
 	for i, file := range e.Revision.Files {
@@ -58,7 +53,6 @@ func (e Event) Paths() []string {
 	return paths
 }
 
-// Open reads the design from disk. What changed since the last revision becomes one.
 func Open(ctx context.Context, d Deps) (*Workspace, error) {
 	w := &Workspace{
 		disk: d.Disk, journal: d.Journal, clock: d.Clock, report: d.Report,
@@ -84,8 +78,7 @@ func Open(ctx context.Context, d Deps) (*Workspace, error) {
 	return w, nil
 }
 
-// loadedFiles indexes what was loaded. A file or folder that cannot be read keeps what the history
-// knows of it, or it would count as deleted.
+// An unreadable file or folder keeps what the history knows of it, or it would count as deleted.
 func (w *Workspace) loadedFiles(loaded []File) map[string]File {
 	known := w.stateAt(w.lastRev())
 	files := map[string]File{}
@@ -108,7 +101,6 @@ func (w *Workspace) loadedFiles(loaded []File) map[string]File {
 	return files
 }
 
-// recordOffline adds a revision for what changed while nobody was watching.
 func (w *Workspace) recordOffline(ctx context.Context, files map[string]File) error {
 	known := w.stateAt(w.lastRev())
 	var changes []FileChange
@@ -129,10 +121,8 @@ func (w *Workspace) recordOffline(ctx context.Context, files map[string]File) er
 	return err
 }
 
-// Snapshot returns the design as it is now.
 func (w *Workspace) Snapshot() *Snapshot { return w.current.Load() }
 
-// ReadFile reads a file whole, assets included.
 func (w *Workspace) ReadFile(ctx context.Context, path string) (File, bool, error) {
 	file, ok, err := w.disk.Read(ctx, path)
 	if err == nil && file.Unreadable {
@@ -141,27 +131,21 @@ func (w *Workspace) ReadFile(ctx context.Context, path string) (File, bool, erro
 	return file, ok, err
 }
 
-// Commit is a set of changes that belong together.
 type Commit struct {
-	// Action is the operation that makes it, Summary what it did in a few words.
 	Action, Summary string
 	Changes         []Change
-	// restored is the revision a full restore brings back.
-	restored int
-	// trusted contents come from the history and may have problems.
+	restored        int
+	// trusted skips validation: contents from the history may have problems.
 	trusted bool
 }
 
-// Result is what a commit did.
 type Result struct {
-	Rev     int      `json:"rev"`
-	Changed []string `json:"changed"`
-	// Problems are what is now wrong elsewhere because of it.
+	Rev      int       `json:"rev"`
+	Changed  []string  `json:"changed"`
 	Problems []Problem `json:"problems,omitempty"`
 }
 
-// Commit saves changes and makes them the current design. Contents that cannot be read are
-// refused, so an operation never breaks a file, and so are changes to files saved meanwhile.
+// Commit refuses contents that do not parse and files saved since they were read.
 func (w *Workspace) Commit(ctx context.Context, c Commit) (Result, error) {
 	w.writing.Lock()
 	defer w.writing.Unlock()
@@ -198,13 +182,11 @@ func (w *Workspace) Commit(ctx context.Context, c Commit) (Result, error) {
 	return Result{Rev: next.Rev, Changed: Event{Revision: Revision{Files: changes}}.Paths(), Problems: newProblems(before, next)}, nil
 }
 
-// newProblems lists what was right before and is wrong now.
 func newProblems(before, after *Snapshot) []Problem {
 	old := before.Problems()
 	return slices.DeleteFunc(after.Problems(), func(p Problem) bool { return slices.Contains(old, p) })
 }
 
-// with returns the snapshot after the changes, and those that really change something.
 func (s *Snapshot) with(changes []Change) (*Snapshot, []FileChange) {
 	files := maps.Clone(s.files)
 	var made []FileChange
@@ -222,7 +204,6 @@ func (s *Snapshot) with(changes []Change) (*Snapshot, []FileChange) {
 	return newSnapshot(s.Rev, files, s.memo), made
 }
 
-// accept checks the files that changed, and the boards among them with their components.
 func (s *Snapshot) accept(changes []FileChange) error {
 	for _, change := range changes {
 		if change.After == "" {
@@ -255,7 +236,6 @@ func (s *Snapshot) acceptFile(path string) error {
 	return s.explain(err)
 }
 
-// record adds a revision and publishes the snapshot it leads to.
 func (w *Workspace) record(ctx context.Context, revision Revision, files map[string]File) (*Snapshot, error) {
 	revision.Rev = w.lastRev() + 1
 	revision.Time = w.clock.Now().UTC()
@@ -271,7 +251,6 @@ func (w *Workspace) record(ctx context.Context, revision Revision, files map[str
 	return w.show(revision, files), nil
 }
 
-// show publishes the snapshot that a revision leads to.
 func (w *Workspace) show(revision Revision, files map[string]File) *Snapshot {
 	before := w.Snapshot()
 	after := newSnapshot(revision.Rev, files, before.memo)
@@ -280,7 +259,6 @@ func (w *Workspace) show(revision Revision, files map[string]File) *Snapshot {
 	return after
 }
 
-// contents collects the new contents of a revision, reading the assets that are not in memory.
 func (w *Workspace) contents(ctx context.Context, revision Revision, files map[string]File) ([][]byte, error) {
 	var contents [][]byte
 	for _, change := range revision.Files {
@@ -303,8 +281,6 @@ func (w *Workspace) contents(ctx context.Context, revision Revision, files map[s
 	return contents, nil
 }
 
-// Follow takes in what others change on disk until the context ends or the watcher fails. What
-// cannot be taken in is reported, and following goes on.
 func (w *Workspace) Follow(ctx context.Context) error {
 	return w.disk.Watch(ctx, func(paths []string) {
 		if err := w.refresh(ctx, paths); err != nil && ctx.Err() == nil {
@@ -313,8 +289,7 @@ func (w *Workspace) Follow(ctx context.Context) error {
 	})
 }
 
-// CatchUp takes in what is on disk now. Follow notices the same changes a moment later, which is
-// too late for a caller that saves a file and asks about it at once.
+// CatchUp reads the disk now: Follow is too late for a caller that saves a file and asks at once.
 func (w *Workspace) CatchUp(ctx context.Context) error {
 	w.catching.Lock()
 	defer w.catching.Unlock()
@@ -325,7 +300,6 @@ func (w *Workspace) CatchUp(ctx context.Context) error {
 	return w.refresh(ctx, paths)
 }
 
-// refresh reads paths again and records those that changed.
 func (w *Workspace) refresh(ctx context.Context, paths []string) error {
 	if len(paths) == 0 {
 		return nil
@@ -335,15 +309,13 @@ func (w *Workspace) refresh(ctx context.Context, paths []string) error {
 	return w.take(ctx, paths)
 }
 
-// intake is what reading files again found.
 type intake struct {
 	files   map[string]File
 	changes []FileChange
-	// marked says that a file became readable or stopped being so, which the history does not tell.
+	// marked: a file became or stopped being unreadable, which changes no hash.
 	marked bool
 }
 
-// add takes what is at a path now, a file or nothing.
 func (in *intake) add(path string, file File, there bool) {
 	old := in.files[path]
 	if file.Unreadable {
@@ -360,8 +332,7 @@ func (in *intake) add(path string, file File, there bool) {
 	}
 }
 
-// take is refresh with the writing lock held. The files are the truth: they are shown even when
-// the history cannot keep them.
+// The writing lock must be held. Files are shown even when the history cannot keep them.
 func (w *Workspace) take(ctx context.Context, paths []string) error {
 	in := &intake{files: maps.Clone(w.Snapshot().files)}
 	for _, path := range paths {
@@ -380,7 +351,6 @@ func (w *Workspace) take(ctx context.Context, paths []string) error {
 	return nil
 }
 
-// kept records what was taken in, and says whether the history holds it.
 func (w *Workspace) kept(ctx context.Context, in *intake) bool {
 	revision := Revision{Action: "files", Summary: describe(in.changes), Files: in.changes}
 	if _, err := w.record(ctx, revision, in.files); err != nil {
@@ -397,8 +367,7 @@ func describe(changes []FileChange) string {
 	return fmt.Sprintf("changed %d files on disk", len(changes))
 }
 
-// Subscribe calls the listener after every change, one at a time, until cancel is called. The
-// listener must be quick.
+// Listeners run one at a time during the commit, so they must be quick.
 func (w *Workspace) Subscribe(listener func(Event)) (cancel func()) {
 	w.listening.Lock()
 	defer w.listening.Unlock()

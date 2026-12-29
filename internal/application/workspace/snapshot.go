@@ -17,7 +17,6 @@ import (
 	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/tokens"
 )
 
-// The files with a fixed place.
 const (
 	CanvasFile = "canvas.json"
 	TokensFile = "tokens.json"
@@ -26,38 +25,33 @@ const (
 	AssetsDir  = "assets/"
 )
 
-// Path returns where a board, a component or a flow lives.
 func (k Kind) Path(name string) string { return k.dir + name + k.extension }
 
-// Kind is a family of files with names.
 type Kind struct{ Name, dir, extension string }
 
-// The families of files.
 var (
 	Boards     = Kind{"board", "boards/", ".html"}
 	Components = Kind{"component", "components/", ".html"}
 	Flows      = Kind{"flow", "flows/", ".json"}
 )
 
-// nameOf returns the name of a file of the family.
 func (k Kind) nameOf(path string) (string, bool) {
 	name, inDir := strings.CutPrefix(path, k.dir)
 	name, ok := strings.CutSuffix(name, k.extension)
 	return name, inDir && ok && canvas.ValidName(name)
 }
 
-// Hash identifies a content.
 func Hash(data []byte) string {
 	sum := sha256.Sum256(data)
 	return hex.EncodeToString(sum[:16])
 }
 
-// Snapshot is the whole design at one revision. It never changes, so it is read without locks.
+// Snapshot is immutable, so it is read without locks.
 type Snapshot struct {
 	Rev   int
 	files map[string]File
 	memo  *memo
-	// kit and assets change when anything that every board shares does.
+	// Hashes of what every board shares.
 	kit, assets string
 }
 
@@ -76,13 +70,11 @@ func (s *Snapshot) hashOf(paths []string) string {
 	return Hash([]byte(b.String()))
 }
 
-// File returns a file by its path.
 func (s *Snapshot) File(path string) (File, bool) {
 	file, ok := s.files[path]
 	return file, ok
 }
 
-// Paths lists the files whose path starts with the prefix, sorted.
 func (s *Snapshot) Paths(prefix string) []string {
 	var paths []string
 	for path := range s.files {
@@ -94,7 +86,6 @@ func (s *Snapshot) Paths(prefix string) []string {
 	return paths
 }
 
-// Names lists the boards, components or flows.
 func (s *Snapshot) Names(kind Kind) []string {
 	var names []string
 	for _, path := range s.Paths(kind.dir) {
@@ -105,21 +96,18 @@ func (s *Snapshot) Names(kind Kind) []string {
 	return names
 }
 
-// Board returns a parsed board, or why it cannot be read.
 func (s *Snapshot) Board(name string) (*board.Board, error) {
 	return parsed(s, Boards, name, func(path, text string) (*board.Board, error) {
 		return board.Parse(name, path, text)
 	})
 }
 
-// Component returns a parsed component, or why it cannot be read.
 func (s *Snapshot) Component(name string) (*board.Component, error) {
 	return parsed(s, Components, name, func(path, text string) (*board.Component, error) {
 		return board.ParseComponent(name, path, text)
 	})
 }
 
-// Flow returns a flow, or why it cannot be read.
 func (s *Snapshot) Flow(name string) (*flow.Flow, error) {
 	return parsed(s, Flows, name, func(path, text string) (*flow.Flow, error) {
 		return flow.Parse(path, []byte(text))
@@ -140,7 +128,6 @@ func parsed[T any](s *Snapshot, kind Kind, name string, parse func(path, text st
 	return remember(s.memo, path+"@"+file.Hash, func() (T, error) { return parse(path, string(file.Data)) })
 }
 
-// Missing says that there is no such file, and which there are.
 func (s *Snapshot) Missing(kind Kind, name string) *fault.Error {
 	missing := fault.Newf(fault.NotFound, kind.Name+".missing", "there is no %s %q", kind.Name, name)
 	names := s.Names(kind)
@@ -150,7 +137,7 @@ func (s *Snapshot) Missing(kind Kind, name string) *fault.Error {
 	return missing.WithFix("There are: %s", strings.Join(names, ", "))
 }
 
-// Canvas returns what is on the canvas. It must not be changed: clone it first.
+// The canvas is cached and shared: Clone it before changing it.
 func (s *Snapshot) Canvas() (*canvas.Canvas, error) {
 	file := s.files[CanvasFile]
 	if file.Unreadable {
@@ -161,7 +148,6 @@ func (s *Snapshot) Canvas() (*canvas.Canvas, error) {
 	})
 }
 
-// Tokens returns the design tokens.
 func (s *Snapshot) Tokens() (*tokens.Set, error) {
 	file := s.files[TokensFile]
 	if file.Unreadable {
@@ -172,7 +158,6 @@ func (s *Snapshot) Tokens() (*tokens.Set, error) {
 	})
 }
 
-// App returns the declaration of the state that boards share.
 func (s *Snapshot) App() (map[string]any, error) {
 	file, ok := s.files[AppFile]
 	if !ok {
@@ -188,7 +173,7 @@ func (s *Snapshot) App() (map[string]any, error) {
 	return app, nil
 }
 
-// Kit returns what every board is built with. Components that cannot be read are left out.
+// Components that cannot be read are left out.
 func (s *Snapshot) Kit() (board.Kit, error) {
 	set, err := s.Tokens()
 	if err != nil {
@@ -210,7 +195,7 @@ func (s *Snapshot) Kit() (board.Kit, error) {
 	})
 }
 
-// Frame returns how a target is shown: a frame, or a board on its own at its first frame's size.
+// Frame takes a frame id or a board name; a board uses the size of its first frame.
 func (s *Snapshot) Frame(target string) (canvas.Frame, error) {
 	c, err := s.Canvas()
 	if err != nil {
@@ -228,16 +213,14 @@ func (s *Snapshot) Frame(target string) (canvas.Frame, error) {
 	return canvas.Frame{ID: target, Board: target, Size: "desktop"}, nil
 }
 
-// Document is a frame ready for a browser.
 type Document struct {
 	*board.Built
 	Frame canvas.Frame
 	Size  canvas.Size
-	// Hash identifies the picture: the same hash looks the same.
+	// Equal hashes mean equal pictures.
 	Hash string
 }
 
-// Build returns the document of a frame.
 func (s *Snapshot) Build(frame canvas.Frame) (*Document, error) {
 	source, err := s.Board(frame.Board)
 	if err != nil {
@@ -264,7 +247,7 @@ func (s *Snapshot) Build(frame canvas.Frame) (*Document, error) {
 	})
 }
 
-// explain says why a component is missing when its file exists but cannot be read.
+// explain turns "component missing" into the parse error of a component that Kit left out.
 func (s *Snapshot) explain(err error) error {
 	missing := new(fault.Error)
 	if !errors.As(err, &missing) || missing.Code != "component.missing" {
@@ -278,7 +261,6 @@ func (s *Snapshot) explain(err error) error {
 	return err
 }
 
-// Problem is something wrong in a file that is already in the design.
 type Problem struct {
 	Path    string `json:"path,omitempty"`
 	Code    string `json:"code"`
@@ -286,7 +268,6 @@ type Problem struct {
 	Fix     string `json:"fix,omitempty"`
 }
 
-// Problems lists the files that cannot be read and the frames that cannot be built.
 func (s *Snapshot) Problems() []Problem {
 	found := map[Problem]bool{}
 	note := func(path string, err error) {
@@ -307,7 +288,7 @@ func (s *Snapshot) Problems() []Problem {
 		if err == nil {
 			_, err = s.Build(frame)
 		}
-		// A board that cannot be built because of another file has nothing of its own to correct.
+		// A board broken by another file has nothing of its own to correct.
 		if err != nil && !slices.ContainsFunc(slices.Collect(maps.Keys(found)), sameAs(err)) {
 			note(Boards.Path(name), err)
 		}
@@ -317,13 +298,11 @@ func (s *Snapshot) Problems() []Problem {
 	})
 }
 
-// sameAs says whether a problem tells the same as an error.
 func sameAs(err error) func(Problem) bool {
 	f := new(fault.Error)
 	return func(p Problem) bool { return errors.As(err, &f) && p.Code == f.Code && p.Message == f.Message }
 }
 
-// read parses a file and returns what is wrong with it.
 func (s *Snapshot) read(path string) error {
 	if s.files[path].Unreadable {
 		return unreadable(path)

@@ -1,9 +1,5 @@
-// Text work on the rules of a captured page. Pure, so Node tests it.
-
-/** The class of the element that stands for <html> and <body> in a board. */
 export const PAGE = 'oac-page';
 
-/** Splits a selector list at the commas that are not inside brackets or strings. */
 export function selectors(list: string): string[] {
   const parts: string[] = [];
   let depth = 0;
@@ -29,7 +25,6 @@ export function selectors(list: string): string[] {
 const STATEFUL =
   /::?(?:-[\w-]+|hover|focus-visible|focus-within|focus|active|visited|link|target|checked|disabled|enabled|placeholder-shown|autofill|before|after|first-line|first-letter|placeholder|selection|marker|backdrop)(?:\([^)]*\))?/g;
 
-/** What a selector matches when no one is touching the page, to know whether it is used. */
 export function atRest(selector: string): string {
   return selector
     .replace(STATEFUL, '')
@@ -42,12 +37,10 @@ export function atRest(selector: string): string {
 const ROOTS = /(^|[\s>+~(,])(?:html|body|:root)(?![\w-])/g;
 const TWICE = new RegExp(`\\.${PAGE}(?:\\s*>?\\s*\\.${PAGE})+`, 'g');
 
-/** Points rules about the document at the element that stands for it. */
 export function forBoard(selector: string): string {
   return selector.replace(ROOTS, `$1.${PAGE}`).replace(TWICE, `.${PAGE}`);
 }
 
-/** Calls back for every url() of a piece of CSS and writes what it answers. */
 export function mapUrls(css: string, map: (url: string) => string): string {
   return css.replace(
     /url\(\s*(?:"((?:[^"\\]|\\.)*)"|'((?:[^'\\]|\\.)*)'|([^)\s]*))\s*\)/g,
@@ -58,7 +51,6 @@ export function mapUrls(css: string, map: (url: string) => string): string {
   );
 }
 
-/** Style sheets of font services are linked, not copied. */
 export const isFontService = (href: string): boolean =>
   /^https:\/\/(fonts\.googleapis\.com|fonts\.bunny\.net|use\.typekit\.net|api\.fontshare\.com)\//.test(
     href,

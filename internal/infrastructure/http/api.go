@@ -18,17 +18,15 @@ const (
 	codeTooLarge         = "http.too_large"
 )
 
-// Bundle is the media type of the answer that carries the text and the pictures together, which
-// is what a client that speaks for an agent needs.
+// Bundle carries text and pictures together, which a client speaking for an agent needs.
 const Bundle = "application/vnd.oac.result+json"
 
-// Answer is the body of a Bundle response.
 type Answer struct {
 	Text     string    `json:"text"`
 	Pictures []Picture `json:"pictures,omitempty"`
 }
 
-// Picture is an image in a JSON response. Data is only there when asked for.
+// Data is only filled when asked for.
 type Picture struct {
 	Name string `json:"name"`
 	MIME string `json:"mime"`
@@ -45,7 +43,6 @@ type described struct {
 	Example string         `json:"example,omitempty"`
 }
 
-// reference lists the operations, with everything about them when ?full=1.
 func (s *Server) reference(w http.ResponseWriter, r *http.Request) {
 	full := r.URL.Query().Get("full") == "1"
 	list := []described{}
@@ -90,7 +87,6 @@ func (s *Server) call(w http.ResponseWriter, r *http.Request) {
 	s.answer(w, r, result, s.reminder(name))
 }
 
-// reminder tells an agent in the middle of its work that the person has said something.
 func (s *Server) reminder(operation string) string {
 	if s.deps.Notes == nil || operation == "notes" || operation == "status" {
 		return ""
@@ -102,7 +98,6 @@ func (s *Server) reminder(operation string) string {
 	return fmt.Sprintf("\nnew from the person on the canvas: %d. Read it with notes\n", unread)
 }
 
-// inputOf reads the fields from the body, or from the query of a GET.
 func inputOf(r *http.Request) (json.RawMessage, error) {
 	if r.Method == http.MethodPost {
 		return io.ReadAll(r.Body)
@@ -130,7 +125,6 @@ func (s *Server) badInput(w http.ResponseWriter, err error) {
 	s.fail(w, err)
 }
 
-// answer writes a result in the form the caller accepts.
 func (s *Server) answer(w http.ResponseWriter, r *http.Request, result operations.Result, reminder string) {
 	accept := r.Header.Get("Accept")
 	switch {
@@ -162,7 +156,6 @@ func pictures(result operations.Result, inline bool) []Picture {
 	return list
 }
 
-// withPictures puts the pictures of a result in its JSON.
 func withPictures(result operations.Result, inline bool) (any, error) {
 	list := pictures(result, inline)
 	if list == nil {

@@ -9,14 +9,12 @@ import (
 
 const startTimeout = 20 * time.Second
 
-// engine is one Chromium process with its pool of warm tabs.
 type engine struct {
 	process *process
 	conn    *conn
 	tabs    chan *tab
 }
 
-// launch starts Chromium and opens its tabs.
 func launch(ctx context.Context, binary, userDataDir string, pages int) (*engine, error) {
 	p, err := startProcess(binary, userDataDir)
 	if err != nil {
@@ -37,7 +35,6 @@ func launch(ctx context.Context, binary, userDataDir string, pages int) (*engine
 	return e, nil
 }
 
-// Try starts a browser as oac uses it, and says which one it is.
 func Try(ctx context.Context, binary string) (string, error) {
 	path, err := Find(binary)
 	if err != nil {
@@ -55,7 +52,6 @@ func Try(ctx context.Context, binary string) (string, error) {
 	return version.Product + " at " + path, nil
 }
 
-// fill opens the tabs side by side.
 func (e *engine) fill(ctx context.Context, pages int) error {
 	failures := make([]error, pages)
 	var opening sync.WaitGroup
@@ -73,7 +69,6 @@ func (e *engine) fill(ctx context.Context, pages int) error {
 	return errors.Join(failures...)
 }
 
-// take waits for a free tab.
 func (e *engine) take(ctx context.Context) (*tab, error) {
 	select {
 	case t := <-e.tabs:
@@ -85,8 +80,7 @@ func (e *engine) take(ctx context.Context) (*tab, error) {
 	}
 }
 
-// recycle puts a used tab back, or a new one in its place. A browser that can give neither is
-// stopped, and the next Open starts another.
+// If neither can be done the process is stopped, and the next Open starts another.
 func (e *engine) recycle(t *tab) {
 	ctx, cancel := context.WithTimeout(context.Background(), housekeeping)
 	defer cancel()

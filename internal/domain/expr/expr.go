@@ -5,17 +5,15 @@ package expr
 
 import "slices"
 
-// Expr is a parsed expression.
 type Expr struct {
 	source string
 	root   node
 	names  []string
 }
 
-// Env looks up a root name. A missing name is nil.
+// A missing name is nil.
 type Env func(name string) any
 
-// Parse reads one expression.
 func Parse(source string) (*Expr, error) {
 	p, err := newParser(source)
 	if err != nil {
@@ -31,11 +29,9 @@ func Parse(source string) (*Expr, error) {
 	return e, nil
 }
 
-// Source returns the expression as written, without surrounding space.
 func (e *Expr) Source() string { return e.source }
 
-// Names returns the distinct root names the expression reads, in order of appearance.
 func (e *Expr) Names() []string { return slices.Clone(e.names) }
 
-// Eval computes the value. It never fails: what cannot be computed is nil or false.
+// Eval never fails: what cannot be computed is nil or false.
 func (e *Expr) Eval(env Env) any { return e.root.eval(env) }

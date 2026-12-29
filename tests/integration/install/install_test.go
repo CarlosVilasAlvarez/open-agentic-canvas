@@ -28,7 +28,6 @@ const (
 
 var host = runtime.GOOS + "_" + runtime.GOARCH
 
-// release is the files of one release as GitHub serves them.
 type release struct {
 	files  map[string][]byte
 	latest string
@@ -52,7 +51,6 @@ func (r release) ServeHTTP(w http.ResponseWriter, request *http.Request) {
 
 var built []byte
 
-// binary is oac as a release builds it.
 func binary(t *testing.T) []byte {
 	t.Helper()
 	if built != nil {
@@ -105,7 +103,6 @@ func published(t *testing.T) release {
 	}}
 }
 
-// machine is a home, the programs on its PATH and a release to install from.
 type machine struct {
 	t                 *testing.T
 	home, tools, temp string
@@ -149,7 +146,6 @@ func (m *machine) link(name, path string) {
 	}
 }
 
-// fake puts a program that prints a text in front of the real one.
 func (m *machine) fake(name, script string) {
 	m.t.Helper()
 	path := filepath.Join(m.tools, name)
@@ -170,7 +166,6 @@ func script(t *testing.T) string {
 	return string(data)
 }
 
-// run pipes a script into a shell, as `curl ... | sh` does.
 func (m *machine) run(shell []string, text string, environment ...string) (string, error) {
 	command := exec.Command(shell[0], append(shell[1:], "-s")...)
 	command.Stdin = strings.NewReader(text)
@@ -182,7 +177,6 @@ func (m *machine) run(shell []string, text string, environment ...string) (strin
 
 func (m *machine) installed() string { return filepath.Join(m.home, ".local", "bin", "oac") }
 
-// nothingLeft fails when a temporary file or a half written program stays behind.
 func (m *machine) nothingLeft(folder string) {
 	m.t.Helper()
 	for _, dir := range []string{m.temp, folder} {
@@ -198,7 +192,6 @@ func (m *machine) nothingLeft(folder string) {
 	}
 }
 
-// shells are the POSIX shells of this machine that the script is run with.
 func shells(t *testing.T) map[string][]string {
 	t.Helper()
 	found := map[string][]string{}
@@ -356,7 +349,6 @@ func TestInstall_aDownloadCutShortRunsNothing(t *testing.T) {
 	}
 }
 
-// The release names its archives, and the program its version, after what the Makefile says.
 func TestVersion_ofATaggedReleaseIsItsTag(t *testing.T) {
 	makefile, err := filepath.Abs(filepath.Join(repository, "Makefile"))
 	if err != nil {

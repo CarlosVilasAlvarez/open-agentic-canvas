@@ -12,7 +12,6 @@ import (
 	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/canvas"
 )
 
-// Trial is a board in one state, to look at in every width of its reach.
 type Trial struct {
 	Frame canvas.Frame
 	Reach Reach
@@ -20,8 +19,6 @@ type Trial struct {
 	Unseen string
 }
 
-// Plan lists the trials of the boards that some frames show: each state of those frames once and,
-// unless a single frame was asked for, the states that the board declares and no frame shows.
 func Plan(now *workspace.Snapshot, frames []canvas.Frame, isOneFrame bool) []Trial {
 	var plan []Trial
 	for _, asked := range byBoard(frames) {
@@ -40,7 +37,6 @@ func Plan(now *workspace.Snapshot, frames []canvas.Frame, isOneFrame bool) []Tri
 	return plan
 }
 
-// byBoard groups the frames by the board they show, in the order they come.
 func byBoard(frames []canvas.Frame) [][]canvas.Frame {
 	var groups [][]canvas.Frame
 	at := map[string]int{}
@@ -56,7 +52,6 @@ func byBoard(frames []canvas.Frame) [][]canvas.Frame {
 	return groups
 }
 
-// onCanvas are all the frames of the board that some frames show.
 func onCanvas(now *workspace.Snapshot, asked []canvas.Frame) []canvas.Frame {
 	c, err := now.Canvas()
 	if err != nil {
@@ -68,7 +63,7 @@ func onCanvas(now *workspace.Snapshot, asked []canvas.Frame) []canvas.Frame {
 	return asked
 }
 
-// shown are the states of the frames. A picture or a sheet of paper has nothing more to show.
+// A picture or a sheet of paper has nothing more to show.
 func shown(frames []canvas.Frame, reach Reach) []Trial {
 	if reach.IsFixed() {
 		return nil
@@ -84,7 +79,6 @@ func shown(frames []canvas.Frame, reach Reach) []Trial {
 	return list
 }
 
-// unseen are the states that the board of the frames declares and none of them shows.
 func unseen(now *workspace.Snapshot, frames []canvas.Frame) []map[string]any {
 	b, err := now.Board(frames[0].Board)
 	if err != nil {
@@ -100,7 +94,6 @@ func unseen(now *workspace.Snapshot, frames []canvas.Frame) []map[string]any {
 	return states
 }
 
-// nameOf writes a state the way a person says it: status = "error".
 func nameOf(state map[string]any) string {
 	var parts []string
 	for name, value := range state {
@@ -111,10 +104,8 @@ func nameOf(state map[string]any) string {
 	return strings.Join(parts, ", ")
 }
 
-// Name is how the report calls what is tried.
 func (t Trial) Name() string { return t.Frame.Board + " with " + t.Unseen }
 
-// Owner is whose problems these are: the frame that shows them, or the board when none does.
 func (t Trial) Owner() string {
 	if t.Unseen != "" {
 		return t.Frame.Board
@@ -122,5 +113,4 @@ func (t Trial) Owner() string {
 	return t.Frame.ID
 }
 
-// Place identifies where in the board a problem is, in whatever frame it shows.
 func Place(rule, address string) string { return rule + "\x00" + board.Bare(address) }

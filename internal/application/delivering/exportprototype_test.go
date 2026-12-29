@@ -15,7 +15,6 @@ import (
 	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/flow"
 )
 
-// player resolves targets as the player would: flows of the design, or a board on its own.
 type player struct{ design *workspace.Workspace }
 
 func (p player) Playable(id string) (*flow.Playable, error) {
@@ -37,7 +36,6 @@ func (p player) Playable(id string) (*flow.Playable, error) {
 	}, nil
 }
 
-// sharedData is what an exported file gives its player.
 type sharedData struct {
 	Playable flow.Playable
 	Parts    []string
@@ -181,7 +179,6 @@ func TestExport_refusesAPrototypeOfNothing(t *testing.T) {
 	wantFault(t, err, "target.missing")
 }
 
-// web answers as servers of the web do, and counts what it is asked for.
 type web struct {
 	kind  string
 	files map[string]string
@@ -216,7 +213,6 @@ func fromTheWeb(t *testing.T, served web, board string) (sharedData, delivering.
 	return carried(t, f.project.files["exports/a.html"]), out
 }
 
-// A server says what it sends in its own words, which must not become markup of the board.
 func TestExport_takesOnlyTheTypeFromWhatAServerSaysOfAPicture(t *testing.T) {
 	for kind, want := range map[string]string{
 		`image/svg+xml; charset="utf-8"`: "data:image/svg+xml;base64,",
@@ -230,7 +226,6 @@ func TestExport_takesOnlyTheTypeFromWhatAServerSaysOfAPicture(t *testing.T) {
 	}
 }
 
-// Each try can take as long as a download may.
 func TestExport_asksOnceForAFileThatCannotBeHad(t *testing.T) {
 	served := web{asked: map[string]int{}}
 	fromTheWeb(t, served, `<main><img src="https://web.test/gone" alt=""><img src="https://web.test/gone" alt=""></main>`)

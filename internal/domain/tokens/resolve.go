@@ -13,22 +13,19 @@ import (
 
 var reference = regexp.MustCompile(`\{([a-zA-Z0-9.-]+)\}`)
 
-// Far beyond any design: they only stop a file that would exhaust the memory when expanded.
+// They only stop a file that would exhaust the memory when expanded.
 const (
 	maxResolved   = 64 << 10
 	maxReferences = 64
 )
 
-// scope is what a {reference} can see.
 type scope struct {
 	file   string
 	values map[string]string
-	// done keeps each target resolved once: references that repeat would otherwise double the
-	// work at every step.
+	// Resolves each target once: repeated references would otherwise double the work at every step.
 	done map[string]resolution
 }
 
-// resolution is a followed value and the longest chain of references under it.
 type resolution struct {
 	value string
 	depth int
@@ -42,7 +39,6 @@ func newScope(file string, leaves []leaf) *scope {
 	return s
 }
 
-// with returns the scope as a theme sees it.
 func (s *scope) with(overrides []leaf) *scope {
 	themed := &scope{file: s.file, values: maps.Clone(s.values), done: map[string]resolution{}}
 	maps.Copy(themed.values, newScope(s.file, overrides).values)
@@ -63,7 +59,6 @@ func (s *scope) resolveAll(leaves []leaf) ([]Token, error) {
 
 func cssName(path string) string { return strings.ReplaceAll(path, ".", "-") }
 
-// resolve follows the references of a value written at from. seen holds the chain so far.
 func (s *scope) resolve(from, value string, seen []string) (resolution, error) {
 	if err := s.checkWritten(from, value); err != nil {
 		return resolution{}, err
@@ -107,7 +102,7 @@ func (s *scope) follow(from, target string, seen []string) (resolution, error) {
 	return found, err
 }
 
-// checkWritten refuses a value that would end or swallow the CSS declaration it is written in.
+// Refuses a value that would end or swallow the CSS declaration it is written in.
 func (s *scope) checkWritten(from, value string) error {
 	// A reference brings its own braces.
 	if rest := reference.ReplaceAllString(value, ""); strings.ContainsAny(rest, ";{}<") {
@@ -131,10 +126,9 @@ func (s *scope) refuse(from, reason, fix string) error {
 	return fault.New(fault.Invalid, codeValue, fmt.Sprintf("%s: %s %s", s.file, from, reason), fix)
 }
 
-// opaque is what CSS reads as one thing whatever it holds: an escape, a string or a comment.
+// What CSS reads as one thing whatever it holds: an escape, a string or a comment.
 var opaque = regexp.MustCompile(`(?s)\\.|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|/\*.*?\*/`)
 
-// closes tells whether a value ends every quote, comment and parenthesis it opens.
 func closes(value string) bool {
 	rest := opaque.ReplaceAllString(value, " ")
 	if strings.ContainsAny(rest, `"'\`) || strings.Contains(rest, "/*") {

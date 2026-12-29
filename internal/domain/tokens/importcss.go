@@ -6,7 +6,7 @@ import (
 	"strings"
 )
 
-// declared is a custom property found in a style sheet. theme is empty for the base values.
+// theme is empty for the base values.
 type declared struct{ theme, name, value string }
 
 var (
@@ -16,8 +16,7 @@ var (
 	variable   = regexp.MustCompile(`var\(\s*--([A-Za-z0-9_-]+)\s*(?:,(?:[^()]|\([^()]*\))*)?\)`)
 )
 
-// selectorTheme says whether a selector declares tokens, and of which theme: empty for the one
-// it is found in.
+// An empty theme means the one the selector is found in.
 func selectorTheme(selector string) (string, bool) {
 	selector = strings.TrimSpace(selector)
 	switch selector {
@@ -45,7 +44,6 @@ func ruleTheme(prelude string) (string, bool) {
 	return "", false
 }
 
-// collector gathers the custom properties of a style sheet.
 type collector struct{ found []declared }
 
 func (c *collector) walk(r *cssRule, inherited string) {
@@ -73,7 +71,6 @@ func (c *collector) take(r *cssRule, theme string) {
 
 var segmentCleaner = strings.NewReplacer("_", "-", " ", "-")
 
-// cleanSegment adapts a foreign name to a token name.
 func cleanSegment(s string) string {
 	s = segmentCleaner.Replace(strings.TrimSpace(s))
 	if s != "" {
@@ -82,7 +79,7 @@ func cleanSegment(s string) string {
 	return s
 }
 
-// importGroup keeps imported values out of the reserved groups.
+// Keeps imported values out of the reserved groups.
 func importGroup(group string) string {
 	switch group {
 	case textKey:
@@ -93,7 +90,6 @@ func importGroup(group string) string {
 	return group
 }
 
-// tokenPath maps --color-ink-2 to color.ink-2, empty when the name cannot be a token.
 func tokenPath(property string) string {
 	group, name, dashed := strings.Cut(property, "-")
 	if !dashed {
@@ -106,7 +102,6 @@ func tokenPath(property string) string {
 	return importGroup(group) + "." + name
 }
 
-// usable drops what cannot be a token value: resets and references to itself.
 func usable(d declared) bool {
 	if d.value == "" || d.value == "initial" || strings.ContainsAny(d.value, "{};<") || !closes(d.value) {
 		return false
@@ -115,7 +110,6 @@ func usable(d declared) bool {
 	return m == nil || m[0] != d.value || m[1] != d.name
 }
 
-// ImportCSS reads the custom properties of the root and theme selectors as changes for Update.
 func ImportCSS(css string) map[string]any {
 	all := &collector{}
 	all.walk(scanCSS(css), "")
@@ -145,7 +139,7 @@ func ImportCSS(css string) map[string]any {
 	return changes
 }
 
-// nest sets a value deep in nested maps, replacing a value that stands where a group goes.
+// A value that stands where a group goes is replaced.
 func nest(tree map[string]any, path []string, value any) {
 	for _, part := range path[:len(path)-1] {
 		child, ok := tree[part].(map[string]any)

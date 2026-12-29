@@ -10,9 +10,7 @@ import (
 )
 
 const (
-	// AddressAttr carries the address of every element of a built document.
-	AddressAttr = "data-oid"
-	// componentAttr names the components an element is the root of; their styles hang from it.
+	AddressAttr   = "data-oid"
 	componentAttr = "data-c"
 
 	codeMissing  = "component.missing"
@@ -21,21 +19,16 @@ const (
 	codeTooLarge = "component.too_large"
 )
 
-// Far beyond any design: they stop components that multiply each other. Only what components
-// make counts, since a file written by hand is as large as it was sent.
+// Stops components that multiply each other. Elements written by hand do not count.
 const (
 	maxExpandedElements = 50_000
 	maxExpandedBytes    = 8 << 20
 )
 
-// expander turns instances into the elements of their components.
 type expander struct {
-	components map[string]*Component
-	// used are the components seen, in order.
-	used []string
-	// open are the components being expanded, to notice one inside itself.
-	open []string
-	// elements and bytes are what the components have made so far.
+	components      map[string]*Component
+	used            []string
+	open            []string
 	elements, bytes int
 }
 
@@ -66,7 +59,6 @@ func (x *expander) node(node *markup.Node, in *scope) ([]*markup.Node, error) {
 	return x.conditional(node, in)
 }
 
-// slot puts the children of the instance, or the default content, in place of <slot>.
 func (x *expander) slot(node *markup.Node, in *scope) ([]*markup.Node, error) {
 	name, _ := node.Attr("name")
 	if children, ok := in.slots[name]; ok {
@@ -75,8 +67,6 @@ func (x *expander) slot(node *markup.Node, in *scope) ([]*markup.Node, error) {
 	return x.nodes(node.Children, in)
 }
 
-// repeated builds an element once per entry when the list is known, and leaves the repeat to the
-// browser when it is not.
 func (x *expander) repeated(node *markup.Node, in *scope) ([]*markup.Node, error) {
 	source, _ := node.Attr(eachAttr)
 	each, err := parseRepeat(source)
@@ -110,8 +100,6 @@ func (x *expander) repeated(node *markup.Node, in *scope) ([]*markup.Node, error
 	return built, nil
 }
 
-// conditional leaves out an element whose condition is known to be false, and leaves a condition
-// that is not known to the browser.
 func (x *expander) conditional(node *markup.Node, in *scope) ([]*markup.Node, error) {
 	source, ok := node.Attr(ifAttr)
 	if !ok {
@@ -139,11 +127,10 @@ func addCondition(built []*markup.Node, condition string) {
 	}
 }
 
-// element builds an element, or the component behind an instance.
 func (x *expander) element(node *markup.Node, in *scope) ([]*markup.Node, error) {
 	built := &markup.Node{Kind: markup.Element, Tag: node.Tag, Attrs: in.attrs(node)}
 	built.SetAttr(AddressAttr, in.address(in.src.names[node]))
-	// An instance counts too: a prop repeated into another doubles at every level, long before it is shown.
+	// Instances count too: a prop repeated into another doubles at every level.
 	if err := x.charge(built); err != nil {
 		return nil, err
 	}
@@ -155,7 +142,6 @@ func (x *expander) element(node *markup.Node, in *scope) ([]*markup.Node, error)
 	return []*markup.Node{built}, err
 }
 
-// charge counts a node made inside a component, without its children.
 func (x *expander) charge(node *markup.Node) error {
 	if len(x.open) == 0 {
 		return nil
@@ -175,7 +161,7 @@ func (x *expander) charge(node *markup.Node) error {
 		WithFix("Use fewer instances or <slot> elements inside these components")
 }
 
-// chargeInside counts what a slot shows again: the nodes it hands over and all below them.
+// A slot can show the same nodes many times, and each time counts.
 func (x *expander) chargeInside(nodes []*markup.Node) error {
 	for _, node := range nodes {
 		if err := x.charge(node); err != nil {
@@ -188,7 +174,6 @@ func (x *expander) chargeInside(nodes []*markup.Node) error {
 	return nil
 }
 
-// attrs fills in the attributes of an element, except those the expander reads itself.
 func (s *scope) attrs(node *markup.Node) []markup.Attr {
 	var attrs []markup.Attr
 	for _, attr := range node.Attrs {
@@ -209,12 +194,10 @@ func (s *scope) attrs(node *markup.Node) []markup.Attr {
 	return attrs
 }
 
-// actions puts props into the actions of an event, written as {{prop}} or by name.
 func (s *scope) actions(source string) string {
 	return expr.SubstituteActions(s.fill(source), s.replacement)
 }
 
-// instance builds the component behind an instance whose attributes are already filled in.
 func (x *expander) instance(node, filled *markup.Node, in *scope) ([]*markup.Node, error) {
 	name, _ := IsComponent(node)
 	component, ok := x.components[name]
@@ -248,7 +231,6 @@ func (x *expander) instance(node, filled *markup.Node, in *scope) ([]*markup.Nod
 	return roots, err
 }
 
-// added returns the names with one more, unless it is among them.
 func added(names []string, name string) []string {
 	if slices.Contains(names, name) {
 		return names
@@ -256,7 +238,6 @@ func added(names []string, name string) []string {
 	return append(names, name)
 }
 
-// accepts refuses children that no slot would show.
 func (c *Component) accepts(children map[string][]*markup.Node) error {
 	for name := range children {
 		if slices.Contains(c.Slots, name) {
@@ -284,7 +265,6 @@ func (x *expander) known() string {
 	return strings.Join(names, ", ")
 }
 
-// slots builds the children of an instance, which belong to the file that wrote them.
 func (x *expander) slots(node *markup.Node, in *scope) (map[string][]*markup.Node, error) {
 	slots := map[string][]*markup.Node{}
 	for _, child := range node.Children {
@@ -304,7 +284,6 @@ func (x *expander) slots(node *markup.Node, in *scope) (map[string][]*markup.Nod
 	return slots, nil
 }
 
-// mergeRoot gives the root of a component what its instance carries.
 func mergeRoot(root, instance *markup.Node, component string) {
 	inner, _ := root.Attr(componentAttr)
 	root.SetAttr(componentAttr, strings.TrimSpace(component+" "+inner))
@@ -331,7 +310,6 @@ func mergeAttr(name, own, given string, has bool) string {
 	return given
 }
 
-// locate adds the place in the file to a fault that has none.
 func (s *source) locate(node *markup.Node, err error) error {
 	located, ok := err.(*fault.Error)
 	if !ok {

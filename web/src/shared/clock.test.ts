@@ -3,7 +3,6 @@ import { test } from 'node:test';
 
 import { Clock } from './clock.ts';
 
-/** A page whose time only moves by hand. */
 class FakePage {
   time = 0;
   timers = new Map<number, { run: () => void; due: number }>();

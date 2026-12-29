@@ -6,7 +6,6 @@ import (
 	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/fault"
 )
 
-// The codes of the faults this package raises.
 const (
 	codeUnclosed           = "markup.unclosed"
 	codeUnexpectedClose    = "markup.unexpected_close"
@@ -21,7 +20,6 @@ const (
 	codeEditRange          = "markup.edit_out_of_range"
 )
 
-// invalid builds a fault located at a byte offset of the document.
 func (d *Document) invalid(offset int, code, fix, format string, args ...any) error {
 	line, column := d.Position(offset)
 	message := fmt.Sprintf("%s:%d:%d: %s", d.Path, line, column, fmt.Sprintf(format, args...))

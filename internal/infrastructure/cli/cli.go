@@ -1,5 +1,4 @@
-// Package cli is the command line: it turns arguments into operations, sends them to the server of
-// the project and prints what comes back.
+// Package cli turns arguments into operations, sends them to the project's server and prints the answers.
 package cli
 
 import (
@@ -16,42 +15,34 @@ import (
 	"github.com/nemetoncollective/open-agentic-canvas/internal/infrastructure/operations"
 )
 
-// The exit codes.
 const (
 	exitOK = iota
 	exitFailed
 	exitUsage
 )
 
-// Server is what the command line asks of the server of a project.
 type Server interface {
 	Call(ctx context.Context, operation string, input json.RawMessage, accept string) ([]byte, error)
 	Ensure(ctx context.Context) (ServerInfo, error)
 	Stop(ctx context.Context) (bool, error)
 }
 
-// ServeOptions is how to run the server in the foreground.
 type ServeOptions struct {
 	Config config.Config
-	// Idle ends the server after that long without use; 0 keeps it.
+	// 0 never ends it.
 	Idle time.Duration
 }
 
-// App is the command line with everything it needs from outside.
 type App struct {
-	Registry *operations.Registry
-	Version  string
-	Stdin    io.Reader
-	Stdout   io.Writer
-	Stderr   io.Writer
-	Config   config.Config
-	// Dir is the current folder.
-	Dir string
-	// Connect returns the server of the configured project.
-	Connect func(config.Config) Server
-	// Browser says why the configured browser cannot be used, or nothing.
-	Browser func(config.Config) error
-	// TryBrowser starts it and says which one it is.
+	Registry   *operations.Registry
+	Version    string
+	Stdin      io.Reader
+	Stdout     io.Writer
+	Stderr     io.Writer
+	Config     config.Config
+	Dir        string
+	Connect    func(config.Config) Server
+	Browser    func(config.Config) error
 	TryBrowser func(context.Context, config.Config) (string, error)
 	Serve      func(ctx context.Context, options ServeOptions) error
 	MCP        func(ctx context.Context, server Server) error
@@ -64,7 +55,6 @@ type command struct {
 	json   bool
 }
 
-// Run does what the arguments say and returns the exit code.
 func (a *App) Run(ctx context.Context, args []string) int {
 	rest, project, asJSON, err := globals(args)
 	if err == nil {
@@ -97,7 +87,6 @@ func (a *App) dispatch(ctx context.Context, c command) error {
 	return a.operate(ctx, c)
 }
 
-// ownCommand is what this program does by itself, next to the operations of the server.
 type ownCommand struct {
 	run            func(context.Context, command) error
 	takesArguments bool
@@ -242,5 +231,4 @@ func (a *App) stop(ctx context.Context, c command) error {
 	return a.print("stopped")
 }
 
-// report writes an error the way an agent reads it and returns the exit code.
 func (a *App) report(err error) int { return Report(a.Stderr, err) }

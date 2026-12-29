@@ -9,7 +9,6 @@ import (
 	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/fault"
 )
 
-// CopyInput copies a file to try a variant.
 type CopyInput struct {
 	Target  string `json:"target" required:"true" doc:"board (cart), component (c-button) or flow (flows/buy.json)"`
 	To      string `json:"to" required:"true" doc:"name of the copy, without path"`
@@ -17,10 +16,8 @@ type CopyInput struct {
 	Section string `json:"section,omitempty" doc:"section of the new frame; default next to the original"`
 }
 
-// CopyOutput says what was copied.
 type CopyOutput = Output
 
-// Copy copies a board, component or flow. A board also gets a frame next to the original's.
 func (s *Service) Copy(ctx context.Context, in CopyInput) (CopyOutput, error) {
 	snapshot := s.workspace.Snapshot()
 	found, err := copyable(snapshot, in.Target)
@@ -66,8 +63,6 @@ func copyable(s *workspace.Snapshot, sent string) (target.Target, error) {
 	return found, whole(sent, found)
 }
 
-// beside completes the frame of a copy so that it follows the first one of the original and looks
-// like it.
 func beside(c *canvas.Canvas, original string, change *canvas.Change) {
 	size := defaultSize
 	if frames := c.FramesOf(original); len(frames) > 0 {

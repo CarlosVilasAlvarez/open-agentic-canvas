@@ -9,19 +9,16 @@ import (
 	"strconv"
 )
 
-// A minimal PDF joiner for what Chromium prints: a classic cross-reference table, no object
-// streams. It copies every object that the pages reach and writes a new page tree. Anything else
-// is refused, and the caller then keeps separate files.
+// Joins only what Chromium prints: a classic cross-reference table and no object streams. Anything
+// else is refused, and the caller keeps separate files.
 
-// PDFError is a file this joiner does not understand.
 type PDFError struct{ Reason string }
 
-// Error implements error.
 func (e *PDFError) Error() string { return "pdf: " + e.Reason }
 
 var (
 	startXref = regexp.MustCompile(`startxref\s+(\d+)\s+%%EOF\s*$`)
-	// token finds, in the order they appear, a string, a comment, a hex string or a reference.
+	// Strings, comments and hex strings are matched so that nothing inside them counts as a reference.
 	pdfToken  = regexp.MustCompile(`\((?:\\.|[^\\()])*\)|<<|<[0-9A-Fa-f\s]*>|%[^\n]*|\b(\d+)\s+0\s+R\b`)
 	rootRef   = regexp.MustCompile(`/Root\s+(\d+)\s+0\s+R`)
 	pagesRef  = regexp.MustCompile(`/Pages\s+(\d+)\s+0\s+R`)
@@ -31,7 +28,7 @@ var (
 	pageType  = regexp.MustCompile(`/Type\s*/Page\b`)
 )
 
-// PDFFile is the objects of one file, each without its "n 0 obj" and "endobj".
+// Object bodies, without obj and endobj.
 type PDFFile struct {
 	objects map[int][]byte
 	root    int
@@ -60,7 +57,6 @@ func readPDF(data []byte) (*PDFFile, error) {
 	return f, f.cut(data, offsets, at)
 }
 
-// readXref maps object numbers to their offsets.
 func readXref(table []byte) (map[int]int, error) {
 	fields := bytes.Fields(table)[1:]
 	offsets := map[int]int{}
@@ -81,7 +77,7 @@ func readXref(table []byte) (map[int]int, error) {
 	return offsets, nil
 }
 
-// cut takes the body of every object: each ends where the next one starts.
+// Each object ends where the next one starts.
 func (f *PDFFile) cut(data []byte, offsets map[int]int, end int) error {
 	starts := slices.Sorted(maps.Values(offsets))
 	starts = append(starts, end)
@@ -101,7 +97,7 @@ func (f *PDFFile) cut(data []byte, offsets map[int]int, end int) error {
 	return nil
 }
 
-// dictionary is the part of an object before its stream, which holds its references.
+// References are only before the stream, whose bytes must not change.
 func dictionary(body []byte) (head, stream []byte) {
 	if at := bytes.Index(body, []byte("stream")); at >= 0 {
 		return body[:at], body[at:]
@@ -109,7 +105,6 @@ func dictionary(body []byte) (head, stream []byte) {
 	return body, nil
 }
 
-// pages lists the page objects in order.
 func (f *PDFFile) pages() ([]int, error) {
 	found := pagesRef.FindSubmatch(f.objects[f.root])
 	if found == nil {
@@ -140,7 +135,6 @@ func (f *PDFFile) leaves(number, depth int) ([]int, error) {
 	return pages, nil
 }
 
-// references lists what a body refers to.
 func references(body []byte) []int {
 	head, _ := dictionary(body)
 	var found []int
@@ -153,16 +147,14 @@ func references(body []byte) []int {
 	return found
 }
 
-// Merger writes the objects of several files under new numbers.
 type Merger struct {
 	objects [][]byte
 	kids    []string
 }
 
-// pagesNumber is the object of the new page tree; the catalog is 1.
+// Object 1 is the catalog.
 const pagesNumber = 2
 
-// add copies the pages of a file with everything they reach.
 func (m *Merger) add(f *PDFFile) error {
 	pages, err := f.pages()
 	if err != nil {
@@ -241,7 +233,6 @@ func asBytes(texts []string) [][]byte {
 	return out
 }
 
-// mergePDF joins the pages of several PDF files into one.
 func mergePDF(files [][]byte) ([]byte, error) {
 	m := &Merger{}
 	for _, data := range files {

@@ -11,17 +11,15 @@ import (
 	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/tokens"
 )
 
-// look is the sources written as changes of tokens.json.
 type look struct {
 	changes map[string]any
-	// paths are the base tokens that the changes write.
+	// Base token paths only.
 	paths       map[string]bool
 	read, notes []string
 }
 
 func (l *look) note(text string) { l.notes = append(l.notes, text) }
 
-// listedNames is how many names a note lists.
 const listedNames = 8
 
 func some(names []string) string {
@@ -31,7 +29,6 @@ func some(names []string) string {
 	return fmt.Sprintf("%s and %d more", strings.Join(names[:listedNames], ", "), len(names)-listedNames)
 }
 
-// translate takes every source through the same way in: CSS custom properties.
 func translate(s sources) look {
 	l := look{notes: s.notes, paths: map[string]bool{}}
 	flat := tokens.Flat{"": {}}
@@ -49,11 +46,9 @@ func translate(s sources) look {
 	return l
 }
 
-// maxThemes is far beyond what a project has. Every theme is worked out whole, so the time grows
-// with their number times the number of values.
+// Each theme is resolved whole, so the time grows with the number of themes times values.
 const maxThemes = 50
 
-// limit leaves out the themes past the first ones by name.
 func (l *look) limit(flat tokens.Flat) {
 	names := slices.Sorted(maps.Keys(flat))[1:] // The first is the base, "".
 	if len(names) <= maxThemes {
@@ -65,8 +60,6 @@ func (l *look) limit(flat tokens.Flat) {
 	l.note(fmt.Sprintf("only %d of the %d themes were adopted", maxThemes, len(names)))
 }
 
-// styles joins the style sheets and what the configurations say, and tells whether they are
-// Tailwind's.
 func (l *look) styles(s sources) (string, bool) {
 	var css strings.Builder
 	isTailwind := false
@@ -83,7 +76,6 @@ func (l *look) styles(s sources) (string, bool) {
 	return css.String(), isTailwind
 }
 
-// finish makes the values usable on a board and says which are not.
 func (l *look) finish(flat tokens.Flat, css string) {
 	if added := flat.NameColors(); len(added) > 0 {
 		l.note("variables that hold a color are named color.*, so use var(--color-<name>): " + some(added))
@@ -114,7 +106,6 @@ func (l *look) design(flat tokens.Flat, f file) {
 	l.read = append(l.read, f.path)
 }
 
-// config returns the theme of a configuration as CSS.
 func (l *look) config(f file) string {
 	theme, ok := tailwind.Read(f.text)
 	if !ok {
@@ -134,7 +125,6 @@ var (
 	ownFont     = regexp.MustCompile(`--font-([A-Za-z0-9_-]+)\s*:\s*var\(\s*--font-([A-Za-z0-9_-]+)\s*\)`)
 )
 
-// fallback is the generic family that stands for a font until it is named.
 func fallback(path string) string {
 	switch {
 	case strings.Contains(path, "mono"):
@@ -145,12 +135,10 @@ func fallback(path string) string {
 	return "sans-serif"
 }
 
-// unset collects the variables that values use and the style sheets never define, which
-// something else sets when the project runs.
+// unset collects the variables that values use and the style sheets never define.
 type unset struct{ Fonts, Others map[string]bool }
 
-// take notes the variables of one value. A font keeps its variable and gets a family to show
-// meanwhile.
+// A font keeps its variable, with a generic family as fallback.
 func (u unset) take(values map[string]any, path string) {
 	text, ok := values[path].(string)
 	if !ok {
@@ -166,7 +154,7 @@ func (u unset) take(values map[string]any, path string) {
 	}
 }
 
-// ownFonts adds the fonts that are declared as themselves, which gives no token.
+// --font-x: var(--font-x) gives no token, so it is reported here.
 func (u unset) ownFonts(flat tokens.Flat, css string) {
 	for _, m := range ownFont.FindAllStringSubmatch(css, -1) {
 		if _, adopted := flat[""]["font."+m[1]]; m[1] == m[2] && !adopted {
@@ -192,7 +180,6 @@ func (l *look) outside(flat tokens.Flat, css string) {
 	}
 }
 
-// counts is how many base tokens of each group were read.
 func (l look) counts() map[string]int {
 	counts := map[string]int{}
 	for path := range l.paths {

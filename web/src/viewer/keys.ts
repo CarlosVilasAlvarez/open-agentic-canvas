@@ -1,5 +1,3 @@
-// Keyboard shortcuts.
-
 import type { Point } from './camera.ts';
 
 export interface Shortcuts {
@@ -61,7 +59,6 @@ const KEYS: Record<string, (to: Shortcuts) => void> = {
 export function bindKeys(shortcuts: Shortcuts): void {
   window.addEventListener('keydown', (event) => {
     if (event.ctrlKey || event.metaKey || event.altKey) return;
-    // Whoever writes a note is not driving the canvas.
     if (event.target instanceof HTMLTextAreaElement && event.key !== 'Escape') return;
     // Space on a focused control keeps meaning "press it".
     if (

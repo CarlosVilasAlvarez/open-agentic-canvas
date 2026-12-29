@@ -16,20 +16,17 @@ const codeVariants = "variants.input"
 
 const letters = "abcdefghijklmnopqrstuvwxyz"
 
-// copied is the name of a variant: that of its board, which may have been renamed since, and a letter.
+// Only the letter suffix is checked: the board may have been renamed since.
 var copied = regexp.MustCompile(`-[a-z]$`)
 
-// VariantsInput makes variants of a board, or ends the choice between them.
 type VariantsInput struct {
 	Target string   `json:"target,omitempty" doc:"board to try in other ways, such as cart"`
 	Labels []string `json:"labels,omitempty" doc:"what sets each new variant apart, in a word or two: one copy of the board is made for each"`
 	Keep   string   `json:"keep,omitempty" doc:"the variant that wins, such as cart-b: it becomes the board, and the others are deleted"`
 }
 
-// VariantsOutput says which boards there are now.
 type VariantsOutput = Output
 
-// Variants puts copies of a board next to it for the person to choose, or keeps the chosen one.
 func (s *Service) Variants(ctx context.Context, in VariantsInput) (VariantsOutput, error) {
 	switch {
 	case in.Keep != "" && len(in.Labels) == 0:
@@ -41,7 +38,6 @@ func (s *Service) Variants(ctx context.Context, in VariantsInput) (VariantsOutpu
 		`Send {"target":"cart","labels":["Calm","Bold"]}, or {"keep":"cart-b"}`)
 }
 
-// kept is the full name of the variant that wins: next to its board, the letter alone is enough.
 func (in VariantsInput) kept() string {
 	if in.Target == "" || strings.HasPrefix(in.Keep, in.Target) {
 		return in.Keep
@@ -82,7 +78,6 @@ func (s *Service) makeVariants(ctx context.Context, in VariantsInput) (Output, e
 	return out, err
 }
 
-// offer lists the changes of the canvas that show a board and its new copies side by side.
 func offer(b *batch, c *canvas.Canvas, board string, labels []string) ([]canvas.Change, error) {
 	section, choose := board+canvas.VariantsSuffix, true
 	like := canvas.Frame{Size: defaultSize}
@@ -114,7 +109,6 @@ func offer(b *batch, c *canvas.Canvas, board string, labels []string) ([]canvas.
 	return changes, nil
 }
 
-// nextLetter is the first one, after those used, whose board does not exist.
 func nextLetter(b *batch, board string, used *int) (string, error) {
 	for ; *used < len(letters); *used++ {
 		letter := letters[*used : *used+1]
@@ -136,7 +130,6 @@ func sectionWith(c *canvas.Canvas, id string) *canvas.Section {
 	return nil
 }
 
-// arrange applies changes to the canvas and puts it in the batch.
 func (b *batch) arrange(c *canvas.Canvas, changes ...canvas.Change) (canvas.Result, error) {
 	applied, err := c.Apply(changes)
 	if err == nil {
@@ -145,13 +138,11 @@ func (b *batch) arrange(c *canvas.Canvas, changes ...canvas.Change) (canvas.Resu
 	return applied, err
 }
 
-// choice is a board, the section that shows its variants and the one that wins.
 type choice struct {
 	board, winner string
 	section       canvas.Section
 }
 
-// choiceOf finds what a variant, given by its frame or its board, is a variant of.
 func choiceOf(c *canvas.Canvas, chosen string) (choice, error) {
 	for _, page := range c.Pages {
 		for _, section := range page.Sections {
@@ -168,7 +159,7 @@ func choiceOf(c *canvas.Canvas, chosen string) (choice, error) {
 		WithFix("status lists the sections that end in %s, with their frames", canvas.VariantsSuffix)
 }
 
-// copies are the boards that were made to choose from. Another one may be shown among them, and stays.
+// Other boards shown in the section are not copies and must not be deleted.
 func (c choice) copies() []string {
 	var names []string
 	for _, frame := range c.section.Frames {
@@ -179,8 +170,7 @@ func (c choice) copies() []string {
 	return names
 }
 
-// keepVariant gives the board the content of the chosen variant, under the name that flows and
-// links already use, and takes the others away.
+// The winner takes the name of the board, which flows and links already use.
 func (s *Service) keepVariant(ctx context.Context, chosen string) (Output, error) {
 	snapshot := s.workspace.Snapshot()
 	current, err := snapshot.Canvas()

@@ -1,5 +1,4 @@
-// Plays a frame on the whole monitor without leaving the canvas: a browser gives the monitor only to
-// the page that was clicked.
+// An iframe, because a browser gives the monitor only to the page that was clicked.
 
 import { byId, create } from '../shared/dom.ts';
 import { LEFT_FULL } from '../shared/messages.ts';
@@ -9,7 +8,6 @@ export const fullUrl = (id: string): string => `/play/${encodeURIComponent(id)}?
 class Monitor {
   private player: HTMLIFrameElement | null = null;
   private readonly covered = [byId('stage', HTMLElement), byId('bar', HTMLElement)];
-  /** What opened it, to give the focus back. */
   private opener: HTMLElement | null = null;
 
   constructor() {
@@ -38,7 +36,6 @@ class Monitor {
     if (document.fullscreenEnabled) void document.documentElement.requestFullscreen();
   }
 
-  /** Keeps the keyboard out of the canvas while it is out of sight. */
   private cover(isCovered: boolean): void {
     for (const part of this.covered) part.inert = isCovered;
   }
@@ -53,7 +50,6 @@ class Monitor {
   }
 }
 
-/** The links with four corners. With a key held they open like any other link. */
 export function playOnMonitor(links: HTMLElement): void {
   const monitor = new Monitor();
   links.addEventListener('click', (event) => {

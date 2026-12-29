@@ -30,7 +30,6 @@ export function pan(camera: Camera, dx: number, dy: number): Camera {
   return { x: camera.x + dx, y: camera.y + dy, zoom: camera.zoom };
 }
 
-/** Zooms by a factor keeping the world point under `at` where it is. */
 export function zoomAt(camera: Camera, at: Point, factor: number): Camera {
   const zoom = clampZoom(camera.zoom * factor);
   const ratio = zoom / camera.zoom;
@@ -46,7 +45,6 @@ export function toScreen(camera: Camera, rect: Rect): Rect {
   };
 }
 
-/** The camera that centres a world rectangle in the viewport, no closer than `maxZoom`. */
 export function fit(rect: Rect, viewport: Size, insets: Insets, maxZoom = 1): Camera {
   const width = Math.max(1, viewport.width - 2 * insets.side);
   const height = Math.max(1, viewport.height - insets.top - insets.side);
@@ -62,10 +60,6 @@ export function fit(rect: Rect, viewport: Size, insets: Insets, maxZoom = 1): Ca
 export const easeInOut = (t: number): number =>
   t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
 
-/**
- * The camera a fraction `t` of the way from one to another: zoom changes geometrically and the
- * world point at the centre of the screen moves in a straight line.
- */
 export function between(from: Camera, to: Camera, t: number, viewport: Size): Camera {
   const half = { x: viewport.width / 2, y: viewport.height / 2 };
   const centre = (camera: Camera): Point => ({

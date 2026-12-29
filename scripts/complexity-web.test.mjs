@@ -1,5 +1,3 @@
-// Run via `make test-unit`.
-
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
@@ -7,7 +5,6 @@ import ts from 'typescript';
 
 import { measureProgram } from './complexity-web.mjs';
 
-/** Measures one module per entry of `sources` and returns its functions by name. */
 function measureSources(sources) {
   const options = {
     target: ts.ScriptTarget.ESNext,

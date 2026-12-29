@@ -35,7 +35,6 @@ func (p *parser) next() token {
 	return t
 }
 
-// accept consumes the next token when it is the given punctuation.
 func (p *parser) accept(symbol string) bool {
 	if t := p.peek(); t.kind != punct || t.value != symbol {
 		return false
@@ -55,12 +54,10 @@ func (p *parser) expected(what string) error {
 	return syntaxAt(p.source, p.peek().start, what)
 }
 
-// since returns the source from a token offset to the last consumed token.
 func (p *parser) since(start int) string {
 	return p.source[start:p.tokens[p.at-1].end]
 }
 
-// expr parses a whole expression with its own list of names.
 func (p *parser) expr() (*Expr, error) {
 	start := p.peek().start
 	p.names = nil
@@ -71,7 +68,7 @@ func (p *parser) expr() (*Expr, error) {
 	return &Expr{source: p.since(start), root: root, names: p.names}, nil
 }
 
-// enter counts one level of nesting; each call is paired with a decrement of depth.
+// Pair each successful call with p.depth--.
 func (p *parser) enter() error {
 	if p.depth++; p.depth <= maxNesting {
 		return nil
@@ -100,7 +97,7 @@ func (p *parser) ternary() (node, error) {
 	return conditional{condition, then, otherwise}, err
 }
 
-// levels are the binary operators, loosest first.
+// Loosest first.
 var levels = [][]string{
 	{"||"},
 	{"&&"},
@@ -146,7 +143,6 @@ func (p *parser) unary() (node, error) {
 	return p.path(value)
 }
 
-// path reads the .name and [index] parts that follow a value.
 func (p *parser) path(value node) (node, error) {
 	for {
 		switch {
@@ -199,7 +195,6 @@ func (p *parser) primary() (node, error) {
 	return nil, p.expected("a value")
 }
 
-// word resolves a name token: a keyword, a function call or a variable.
 func (p *parser) word(t token) (node, error) {
 	if value, ok := keywords[t.value]; ok {
 		return literal{value}, nil
@@ -213,7 +208,6 @@ func (p *parser) word(t token) (node, error) {
 	return variable(t.value), nil
 }
 
-// arguments reads a list up to the closing parenthesis, with the opening one consumed.
 func (p *parser) arguments(one func() error) error {
 	if p.accept(")") {
 		return nil

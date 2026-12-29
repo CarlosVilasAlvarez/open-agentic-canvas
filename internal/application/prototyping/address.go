@@ -8,7 +8,6 @@ import (
 	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/flow"
 )
 
-// renderURL is where a board is served at the size of the flow.
 func renderURL(base, target string, p *flow.Playable, state map[string]any) string {
 	query := url.Values{"size": {p.Size}}
 	if p.Theme != "" {
@@ -22,7 +21,6 @@ func renderURL(base, target string, p *flow.Playable, state map[string]any) stri
 	return base + "/render/" + url.PathEscape(target) + "?" + query.Encode()
 }
 
-// javascript writes a call with one value as its argument.
 func javascript(function string, argument any) (string, error) {
 	data, err := json.Marshal(argument)
 	if err != nil {

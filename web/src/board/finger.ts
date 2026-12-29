@@ -1,6 +1,3 @@
-// What the mouse looks like where it works like a finger: the round mark that browsers use for touch,
-// smaller and darker while it presses.
-
 const HALF = 16;
 
 function mark(radius: number, fill: number): string {
@@ -15,7 +12,6 @@ function mark(radius: number, fill: number): string {
   return `url("data:image/svg+xml,${encodeURIComponent(svg)}") ${String(HALF)} ${String(HALF)}`;
 }
 
-/** Text fields keep their own cursor: they are typed in with the computer's keyboard. */
 const EVERYWHERE = '*:not(input, textarea, [contenteditable])';
 
 function sheet(cursor: string): CSSStyleSheet {

@@ -6,7 +6,6 @@ type tokenKind int
 
 const (
 	tokenWord tokenKind = iota
-	// tokenFunction is a name with its "(".
 	tokenFunction
 	tokenHash
 	tokenNumber
@@ -18,8 +17,6 @@ type token struct {
 	start, end int
 }
 
-// tokens reads the words, functions, hashes and numbers of a value. Strings, url(...) and
-// punctuation are left out.
 func tokens(value string) []token {
 	var found []token
 	for i := 0; i < len(value); {
@@ -75,7 +72,6 @@ func startsNumber(s string) bool {
 	return s != "" && isDigit(s[0])
 }
 
-// numberToken reads a number with its unit.
 func numberToken(value string, i int) token {
 	end := i + 1
 	for end < len(value) && (isDigit(value[end]) || value[end] == '.') {
@@ -88,7 +84,6 @@ func numberToken(value string, i int) token {
 	return token{kind: tokenNumber, text: value[i:end], start: i, end: end}
 }
 
-// Variables lists the names used through var(--x, ...), nested ones too, without the dashes.
 func Variables(value string) []string {
 	var names []string
 	afterVar := false
@@ -101,7 +96,7 @@ func Variables(value string) []string {
 	return names
 }
 
-// Lengths lists the px, rem and em literals of a value, zero left out.
+// Zero lengths are left out.
 func Lengths(value string) []string {
 	var found []string
 	for _, t := range tokens(value) {

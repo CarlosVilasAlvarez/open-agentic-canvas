@@ -13,13 +13,11 @@ import (
 	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/fault"
 )
 
-// sighting is a problem and the widths at which it shows.
 type sighting struct {
 	Finding
 	widths []int
 }
 
-// try looks at a board in the state and the widths of a trial.
 func (s *Service) try(ctx context.Context, now *workspace.Snapshot, t trial.Trial) ([]Finding, error) {
 	doc, err := now.Build(t.Frame)
 	if broken := new(fault.Error); errors.As(err, &broken) {
@@ -34,14 +32,13 @@ func (s *Service) try(ctx context.Context, now *workspace.Snapshot, t trial.Tria
 	if err != nil {
 		return nil, fmt.Errorf("try the widths of %s: %w", t.Frame.ID, err)
 	}
-	found := slices.Clone(seen) // What is kept does not change.
+	found := slices.Clone(seen) // The cached slice must not be modified.
 	for i := range found {
 		found[i].Frames, found[i].State = []string{t.Owner()}, t.Unseen
 	}
 	return found, nil
 }
 
-// sweep checks one page that changes size.
 func (s *Service) sweep(ctx context.Context, v view, reach trial.Reach) ([]Finding, error) {
 	page, err := s.open(ctx, v, 1)
 	if err != nil {
@@ -71,13 +68,11 @@ func checkAt(ctx context.Context, page ports.Page, size canvas.Size) (found []Fi
 	return found, err
 }
 
-// held tells the inspect bundle how a design of a size is used.
 func held(size canvas.Size) string {
 	return fmt.Sprintf("{ touch: %t, paper: %t, monitor: %t }",
 		size.Width < trial.TouchWidth, size.Medium() == canvas.Paper, size.Width == trial.LargeMonitor)
 }
 
-// sightings joins the same problem seen at several widths.
 type sightings struct {
 	list []sighting
 	at   map[string]int
@@ -96,8 +91,6 @@ func (all *sightings) add(width int, found []Finding) {
 	}
 }
 
-// told says where each problem shows. What fails only on devices that the canvas does not show is
-// a warning.
 func (all *sightings) told(reach trial.Reach) []Finding {
 	var findings []Finding
 	for _, one := range all.list {
@@ -113,8 +106,6 @@ func (all *sightings) told(reach trial.Reach) []Finding {
 	return findings
 }
 
-// withNew adds what the trials found that is not known yet. What a frame or an earlier state
-// already shows is told there.
 func withNew(findings []Finding, tried [][]Finding) []Finding {
 	known := map[string]bool{}
 	for _, f := range findings {

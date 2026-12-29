@@ -1,5 +1,3 @@
-// Which frames are on screen or near it, and how big they are there.
-
 import { type Camera, type Rect, type Size, toScreen } from './camera.ts';
 import type { PlacedFrame } from './layout.ts';
 
@@ -9,7 +7,6 @@ export interface Seen {
   onScreen: boolean;
   /** Within one viewport of the screen. */
   near: boolean;
-  /** Distance from its centre to the centre of the screen, in screen pixels. */
   distance: number;
 }
 

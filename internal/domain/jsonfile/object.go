@@ -11,25 +11,20 @@ import (
 	"strings"
 )
 
-// Object is a JSON object that remembers the order of its keys.
 type Object struct {
 	keys   []string
 	values map[string]any
 }
 
-// NewObject returns an empty object.
 func NewObject() *Object { return &Object{values: map[string]any{}} }
 
-// Keys returns the keys in order.
 func (o *Object) Keys() []string { return slices.Clone(o.keys) }
 
-// Get returns the value of a key.
 func (o *Object) Get(key string) (any, bool) {
 	v, ok := o.values[key]
 	return v, ok
 }
 
-// Set replaces a value in place, or appends the key.
 func (o *Object) Set(key string, value any) {
 	if _, ok := o.values[key]; !ok {
 		o.keys = append(o.keys, key)
@@ -37,13 +32,11 @@ func (o *Object) Set(key string, value any) {
 	o.values[key] = value
 }
 
-// Delete removes a key.
 func (o *Object) Delete(key string) {
 	delete(o.values, key)
 	o.keys = slices.DeleteFunc(o.keys, func(k string) bool { return k == key })
 }
 
-// Rename changes the name of a key without moving it.
 func (o *Object) Rename(from, to string) {
 	i := slices.Index(o.keys, from)
 	if i < 0 {
@@ -54,7 +47,6 @@ func (o *Object) Rename(from, to string) {
 	delete(o.values, from)
 }
 
-// Clone returns a deep copy.
 func (o *Object) Clone() *Object {
 	c := NewObject()
 	for _, k := range o.keys {
@@ -67,7 +59,6 @@ func (o *Object) Clone() *Object {
 	return c
 }
 
-// MarshalJSON writes the keys in order.
 func (o *Object) MarshalJSON() ([]byte, error) {
 	var b bytes.Buffer
 	b.WriteByte('{')
@@ -100,14 +91,13 @@ func encode(v any, indent string) ([]byte, error) {
 	return b.Bytes(), nil
 }
 
-// Compact writes a value on one line, without escaping HTML characters.
+// Compact does not escape HTML characters.
 func Compact(v any) ([]byte, error) {
 	b, err := encode(v, "")
 	return bytes.TrimSuffix(b, []byte("\n")), err
 }
 
-// Encode writes a design file: two spaces of indent and a final newline. The value must be made
-// of JSON types, which every parsed or validated document is.
+// v must be made of JSON types, which every parsed or validated document is.
 func Encode(v any) []byte {
 	b, err := encode(v, "  ")
 	if err != nil {
@@ -116,8 +106,7 @@ func Encode(v any) []byte {
 	return b
 }
 
-// Ordered turns a decoded Go value into the ordered form: maps become objects with their keys
-// sorted (numbers by value) and numbers become json.Number.
+// Ordered sorts map keys, numeric ones by value.
 func Ordered(v any) any {
 	switch v := v.(type) {
 	case map[string]any:
@@ -150,8 +139,7 @@ func naturally(a, b string) int {
 
 const exactInteger = 1 << 53
 
-// Plain turns a value into maps, slices and float64. An integer too large for a float64 to hold
-// exactly stays a json.Number. The result shares no map or slice with the argument.
+// Plain keeps as json.Number an integer too large for a float64. The result shares no map or slice with v.
 func Plain(v any) any {
 	switch v := v.(type) {
 	case *Object:

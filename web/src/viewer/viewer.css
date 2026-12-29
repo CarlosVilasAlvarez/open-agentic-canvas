@@ -153,7 +153,6 @@ body {
     visibility 0s 220ms;
 }
 
-/* Light passes over the picture while the board gets ready, unless that takes no time. */
 .frame.loading::after {
   content: '';
   position: absolute;
@@ -226,13 +225,13 @@ body {
   font-size: 11px;
 }
 
-/* Among variants the title says which one it is: it takes all that Play and Choose leave. */
+/* The title takes all that Play and Choose leave. */
 .label.offered .name {
   max-width: calc(100% - 86px);
 }
 
-/* In use, the title gives way so that the clock can be reached at any size. Among variants only for
-   the keyboard: the button to choose must not move under the pointer. */
+/* The title gives way so that the clock can be reached. Among variants only for the keyboard: the
+   button to choose must not move under the pointer. */
 .label:not(.bare, .offered):is(:hover, :focus-within),
 .label.offered:not(.bare):has(:is(.monitor, .past):focus-visible) {
   flex-wrap: nowrap;
@@ -250,7 +249,6 @@ body {
   display: grid;
   place-items: center;
   width: 18px;
-  /* The triangle lines up with the edge of the frame. */
   margin-left: -4px;
   color: var(--focus);
 }
@@ -263,7 +261,6 @@ body {
   clip-path: polygon(0 0, 100% 50%, 0 100%);
 }
 
-/* Four corners: the whole monitor. */
 .label .monitor::before {
   width: 12px;
   background:
@@ -279,7 +276,6 @@ body {
   clip-path: none;
 }
 
-/* A clock: how it was before. */
 .label .past::before {
   height: 12px;
   width: 12px;
@@ -314,7 +310,6 @@ body {
   color: var(--ink);
 }
 
-/* No room for a title: only a Play button, on the corner of the frame under the pointer. */
 .label.bare {
   top: 4px;
   bottom: auto;
@@ -350,7 +345,6 @@ body {
   background: var(--ground);
 }
 
-/* Every part of the canvas can be pointed at, and nothing in it reacts. */
 #stage.noting,
 #stage.noting * {
   cursor: crosshair;
@@ -385,7 +379,6 @@ body {
   white-space: nowrap;
 }
 
-/* The tip of the drop is the place. */
 .pin {
   position: absolute;
   top: -28px;

@@ -13,17 +13,15 @@ import (
 
 const codeUnreadable = "rename.unreadable"
 
-// elementRename is a new name for an element of one board or component.
 type elementRename struct {
 	snapshot *workspace.Snapshot
 	file     target.Target
 	from, to string
-	// instances is the component file of each element that is an instance, by file and element.
+	// instances maps "file element" to the component file of that instance.
 	instances map[string]string
 }
 
-// address rewrites what a step on a board says, such as box/pay/label or more:1. Each part is a
-// name in the file that the part before it is an instance of.
+// Each part of an address names an element in the file that the previous part instantiates.
 func (r elementRename) address(boardName, address string) string {
 	rest, whole := strings.CutPrefix(address, boardName+"/")
 	parts := strings.Split(rest, "/")
@@ -42,7 +40,6 @@ func (r elementRename) address(boardName, address string) string {
 	return rewritten
 }
 
-// instancesOf lists the instances that the boards and components have.
 func instancesOf(s *workspace.Snapshot) map[string]string {
 	found := map[string]string{}
 	for _, path := range append(s.Paths(boardsDir), s.Paths(componentsDir)...) {
@@ -64,8 +61,7 @@ func instancesOf(s *workspace.Snapshot) map[string]string {
 	return found
 }
 
-// step rewrites the addresses of one step taken on a board. What is expected can also be a board,
-// which keeps its name.
+// An expect may name a board, which keeps its name.
 func (r elementRename) step(boardName string, step *jsonfile.Object) bool {
 	changed := false
 	for _, key := range []string{"tap", "type", "scroll", "expect"} {
@@ -91,7 +87,6 @@ func unreadable(path, name string) error {
 		WithFix("Repair %s first (edit with find and replace, or write it), or delete it", path)
 }
 
-// readableMarkup refuses to rename a tag that a file which cannot be read uses.
 func (b *batch) readableMarkup(tag string) error {
 	for _, path := range b.sources() {
 		text := b.text(path)
@@ -102,7 +97,6 @@ func (b *batch) readableMarkup(tag string) error {
 	return nil
 }
 
-// readableFlows refuses a rename that a flow which cannot be read may need.
 func (b *batch) readableFlows(name string) error {
 	for _, path := range b.snapshot.Paths(flowsDir) {
 		if !b.has(path) {

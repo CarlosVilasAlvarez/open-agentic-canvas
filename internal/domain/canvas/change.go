@@ -10,7 +10,6 @@ import (
 	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/fault"
 )
 
-// Change is one edit of the canvas as an agent sends it. Which fields count depends on Op.
 type Change struct {
 	Op      string         `json:"op"`
 	ID      string         `json:"id,omitempty"`
@@ -30,13 +29,12 @@ type Change struct {
 	Choose  *bool          `json:"choose,omitempty"`
 }
 
-// NamedState is one state of a matrix.
 type NamedState struct {
 	Name  string         `json:"name"`
 	State map[string]any `json:"state"`
 }
 
-// Result lists the ids of the frames that Apply added, removed and changed or moved.
+// Changed includes moved frames.
 type Result struct {
 	Added, Removed, Changed []string
 }
@@ -62,7 +60,7 @@ var operations = map[string]operation{
 	"set-title":      {[]string{"title"}, nil, (*editor).setTitle},
 }
 
-// Apply makes the changes in order, all or none.
+// Apply makes all the changes or none.
 func (c *Canvas) Apply(changes []Change) (Result, error) {
 	e := &editor{canvas: c.Clone(), touched: map[string]bool{}}
 	for i, ch := range changes {
@@ -91,7 +89,6 @@ func (e *editor) apply(ch Change) error {
 	return op.run(e, ch)
 }
 
-// checkFields refuses fields the op does not use and demands the ones it needs.
 func checkFields(ch Change, op operation) error {
 	var sent []string
 	for field, value := range reflect.ValueOf(ch).Fields() {

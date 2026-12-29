@@ -12,7 +12,7 @@ import (
 
 const (
 	defaultPages = 4
-	// defaultPageLimit is far above what any page that works takes.
+	// Far above what any working page takes.
 	defaultPageLimit = 20 * time.Second
 )
 
@@ -21,24 +21,23 @@ var (
 	_ ports.Page    = (*page)(nil)
 )
 
-// Options configures a Browser.
 type Options struct {
-	// Binary is the Chromium executable; empty looks up the usual names on PATH.
+	// Empty looks for an installed browser.
 	Binary string
-	// UserDataDir is the profile folder; empty uses a temporary one, removed with the process.
+	// Empty uses a temporary profile, removed with the process.
 	UserDataDir string
-	// Pages is the number of warm tabs, 4 by default.
+	// Warm tabs; 0 means defaultPages.
 	Pages int
-	// IdleTimeout stops Chromium after that long without an open page; 0 keeps it.
+	// Stops Chromium after this long without an open page; 0 never does.
 	IdleTimeout time.Duration
-	// PageLimit is how long a page may take to answer, 20 seconds by default.
+	// How long a page may take to answer; 0 means defaultPageLimit.
 	PageLimit time.Duration
 }
 
 // Browser runs one Chromium, started on first use and again after it dies.
 type Browser struct {
 	options Options
-	// turn is held while the process is being started or stopped.
+	// turn is held while the process starts or stops.
 	turn      chan struct{}
 	recycling sync.WaitGroup
 
@@ -49,7 +48,6 @@ type Browser struct {
 	closed bool
 }
 
-// New builds a browser. Nothing starts until it is used.
 func New(options Options) *Browser {
 	if options.Pages <= 0 {
 		options.Pages = defaultPages
@@ -60,7 +58,6 @@ func New(options Options) *Browser {
 	return &Browser{options: options, turn: make(chan struct{}, 1)}
 }
 
-// Warm starts the process and its tabs ahead of the first use.
 func (b *Browser) Warm(ctx context.Context) error {
 	b.borrow()
 	defer b.settle()
@@ -68,7 +65,7 @@ func (b *Browser) Warm(ctx context.Context) error {
 	return err
 }
 
-// Open implements ports.Browser. It waits for a free tab when all are busy.
+// Open waits for a free tab when all are busy.
 func (b *Browser) Open(ctx context.Context, spec ports.PageSpec) (ports.Page, error) {
 	b.borrow()
 	p, err := b.newPage(ctx)
@@ -95,7 +92,6 @@ func (b *Browser) newPage(ctx context.Context) (*page, error) {
 	return &page{browser: b, engine: e, tab: t}, nil
 }
 
-// Close kills Chromium and waits for everything it started here.
 func (b *Browser) Close() error {
 	b.mu.Lock()
 	b.closed = true
@@ -110,7 +106,6 @@ func (b *Browser) Close() error {
 	return nil
 }
 
-// running returns the live engine, starting one when there is none.
 func (b *Browser) running(ctx context.Context) (*engine, error) {
 	select {
 	case b.turn <- struct{}{}:
@@ -143,7 +138,6 @@ func (b *Browser) running(ctx context.Context) (*engine, error) {
 	return started, nil
 }
 
-// detach forgets the engine and hands it over to be stopped.
 func (b *Browser) detach() *engine {
 	b.mu.Lock()
 	defer b.mu.Unlock()
@@ -152,7 +146,6 @@ func (b *Browser) detach() *engine {
 	return e
 }
 
-// borrow counts a use, which keeps the browser from being stopped as idle.
 func (b *Browser) borrow() {
 	b.mu.Lock()
 	defer b.mu.Unlock()
@@ -160,7 +153,6 @@ func (b *Browser) borrow() {
 	b.stopTimer()
 }
 
-// settle ends a use.
 func (b *Browser) settle() {
 	b.mu.Lock()
 	defer b.mu.Unlock()
@@ -170,7 +162,7 @@ func (b *Browser) settle() {
 	}
 }
 
-// stopTimer is called with the lock held.
+// The caller holds the lock.
 func (b *Browser) stopTimer() {
 	if b.idle != nil {
 		b.idle.Stop()
@@ -192,7 +184,6 @@ func (b *Browser) stopIdle() {
 	}
 }
 
-// release recycles the tab of a closed page without making its owner wait.
 func (b *Browser) release(e *engine, t *tab) {
 	b.mu.Lock()
 	if !b.closed {

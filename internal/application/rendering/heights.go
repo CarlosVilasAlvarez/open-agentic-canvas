@@ -8,8 +8,7 @@ import (
 	"github.com/nemetoncollective/open-agentic-canvas/internal/application/workspace"
 )
 
-// Height returns the height of a document. It says false for one that grows with its content and
-// has not been measured yet.
+// Height says false for a growing document that has not been measured yet.
 func (s *Service) Height(doc *workspace.Document) (int, bool) {
 	if !doc.Size.Auto {
 		return doc.Size.Height, true
@@ -17,7 +16,6 @@ func (s *Service) Height(doc *workspace.Document) (int, bool) {
 	return s.heights.get(doc.Hash)
 }
 
-// OnHeight calls the listener when the height of a growing frame becomes known.
 func (s *Service) OnHeight(listener func(frameID string, height int)) {
 	s.mutex.Lock()
 	defer s.mutex.Unlock()

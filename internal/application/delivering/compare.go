@@ -17,7 +17,6 @@ import (
 
 const codeCompare = "compare.with"
 
-// CompareInput says what to compare with what.
 type CompareInput struct {
 	Target    string   `json:"target" required:"true" doc:"The frame or board that is right, such as cart"`
 	With      string   `json:"with" required:"true" doc:"What was built: an http(s) URL, a PNG in the project, or another frame or board"`
@@ -26,30 +25,23 @@ type CompareInput struct {
 	Mask      []string `json:"mask" doc:"Elements of the target to ignore, such as clock"`
 }
 
-// Region is an area that differs.
 type Region struct {
 	X, Y, W, H int
-	// Elements are the ones of the target that the area covers.
-	Elements []string `json:"elements"`
+	Elements   []string `json:"elements"`
 }
 
-// CompareOutput says how alike they are.
 type CompareOutput struct {
-	Same    float64  `json:"same"`
-	Width   int      `json:"width"`
-	Height  int      `json:"height"`
-	Regions []Region `json:"regions,omitempty"`
-	// Changes are differences element by element, when the other side is a page or a frame.
-	Changes []string `json:"changes,omitempty"`
-	// Picture is where the side by side was saved.
-	Picture  string `json:"picture,omitempty"`
+	Same     float64  `json:"same"`
+	Width    int      `json:"width"`
+	Height   int      `json:"height"`
+	Regions  []Region `json:"regions,omitempty"`
+	Changes  []string `json:"changes,omitempty"`
+	Picture  string   `json:"picture,omitempty"`
 	pictures []ports.Picture
 }
 
-// Pictures is the target, what was built and the differences, side by side.
 func (o CompareOutput) Pictures() []ports.Picture { return o.pictures }
 
-// Text is the short form.
 func (o CompareOutput) Text() string {
 	var b strings.Builder
 	// Rounded down, so that 100 means that nothing differs.
@@ -72,7 +64,6 @@ func (o CompareOutput) Text() string {
 	return b.String()
 }
 
-// Seen is one element of a page as the capture bundle reads it.
 type Seen struct {
 	OID        string `json:"oid"`
 	TestID     string `json:"testid"`
@@ -85,23 +76,20 @@ type Seen struct {
 	Font       string `json:"font"`
 }
 
-// Box is where an element is, in CSS pixels.
+// In CSS pixels.
 type Box struct{ X, Y, W, H int }
 
-// Side is one of the two things compared.
 type Side struct {
 	picture pixels.Image
 	// elements are empty for a picture.
 	elements []Seen
-	// frame is what a side of the design shows; scale its picture pixels per CSS pixel.
+	// scale is picture pixels per CSS pixel.
 	frame canvas.Frame
 	scale float64
 }
 
-// Sides are the design and what was built from it.
 type Sides struct{ Target, Built *Side }
 
-// Compare looks at a frame and at what was built from it.
 func (s *Service) Compare(ctx context.Context, in CompareInput) (CompareOutput, error) {
 	frame, err := s.targetFrame(in)
 	if err != nil {
@@ -127,7 +115,6 @@ func (s *Service) Compare(ctx context.Context, in CompareInput) (CompareOutput, 
 	return s.report(ctx, in, Sides{target, built})
 }
 
-// targetFrame is the frame that is right, at the size asked for.
 func (s *Service) targetFrame(in CompareInput) (canvas.Frame, error) {
 	frames, err := framesFor(s.deps.Workspace.Snapshot(), []string{in.Target})
 	if err != nil {
@@ -142,8 +129,7 @@ func (s *Service) targetFrame(in CompareInput) (canvas.Frame, error) {
 	return frame, err
 }
 
-// savedPicture reads a picture of the project to compare with, and the scale it was taken at; nil
-// when with is not one.
+// nil, nil when with is not a picture of the project.
 func (s *Service) savedPicture(ctx context.Context, with, frameSize string) (*Side, error) {
 	if !strings.EqualFold(path.Ext(with), ".png") || strings.Contains(with, "://") {
 		return nil, nil
@@ -183,7 +169,6 @@ func (s *Service) frameSide(ctx context.Context, frame canvas.Frame, scale float
 	return side, nil
 }
 
-// look photographs a page and reads its elements.
 func look(ctx context.Context, view Shown) (*Side, error) {
 	data, err := view.screenshot(ctx, "png", 1)
 	if err != nil {
@@ -204,7 +189,6 @@ func isWeb(address string) bool {
 	return strings.HasPrefix(address, "http://") || strings.HasPrefix(address, "https://")
 }
 
-// liveSide shows a page or another frame in the viewport of the target.
 func (s *Service) liveSide(ctx context.Context, with string, target *Side) (*Side, error) {
 	if isWeb(with) {
 		return s.pageSide(ctx, with, target.picture)
@@ -235,7 +219,6 @@ func (s *Service) pageSide(ctx context.Context, address string, viewport pixels.
 	return look(ctx, view)
 }
 
-// elementName is how an element of the target is called in the answer.
 func elementName(e Seen) string {
 	if e.OID != "" {
 		return e.OID
@@ -243,7 +226,6 @@ func elementName(e Seen) string {
 	return cmp.Or(e.TestID, e.ID, e.Tag)
 }
 
-// maskOf finds the areas of the named elements of the target.
 func maskOf(target *Side, names []string) ([]pixels.Rect, error) {
 	var rects []pixels.Rect
 	for _, name := range names {
@@ -265,7 +247,6 @@ func scaled(b Box, scale float64) pixels.Rect {
 	return pixels.Rect{X: int(float64(b.X) * scale), Y: int(float64(b.Y) * scale), Width: int(float64(b.W) * scale), Height: int(float64(b.H) * scale)}
 }
 
-// covered lists the smallest elements of the target that an area touches.
 func covered(target *Side, region pixels.Rect) []string {
 	var touching []Seen
 	for _, e := range target.elements {

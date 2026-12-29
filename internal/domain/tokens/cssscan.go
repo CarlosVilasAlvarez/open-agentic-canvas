@@ -5,8 +5,6 @@ import (
 	"strings"
 )
 
-// cssRule is a block of a style sheet: what precedes the brace, its declarations and the blocks
-// inside it.
 type cssRule struct {
 	prelude      string
 	declarations [][2]string
@@ -15,7 +13,7 @@ type cssRule struct {
 
 var cssComment = regexp.MustCompile(`(?s)/\*.*?\*/`)
 
-// scanCSS reads just enough CSS to find the custom properties and where they are declared.
+// Reads just enough CSS to find the custom properties and where they are declared.
 func scanCSS(css string) *cssRule {
 	css = cssComment.ReplaceAllString(css, " ")
 	root := &cssRule{}

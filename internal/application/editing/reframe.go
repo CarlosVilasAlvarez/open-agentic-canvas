@@ -13,13 +13,12 @@ import (
 	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/fault"
 )
 
-// reframed is a restore that brings frames back: none when there are no frames to bring.
+// The zero value means there are no frames to bring back.
 type reframed struct {
 	changes []workspace.Change
 	frames  []string
 }
 
-// reframed adds to the files of a revision the frames that their boards had and have no more.
 func (s *Service) reframed(ctx context.Context, rev int, paths []string) (reframed, error) {
 	then, err := s.stateAt(rev)
 	if err != nil || !frameable(then, paths) {
@@ -52,15 +51,13 @@ func (s *Service) reframed(ctx context.Context, rev int, paths []string) (refram
 	return reframed{b.changes(), frames}, nil
 }
 
-// frameable says whether a restore of the paths can bring frames back. A path that was not there
-// then is left to the plain restore, which deletes it or says that it never was.
+// A path absent at that revision is left to the plain restore, which deletes it or reports it.
 func frameable(then map[string]string, paths []string) bool {
 	absent := func(path string) bool { return then[path] == "" }
 	return len(paths) > 0 && !slices.Contains(paths, workspace.CanvasFile) &&
 		!absent(workspace.CanvasFile) && !slices.ContainsFunc(paths, absent)
 }
 
-// stateAt is the hash of every file at a revision.
 func (s *Service) stateAt(rev int) (map[string]string, error) {
 	if _, err := s.workspace.Revision(rev); err != nil {
 		return nil, err
@@ -77,7 +74,6 @@ func (s *Service) stateAt(rev int) (map[string]string, error) {
 	return state, nil
 }
 
-// version reads a file as it was in a state.
 func (s *Service) version(ctx context.Context, path string, state map[string]string) ([]byte, error) {
 	data, err := s.workspace.Content(ctx, state[path])
 	if err != nil {
@@ -86,7 +82,7 @@ func (s *Service) version(ctx context.Context, path string, state map[string]str
 	return data, nil
 }
 
-// parseEarlier reads an earlier canvas. One that could not be read has no frames to give back.
+// An unreadable earlier canvas has no frames to give back.
 func parseEarlier(data []byte) (*canvas.Canvas, error) {
 	earlier, err := canvas.Parse(workspace.CanvasFile, data)
 	if broken := new(fault.Error); errors.As(err, &broken) {
@@ -95,7 +91,6 @@ func parseEarlier(data []byte) (*canvas.Canvas, error) {
 	return earlier, err
 }
 
-// unplaced are the boards among the paths that have no frame.
 func unplaced(c *canvas.Canvas, paths []string) map[string]bool {
 	lost := map[string]bool{}
 	for _, path := range paths {

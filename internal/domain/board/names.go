@@ -13,8 +13,7 @@ const idAttr = "data-id"
 
 var validID = regexp.MustCompile(`^[A-Za-z0-9][\w-]*$`)
 
-// nameElements gives every element its name: its data-id, or one made from its tag and text. The
-// names an author chose win over the derived ones.
+// Authored names go first, so a derived one never takes them.
 func (s *source) nameElements() error {
 	s.names = map[*markup.Node]string{}
 	s.byName = map[string]*markup.Node{}
@@ -47,7 +46,6 @@ func (s *source) name(node *markup.Node, name string) {
 	s.byName[name] = node
 }
 
-// free returns the name, with a number when it is taken.
 func (s *source) free(name string) string {
 	candidate := name
 	// Names are only added, so the numbers below the last one given are still taken.
@@ -58,7 +56,7 @@ func (s *source) free(name string) string {
 	return candidate
 }
 
-// Attributes that say what an element without short text is, best first.
+// Best first.
 var tellingAttrs = []string{"id", "aria-label", "name", "alt", "label", "title", "placeholder", "type"}
 
 const (
@@ -92,7 +90,6 @@ func nameHint(node *markup.Node) string {
 	return slug(first)
 }
 
-// ownText is the visible text of an element that is mostly text: short, and without blocks inside.
 func ownText(node *markup.Node) string {
 	var b strings.Builder
 	for _, child := range node.Children {
@@ -114,7 +111,6 @@ var plain = strings.NewReplacer(
 	"í", "i", "ì", "i", "ï", "i", "î", "i", "ó", "o", "ò", "o", "ö", "o", "ô", "o", "õ", "o",
 	"ú", "u", "ù", "u", "ü", "u", "û", "u", "ñ", "n", "ç", "c")
 
-// slug keeps the first words of a text as a name.
 func slug(text string) string {
 	words := strings.FieldsFunc(plain.Replace(strings.ToLower(text)), func(r rune) bool {
 		return (r < 'a' || r > 'z') && !unicode.IsDigit(r)

@@ -1,5 +1,3 @@
-// The floating top bar: title, page tabs, the flows to play and the zoom level.
-
 import type { Canvas } from './data.ts';
 import { byId, create } from '../shared/dom.ts';
 
@@ -9,7 +7,6 @@ export interface BarEvents {
   actualSize(): void;
 }
 
-/** More pages than this are listed in a menu, as they would not fit side by side. */
 const MOST_TABS = 6;
 
 interface Entry {
@@ -17,7 +14,6 @@ interface Entry {
   readonly title: string;
 }
 
-/** A list that opens below its name. */
 class Menu {
   private readonly root: HTMLDetailsElement;
   readonly name: HTMLElement;
@@ -55,7 +51,7 @@ export class Bar {
   private readonly flows = new Menu('flows');
   private readonly notes = new Menu('notes');
   private readonly zoom = byId('zoom', HTMLButtonElement);
-  /** What the lists show, to leave them alone, with the focus of the person, while it is the same. */
+  /** Rebuilding the same lists would take away the focus of the person. */
   private listed = '';
   private buttons = new Map<string, HTMLButtonElement>();
 

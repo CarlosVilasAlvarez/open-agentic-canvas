@@ -45,10 +45,9 @@ const (
 	shutdownLimit = 5 * time.Second
 	headerLimit   = 10 * time.Second
 	rootCheck     = 250 * time.Millisecond
-	// The idle time is checked this many times over, within these bounds.
-	idleChecks = 10
-	fastest    = 20 * time.Millisecond
-	slowest    = 5 * time.Second
+	idleChecks    = 10
+	fastest       = 20 * time.Millisecond
+	slowest       = 5 * time.Second
 )
 
 type serveSpec struct {
@@ -67,26 +66,21 @@ type playable struct{ service *prototyping.Service }
 
 func (p playable) Playable(id string) (any, error) { return p.service.Playable(id) }
 
-// running is a server that is listening.
 type running struct {
-	server  *http.Server
-	handler *httpapi.Server
-	design  *workspace.Workspace
-	browser *chromium.Browser
-	// renderer measures growing frames in the background.
+	server   *http.Server
+	handler  *httpapi.Server
+	design   *workspace.Workspace
+	browser  *chromium.Browser
 	renderer *rendering.Service
 	roots    roots
 	folder   *disk.Folder
 	log      *slog.Logger
-	// token is what the operations of this run ask for.
-	token string
-	// failed ends the server with a cause; followed closes when the watcher has stopped.
+	token    string
 	failed   context.CancelCauseFunc
 	followed chan struct{}
 	measured chan struct{}
 }
 
-// serve runs the server of a project until a signal, the context or the idle time ends it.
 func serve(ctx context.Context, spec serveSpec) (err error) {
 	ctx, stop := signal.NotifyContext(ctx, os.Interrupt, syscall.SIGTERM)
 	defer stop()
@@ -111,17 +105,16 @@ func serve(ctx context.Context, spec serveSpec) (err error) {
 	r.start(ctx, listener)
 	err = errors.Join(r.stay(ctx, spec, info), failure(ctx))
 	cancel(nil)
-	// The browser goes first: it holds connections to this server that would delay the shutdown.
+	// The browser goes first: its connections to this server would delay the shutdown.
 	err = errors.Join(err, r.browser.Close(), r.shutdown(), cli.RemoveInfo(spec.root, info.PID))
 	<-r.followed
 	<-r.measured
 	return errors.Join(err, r.roots.Close())
 }
 
-// roots are the folders that the server reads and writes, each closed to links that lead out of it.
 type roots struct {
 	project *os.Root
-	// private is design/.oac.
+	// design/.oac
 	private *os.Root
 }
 
@@ -139,8 +132,7 @@ func openRoots(project string) (roots, error) {
 
 func (r roots) Close() error { return errors.Join(r.project.Close(), r.private.Close()) }
 
-// claim keeps a project from having two servers writing it: the lock holds without the record,
-// and the record says where the other one is.
+// The lock works without the record; the record says where the other server is.
 func claim(ctx context.Context, root string) (release func(), err error) {
 	info, ok := cli.Running(ctx, root)
 	if !ok {
@@ -150,7 +142,6 @@ func claim(ctx context.Context, root string) (release func(), err error) {
 		WithFix("Use it, or end it with `oac stop`")
 }
 
-// failure is what went wrong in the background, nil when the server was simply told to end.
 func failure(ctx context.Context) error {
 	if cause := context.Cause(ctx); !errors.Is(cause, context.Canceled) {
 		return cause
@@ -158,7 +149,6 @@ func failure(ctx context.Context) error {
 	return nil
 }
 
-// start serves and watches the design in the background.
 func (r *running) start(ctx context.Context, listener net.Listener) {
 	r.followed, r.measured = make(chan struct{}), make(chan struct{})
 	go func() {
@@ -180,8 +170,6 @@ func (r *running) start(ctx context.Context, listener net.Listener) {
 	}()
 }
 
-// standGuard ends the server when its design folder is taken away: it would serve what is no
-// longer there.
 func (r *running) standGuard(ctx context.Context) {
 	ticker := time.NewTicker(rootCheck)
 	defer ticker.Stop()
@@ -195,7 +183,6 @@ func (r *running) standGuard(ctx context.Context) {
 	r.failed(fault.New(fault.NotFound, "server.design", "the design folder was deleted or moved", "Run oac again"))
 }
 
-// stay announces the server and waits until it should end.
 func (r *running) stay(ctx context.Context, spec serveSpec, info cli.ServerInfo) error {
 	if err := cli.WriteInfo(spec.root, info); err != nil {
 		return err
@@ -207,7 +194,6 @@ func (r *running) stay(ctx context.Context, spec serveSpec, info cli.ServerInfo)
 	return nil
 }
 
-// listen takes the port that was asked for, or else the project's own, or the next free one.
 func listen(asked int, root string) (net.Listener, error) {
 	at := func(port int) (net.Listener, error) {
 		return net.Listen("tcp", net.JoinHostPort("127.0.0.1", strconv.Itoa(port)))
@@ -234,14 +220,13 @@ func listen(asked int, root string) (net.Listener, error) {
 		WithFix("Give one with --port")
 }
 
-// portOf is the port of a TCP listener, which is the only kind made here.
+// Errors cannot happen: every listener here is TCP.
 func portOf(listener net.Listener) int {
 	_, port, _ := net.SplitHostPort(listener.Addr().String())
 	n, _ := strconv.Atoi(port)
 	return n
 }
 
-// browserScripts reads the browser code that the binary carries, by file name.
 func browserScripts(names ...string) (map[string]string, error) {
 	texts := map[string]string{}
 	for _, name := range names {
@@ -335,7 +320,6 @@ func assemble(ctx context.Context, spec serveSpec, port int) (*running, error) {
 	}, nil
 }
 
-// wait returns when the context ends, or after the idle time without requests or viewers.
 func (r *running) wait(ctx context.Context, idle time.Duration) {
 	if idle <= 0 {
 		<-ctx.Done()
@@ -352,7 +336,6 @@ func (r *running) wait(ctx context.Context, idle time.Duration) {
 	}
 }
 
-// shutdown lets the requests in flight finish, for a while.
 func (r *running) shutdown() error {
 	ctx, cancel := context.WithTimeout(context.Background(), shutdownLimit)
 	defer cancel()

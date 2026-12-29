@@ -1,4 +1,3 @@
-/** An expression or action the language does not allow. */
 export class ExpressionError extends Error {
   constructor(source: string, position: number, expected: string) {
     super(`"${source}": expected ${expected} at ${String(position + 1)}`);
@@ -47,7 +46,6 @@ function tokenize(source: string): Token[] {
   return tokens;
 }
 
-/** Reads the tokens of one source from left to right. */
 export class Scanner {
   readonly source: string;
   readonly #tokens: Token[];
@@ -72,7 +70,6 @@ export class Scanner {
     return token;
   }
 
-  /** Takes the next token when it is one of these signs. */
   accept(...signs: string[]): string | null {
     const { kind, value } = this.token;
     if (kind !== 'sign' || !signs.includes(value)) {

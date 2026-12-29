@@ -15,14 +15,12 @@ const (
 	codeInComponent = "element.in_component"
 )
 
-// Source is a parsed board or component: a document whose elements have names.
 type Source interface {
 	Element(name string) (*markup.Node, bool)
 	NameOf(node *markup.Node) string
 	Names() []string
 }
 
-// File returns the parsed board or component of the target and its document.
 func (t Target) File(s *workspace.Snapshot) (Source, *markup.Document, error) {
 	switch t.Kind {
 	case workspace.Boards:
@@ -42,8 +40,7 @@ func (t Target) File(s *workspace.Snapshot) (Source, *markup.Document, error) {
 		WithFix("Only boards and components have elements")
 }
 
-// Node returns the element the target names, and its document. A target without an element part
-// gives the document and a nil node.
+// Node returns a nil node when the target has no element part.
 func (t Target) Node(s *workspace.Snapshot) (*markup.Document, *markup.Node, error) {
 	source, doc, err := t.File(s)
 	if err != nil || t.Element == "" {
@@ -53,7 +50,6 @@ func (t Target) Node(s *workspace.Snapshot) (*markup.Document, *markup.Node, err
 	return doc, node, err
 }
 
-// Find returns an element of the file by what follows the file in its address.
 func (t Target) Find(s *workspace.Snapshot, element string) (*markup.Node, error) {
 	source, _, err := t.File(s)
 	if err != nil {
@@ -80,7 +76,7 @@ func (t Target) find(s *workspace.Snapshot, source Source, element string) (*mar
 	return nil, suggest(missing, parts[0], source.Names(), "The file has no elements")
 }
 
-// withoutRepeat removes the positions that the running board adds: "row:0" is written as "row".
+// The running board adds positions: "row:0" is written as "row".
 func withoutRepeat(name string) string {
 	head, position, ok := strings.Cut(name, ":")
 	if ok && position != "" && strings.IndexFunc(position, func(r rune) bool { return r != ':' && !unicode.IsDigit(r) }) < 0 {
@@ -89,8 +85,6 @@ func withoutRepeat(name string) string {
 	return name
 }
 
-// insideComponent explains that an address goes into an instance, and where that element is
-// written: the file of the innermost component on the way.
 func (t Target) insideComponent(s *workspace.Snapshot, instance *markup.Node, parts []string) error {
 	name, _ := board.IsComponent(instance)
 	last := 1

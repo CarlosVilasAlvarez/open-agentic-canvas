@@ -1,7 +1,5 @@
-// Command complexity prints, as JSON, what scripts/check-complexity.mjs needs to judge the
-// cognitive complexity of the Go code: the complexity of every function of the module and which
-// functions each one refers to. It is a developer tool, not part of the binary. Test files
-// are left out. Run it from the repo root.
+// Command complexity prints, as JSON, the complexity and references of every function of the module,
+// for scripts/check-complexity.mjs. Run it from the repo root; test files are left out.
 package main
 
 import (
@@ -36,7 +34,6 @@ func run(stdout io.Writer) error {
 	return json.NewEncoder(stdout).Encode(measure(fset, packages))
 }
 
-// load parses and type-checks the packages of the module.
 func load(fset *token.FileSet) ([]checkedPackage, error) {
 	packages, err := listPackages()
 	if err != nil {
@@ -57,7 +54,6 @@ func load(fset *token.FileSet) ([]checkedPackage, error) {
 	return loaded, nil
 }
 
-// listedPackage is the part of `go list -json` the tool reads.
 type listedPackage struct {
 	ImportPath string
 	Dir        string
@@ -66,7 +62,6 @@ type listedPackage struct {
 	Module     *struct{ Main bool }
 }
 
-// listPackages returns the packages of the module and their dependencies, compiled.
 func listPackages() ([]listedPackage, error) {
 	list := exec.Command("go", "list", "-export", "-deps", "-json=ImportPath,Dir,Export,GoFiles,Module", "./...")
 	list.Stderr = os.Stderr
@@ -89,7 +84,6 @@ func listPackages() ([]listedPackage, error) {
 	}
 }
 
-// exportData opens the compiled type information of a dependency.
 func exportData(packages []listedPackage) importer.Lookup {
 	files := make(map[string]string, len(packages))
 	for _, listed := range packages {

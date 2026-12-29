@@ -1,11 +1,9 @@
-// The page's own style sheets, without the rules that nothing uses.
 import type { Assets } from './assets.ts';
 import { atRest, forBoard, isFontService, mapUrls, selectors } from './css.ts';
 
 export interface Sheets {
   css: string;
   imports: string[];
-  /** A sheet could not be read, so the computed styles have to be written instead. */
   unreadable: boolean;
 }
 

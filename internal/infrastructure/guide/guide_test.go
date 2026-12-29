@@ -48,7 +48,7 @@ func TestInput_offersEveryTopic(t *testing.T) {
 
 var fence = regexp.MustCompile("(?s)```(\\w+)\n(.*?)```")
 
-// A matrix with states in the wrong shape is refused, and agents copy the one they read.
+// Agents copy the examples they read.
 func TestGuides_theirChangesOfTheCanvasAreValid(t *testing.T) {
 	found := 0
 	for _, topic := range guide.Topics() {
@@ -70,7 +70,6 @@ func TestGuides_theirChangesOfTheCanvasAreValid(t *testing.T) {
 	}
 }
 
-// The examples of the format must work: agents copy them.
 func TestFormat_examplesAreValid(t *testing.T) {
 	examples := fence.FindAllStringSubmatch(read(t, "format"), -1)
 	if len(examples) < 5 {

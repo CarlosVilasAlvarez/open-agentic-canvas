@@ -9,7 +9,6 @@ import (
 	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/markup"
 )
 
-// shownStyles are the styles that say how to lay an element out and paint it, in writing order.
 var shownStyles = []struct{ property, short string }{
 	{"display", "display"}, {"position", "position"}, {"flex-direction", "dir"}, {"grid-template-columns", "cols"},
 	{"justify-content", "justify"}, {"align-items", "align"}, {"gap", "gap"}, {"padding", "pad"},
@@ -18,7 +17,6 @@ var shownStyles = []struct{ property, short string }{
 	{"font-family", "font"}, {"font-size", "size"}, {"font-weight", "weight"}, {"line-height", "leading"},
 }
 
-// shortName is the element part of an address.
 func shortName(boardName, id string) string {
 	return strings.TrimPrefix(id, boardName+"/")
 }
@@ -74,7 +72,7 @@ func clip(text string, limit int) string {
 	return string(runes[:limit-3]) + "..."
 }
 
-// repeated is the position of an address inside a repeat, 0 for the first or none.
+// The address of an element in a repeat ends in :N, counting from 0.
 func repeated(id string) bool {
 	i := strings.LastIndexByte(id, ':')
 	return i >= 0 && id[i+1:] != "0"
@@ -82,7 +80,6 @@ func repeated(id string) bool {
 
 const treeLimit = 160
 
-// tree writes the elements of a frame. Entries of a repeat after the first are only counted.
 func (w *Spec) tree(boardName string, frame canvas.Frame, layout Layout) {
 	w.line("Elements (frame %s, %dx%d):", frame.ID, layout.Width, layout.Height)
 	written, skipped := 0, 0
@@ -102,7 +99,6 @@ func (w *Spec) tree(boardName string, frame canvas.Frame, layout Layout) {
 	}
 }
 
-// compared are the properties whose change between sizes a developer has to build.
 var compared = []string{"display", "position", "flex-direction", "grid-template-columns", "gap", "padding", "font-size", "text-align"}
 
 func difference(a, b Measured) []string {
@@ -127,7 +123,6 @@ func orNone(value string) string {
 
 const differenceLimit = 30
 
-// responsive lists what changes between the first frame and each frame of another size.
 func (w *Spec) responsive(sc Screen, layouts []Layout) {
 	if media := layouts[0].Media; len(media) > 0 {
 		w.line("Its styles change at: %s", strings.Join(media, "; "))
@@ -174,7 +169,6 @@ func differences(boardName string, layouts [2]Layout) []string {
 	return lines
 }
 
-// rulesOf says when an element is there, what it repeats over and what it does.
 func rulesOf(attrs []markup.Attr) string {
 	var parts []string
 	for _, a := range attrs {
@@ -198,7 +192,6 @@ func rulesOf(attrs []markup.Attr) string {
 
 const motionLimit = 24
 
-// animations writes what moves, from where to where and how.
 func (w *Spec) animations(boardName string, layout Layout) {
 	var lines []string
 	for _, m := range layout.Animations {
@@ -223,7 +216,6 @@ func (w *Spec) animations(boardName string, layout Layout) {
 	w.line("Animations:\n%s", strings.Join(lines[:min(len(lines), motionLimit)], "\n"))
 }
 
-// fromTo writes each animated property from its first to its last keyframe.
 func fromTo(m Motion) []string {
 	var parts []string
 	for _, property := range m.Properties {

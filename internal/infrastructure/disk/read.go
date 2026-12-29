@@ -13,9 +13,7 @@ import (
 	"github.com/nemetoncollective/open-agentic-canvas/internal/application/workspace"
 )
 
-// walk visits the design files and folders at and under start, which may be gone. Links are not
-// followed, and what is not part of the design is left out. It returns the folders, ending in /,
-// that may not be listed.
+// Links and non-design files are skipped. locked are the folders that may not be listed, ending in /.
 func (f *Folder) walk(start string, visit func(name string, info fs.FileInfo) error) (locked []string, err error) {
 	info, err := f.root.Lstat(start)
 	switch {
@@ -63,7 +61,6 @@ func visitEntry(name string, entry fs.DirEntry, visit func(string, fs.FileInfo) 
 	return visit(name, info)
 }
 
-// Load implements workspace.Disk.
 func (f *Folder) Load(ctx context.Context) ([]workspace.File, error) {
 	f.mutex.Lock()
 	defer f.mutex.Unlock()
@@ -101,7 +98,6 @@ func (f *Folder) Load(ctx context.Context) ([]workspace.File, error) {
 	return files, nil
 }
 
-// load reads a design file, or only identifies it when it is an asset.
 func (f *Folder) load(name string, seen stamp) (workspace.File, error) {
 	if !strings.HasPrefix(name, workspace.AssetsDir) {
 		return f.whole(name)
@@ -120,7 +116,7 @@ func (f *Folder) load(name string, seen stamp) (workspace.File, error) {
 	return workspace.File{Path: name, Hash: hash, Size: size}, err
 }
 
-// digest is workspace.Hash of what a reader gives, without holding it in memory.
+// Must match workspace.Hash, without holding the content in memory.
 func digest(content io.Reader) (string, int64, error) {
 	sum := sha256.New()
 	size, err := io.Copy(sum, content)
@@ -139,7 +135,6 @@ func (f *Folder) whole(name string) (workspace.File, error) {
 	return workspace.File{Path: name, Data: data, Hash: workspace.Hash(data), Size: int64(len(data))}, nil
 }
 
-// Read implements workspace.Disk. Links and what Load leaves out count as no file.
 func (f *Folder) Read(_ context.Context, name string) (workspace.File, bool, error) {
 	if err := f.check(name); err != nil {
 		return workspace.File{}, false, err
@@ -156,7 +151,7 @@ func (f *Folder) Read(_ context.Context, name string) (workspace.File, bool, err
 	case absent(err):
 		return workspace.File{}, false, nil
 	case err != nil:
-		// There and not to be had, whatever the reason: the caller decides what that stops.
+		// There but unreadable, whatever the reason: the caller decides what that stops.
 		return workspace.File{Path: name, Unreadable: true}, true, nil
 	}
 	return file, true, nil

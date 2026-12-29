@@ -8,8 +8,7 @@ import (
 // maxDepth is where browsers start flattening the tree.
 const maxDepth = 512
 
-// Parse reads a fragment. Anything a browser would read differently from how it is written is a
-// fault that names the place and the fix.
+// Parse refuses anything a browser would read differently from how it is written.
 func Parse(path, source string) (*Document, error) {
 	p := &parser{doc: &Document{Path: path, Source: source, lines: lineStarts(source)}, src: source}
 	if err := p.run(); err != nil {
@@ -23,7 +22,7 @@ type parser struct {
 	src  string
 	pos  int
 	open []*Node
-	// foreign says, for each open element, whether its content is SVG or MathML.
+	// Parallel to open: whether the content of each is SVG or MathML.
 	foreign []bool
 }
 
@@ -95,7 +94,6 @@ func (p *parser) text() error {
 
 const cdataStart, cdataEnd = "<![CDATA[", "]]>"
 
-// cdata is text written verbatim, which only SVG and MathML have.
 func (p *parser) cdata() error {
 	start := p.pos
 	content, _, closed := strings.Cut(p.src[start+len(cdataStart):], cdataEnd)
@@ -143,7 +141,6 @@ func (p *parser) declaration() error {
 	return p.doc.invalid(p.pos, codeSyntax, "Write a comment as <!-- -->", "unexpected <!")
 }
 
-// name reads a tag or attribute name up to the first delimiter.
 func (p *parser) name(delimiters string) string {
 	start := p.pos
 	for p.pos < len(p.src) && !isSpace(p.src[p.pos]) && strings.IndexByte(delimiters, p.src[p.pos]) < 0 {
@@ -169,7 +166,6 @@ func (p *parser) inForeign() bool {
 	return len(p.foreign) > 0 && p.foreign[len(p.foreign)-1]
 }
 
-// checkTagName rejects names that no element of a fragment can have where the parser stands.
 func (p *parser) checkTagName(start int, tag string) error {
 	lower := strings.ToLower(tag)
 	switch {
@@ -197,7 +193,6 @@ func (p *parser) openTag() error {
 	return p.enter(n, selfClosed)
 }
 
-// enter places a parsed open tag in the tree and, unless it is empty, opens it.
 func (p *parser) enter(n *Node, selfClosed bool) error {
 	if err := p.checkPlace(n, selfClosed); err != nil {
 		return err
@@ -214,7 +209,6 @@ func (p *parser) enter(n *Node, selfClosed bool) error {
 	return p.push(n)
 }
 
-// checkPlace rejects an element that a browser would not leave where it is written.
 func (p *parser) checkPlace(n *Node, selfClosed bool) error {
 	foreign := p.inForeign()
 	var r *rewrite
@@ -237,7 +231,6 @@ func (p *parser) invalid(offset int, code, fix, format string, args ...any) erro
 	return p.doc.invalid(offset, code, fix, format, args...)
 }
 
-// push opens an element: what follows is its content.
 func (p *parser) push(n *Node) error {
 	if len(p.open) >= maxDepth {
 		return p.invalid(n.Start, codeSyntax, "Flatten the structure", "elements are nested more than %d deep", maxDepth)
@@ -247,7 +240,6 @@ func (p *parser) push(n *Node) error {
 	return nil
 }
 
-// eat moves past token when it comes next.
 func (p *parser) eat(token string) bool {
 	if !strings.HasPrefix(p.src[p.pos:], token) {
 		return false
@@ -258,7 +250,6 @@ func (p *parser) eat(token string) bool {
 
 func (p *parser) done() bool { return p.pos >= len(p.src) }
 
-// attributes reads up to the end of an open tag and reports whether it ended in />.
 func (p *parser) attributes(n *Node) (selfClosed bool, err error) {
 	seen := map[string]bool{}
 	for {
@@ -329,7 +320,6 @@ func (p *parser) value(attr Attr) (Attr, error) {
 	return attr, nil
 }
 
-// rawText reads the content of an element that holds no markup, up to its close tag.
 func (p *parser) rawText(n *Node) error {
 	end := closeTagIndex(p.src, p.pos, n.Tag)
 	if end < 0 {
@@ -349,8 +339,7 @@ func (p *parser) rawText(n *Node) error {
 	return p.closeTag()
 }
 
-// closeTagIndex finds where the close tag of a raw text element starts, ignoring case as browsers
-// do.
+// Browsers match the close tag of raw text in any case.
 func closeTagIndex(src string, from int, tag string) int {
 	for {
 		i := strings.Index(src[from:], "</")
@@ -386,7 +375,6 @@ func (p *parser) closeTag() error {
 	return nil
 }
 
-// mismatch explains a close tag that does not close the innermost open element.
 func (p *parser) mismatch(start int, tag string) error {
 	lower := strings.ToLower(tag)
 	if tag != lower && !p.inForeign() {

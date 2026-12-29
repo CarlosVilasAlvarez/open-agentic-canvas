@@ -25,7 +25,7 @@ const (
 	codeStop  = "server.stop"
 	codeCall  = "server.unreachable"
 	codeShell = "server.sandboxed"
-	// codeRunning is also what the server itself says when there is one already.
+	// The server reports the same code when one is already running.
 	codeRunning = "server.running"
 )
 
@@ -40,16 +40,13 @@ const (
 
 const logHint = "Read design/.oac/server.log"
 
-// Client talks to the server of a project, starting one when there is none.
 type Client struct {
-	// Root finds the project each time, since it can be created while the client runs.
-	Root    func() (string, error)
-	Version string
-	// Executable is the program to start as the server.
+	// Called each time, since the project can be created while the client runs.
+	Root       func() (string, error)
+	Version    string
 	Executable string
 }
 
-// Call does an operation and returns the body in the accepted form.
 func (c *Client) Call(ctx context.Context, operation string, input json.RawMessage, accept string) ([]byte, error) {
 	info, err := c.Ensure(ctx)
 	if err != nil {
@@ -92,7 +89,6 @@ func faultOf(status int, body []byte) error {
 	return fault.New(httpapi.Kind(status), failure.Code, failure.Message, failure.Fix)
 }
 
-// healthy says whether the recorded server of the project answers.
 func healthy(ctx context.Context, root string, info ServerInfo) bool {
 	ctx, cancel := context.WithTimeout(ctx, healthLimit)
 	defer cancel()
@@ -111,13 +107,11 @@ func healthy(ctx context.Context, root string, info ServerInfo) bool {
 	return json.Unmarshal(body, &answer) == nil && answer.PID == info.PID && answer.Project == config.ID(root)
 }
 
-// Running returns the server of a project, if one answers.
 func Running(ctx context.Context, root string) (ServerInfo, bool) {
 	info, ok := readInfo(root)
 	return info, ok && healthy(ctx, root, info)
 }
 
-// Ensure returns a healthy server of this version.
 func (c *Client) Ensure(ctx context.Context) (ServerInfo, error) {
 	root, err := c.Root()
 	if err != nil {
@@ -147,8 +141,7 @@ func (c *Client) Ensure(ctx context.Context) (ServerInfo, error) {
 	return c.start(ctx, root)
 }
 
-// mayListen fails in a shell without network, as some agents give their commands. Neither starting a
-// server nor reaching a running one can work there.
+// Some agents run commands in a shell without network, where no server can be started or reached.
 func mayListen(listen func(network, address string) (net.Listener, error)) error {
 	listener, err := listen("tcp", "127.0.0.1:0")
 	if errors.Is(err, os.ErrPermission) {
@@ -162,7 +155,7 @@ func mayListen(listen func(network, address string) (net.Listener, error)) error
 	return listener.Close()
 }
 
-// lock keeps two clients from starting a server at once. The system drops it if the holder dies.
+// The system drops the lock if its holder dies.
 func lock(ctx context.Context, root string) (unlock func(), err error) {
 	ctx, cancel := context.WithTimeout(ctx, startLimit+stopLimit)
 	defer cancel()
@@ -170,8 +163,7 @@ func lock(ctx context.Context, root string) (unlock func(), err error) {
 		fault.New(fault.Unavailable, codeStart, "another oac is still starting the server", "Try again"))
 }
 
-// Claim makes the caller the one server of a project until release, whatever its record says. It
-// waits for a server that is stopping.
+// Claim waits for a server that is still stopping.
 func Claim(ctx context.Context, root string) (release func(), err error) {
 	ctx, cancel := context.WithTimeout(ctx, claimLimit)
 	defer cancel()
@@ -179,7 +171,6 @@ func Claim(ctx context.Context, root string) (release func(), err error) {
 		"another server of this project is still running", "Use it, or end that process"))
 }
 
-// exclusive holds a lock of design/.oac, or says why it is busy.
 func exclusive(ctx context.Context, root, name string, busy *fault.Error) (unlock func(), err error) {
 	dir, err := owned(root)
 	if err != nil {
@@ -201,7 +192,6 @@ func exclusive(ctx context.Context, root, name string, busy *fault.Error) (unloc
 	return release, nil
 }
 
-// until asks again and again until the answer is yes or the context ends.
 func until(ctx context.Context, done func() bool) bool {
 	ticker := time.NewTicker(poll)
 	defer ticker.Stop()
@@ -217,7 +207,6 @@ func until(ctx context.Context, done func() bool) bool {
 	}
 }
 
-// openLog starts the log of a new server.
 func openLog(root string) (log *os.File, err error) {
 	dir, err := owned(root)
 	if err != nil {
@@ -230,7 +219,6 @@ func openLog(root string) (log *os.File, err error) {
 	return log, nil
 }
 
-// start runs a detached server, which leaves by itself when nobody uses it.
 func (c *Client) start(ctx context.Context, root string) (ServerInfo, error) {
 	log, err := openLog(root)
 	if err != nil {
@@ -272,7 +260,6 @@ func awaitStart(ctx context.Context, root string, command *exec.Cmd) (ServerInfo
 		return info, nil
 	}
 	if !gone {
-		// Never leave a server behind that nobody will use.
 		_ = command.Process.Kill()
 		<-exited
 	}
@@ -280,7 +267,7 @@ func awaitStart(ctx context.Context, root string, command *exec.Cmd) (ServerInfo
 	return ServerInfo{}, fault.New(fault.Unavailable, codeStart, "the server did not start: "+message, fix)
 }
 
-// lastWords reads why a server ended from its log, where it reports errors like any command.
+// The server reports its errors to the log in the same form as any command.
 func lastWords(root string) (message, fix string) {
 	data, err := os.ReadFile(private(root, "server.log"))
 	text := strings.TrimSpace(string(data))
@@ -298,7 +285,6 @@ func lastWords(root string) (message, fix string) {
 	return message, fix
 }
 
-// Stop ends the server of the project and says whether there was one.
 func (c *Client) Stop(ctx context.Context) (bool, error) {
 	root, err := c.Root()
 	if err != nil {
@@ -311,7 +297,7 @@ func (c *Client) Stop(ctx context.Context) (bool, error) {
 	return true, terminate(ctx, root, info)
 }
 
-// terminate asks a server, already known to be this project's, to leave and waits for it.
+// info must be known to be this project's server: its pid gets signalled.
 func terminate(ctx context.Context, root string, info ServerInfo) error {
 	if err := syscall.Kill(info.PID, syscall.SIGTERM); err != nil {
 		return fmt.Errorf("signal the server: %w", err)

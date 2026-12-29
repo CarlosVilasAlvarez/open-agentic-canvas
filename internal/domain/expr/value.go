@@ -12,7 +12,6 @@ import (
 
 const digits = 12
 
-// Truthy says whether a value counts as true: nil, false, 0 and "" do not.
 func Truthy(v any) bool {
 	switch v := v.(type) {
 	case nil:
@@ -26,7 +25,6 @@ func Truthy(v any) bool {
 	return !ok || f != 0
 }
 
-// Format writes a value the way {{}} shows it.
 func Format(v any) string {
 	switch v := v.(type) {
 	case nil:
@@ -45,7 +43,7 @@ func Format(v any) string {
 	return string(b)
 }
 
-// formatNumber follows JavaScript: an exponent only for very large and very small numbers.
+// Matches JavaScript: an exponent only for very large and very small numbers.
 func formatNumber(f float64) string {
 	f = significant(f)
 	magnitude := math.Abs(f)
@@ -67,7 +65,6 @@ func significant(f float64) float64 {
 	return rounded
 }
 
-// finite is a numeric result: rounded, or nil when there is no number.
 func finite(f float64) any {
 	if math.IsNaN(f) || math.IsInf(f, 0) {
 		return nil
@@ -86,7 +83,6 @@ func asNumber(v any) (float64, bool) {
 	return 0, false
 }
 
-// toNumber converts an operand: nil is 0, booleans are 0 or 1 and numeric text is its number.
 func toNumber(v any) (float64, bool) {
 	switch v := v.(type) {
 	case nil:
@@ -103,7 +99,7 @@ func toNumber(v any) (float64, bool) {
 	return asNumber(v)
 }
 
-// equal is strict, except that a number equals its text.
+// Strict, except that a number equals its text.
 func equal(a, b any) bool {
 	x, numberA := asNumber(a)
 	y, numberB := asNumber(b)

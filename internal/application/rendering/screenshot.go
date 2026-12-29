@@ -18,12 +18,11 @@ const (
 	maxScale       = 4
 	minScale       = 0.1
 	maxMoments     = 20
-	// lastMoment bounds how long a page is run for one picture.
+	// In ms. Bounds how long a page is run for one picture.
 	lastMoment  = 600_000
 	pictureMIME = "image/png"
 )
 
-// ScreenshotInput says what to take a picture of.
 type ScreenshotInput struct {
 	Target    string         `json:"target" required:"true" doc:"Frame, board or element (cart, cart-error/pay)"`
 	Scale     float64        `json:"scale,omitempty" doc:"Picture pixels per CSS pixel, 0.1 to 4 (default 1)"`
@@ -36,24 +35,21 @@ type ScreenshotInput struct {
 	Overwrite bool           `json:"overwrite,omitempty" doc:"replace the file of out that is already there; without it the picture is refused"`
 }
 
-// Shot is one saved picture.
 type Shot struct {
 	Path   string   `json:"path"`
 	At     *float64 `json:"at,omitempty"`
 	Width  int      `json:"width"`
 	Height int      `json:"height"`
-	// Reduced is the scale of a picture that would be too large at the one asked for.
+	// Set only when the picture was too large at the scale asked for.
 	Reduced float64 `json:"reduced,omitempty"`
 }
 
-// ScreenshotOutput is the pictures taken.
 type ScreenshotOutput struct {
 	Target   string `json:"target"`
 	Shots    []Shot `json:"shots"`
 	pictures []ports.Picture
 }
 
-// Text lists where the pictures are.
 func (o ScreenshotOutput) Text() string {
 	var b strings.Builder
 	for _, shot := range o.Shots {
@@ -69,7 +65,6 @@ func (o ScreenshotOutput) Text() string {
 	return b.String()
 }
 
-// Pictures returns the images themselves.
 func (o ScreenshotOutput) Pictures() []ports.Picture { return o.pictures }
 
 func checkShot(in ScreenshotInput) error {
@@ -96,7 +91,6 @@ func checkOut(out string) error {
 		"Send a relative path such as docs/cart.png")
 }
 
-// Screenshot takes pictures of a frame or element and saves them.
 func (s *Service) Screenshot(ctx context.Context, in ScreenshotInput) (ScreenshotOutput, error) {
 	defer s.demand.begin()()
 	if err := checkShot(in); err != nil {
@@ -116,7 +110,7 @@ func (s *Service) Screenshot(ctx context.Context, in ScreenshotInput) (Screensho
 	return s.keep(ctx, in, pictures)
 }
 
-// free refuses to write over a file unless told to: what is outside the design has no history.
+// What is outside the design has no history, so it is not overwritten unasked.
 func (s *Service) free(ctx context.Context, in ScreenshotInput) error {
 	if in.Out == "" || in.Overwrite {
 		return nil
@@ -137,7 +131,6 @@ func (s *Service) free(ctx context.Context, in ScreenshotInput) error {
 	return nil
 }
 
-// moment is what the name of a picture says of when it was taken.
 func moment(at *float64) string {
 	if at == nil {
 		return ""
@@ -145,12 +138,10 @@ func moment(at *float64) string {
 	return fmt.Sprintf("-%gms", *at)
 }
 
-// outAt is the file asked for, with the moment of a picture.
 func (in ScreenshotInput) outAt(at *float64) string {
 	return strings.TrimSuffix(in.Out, ".png") + moment(at) + ".png"
 }
 
-// taken is one picture before it is saved.
 type taken struct {
 	at            *float64
 	data          []byte
@@ -158,7 +149,6 @@ type taken struct {
 	reduced       float64
 }
 
-// camera takes pictures of one view.
 type camera struct {
 	service *Service
 	view    view
@@ -169,7 +159,6 @@ func (c camera) open(ctx context.Context) (ports.Page, error) {
 	return c.service.openStarted(ctx, c.view, c.scale)
 }
 
-// take opens the page once: for a picture of it settled, or one at each moment.
 func (c camera) take(ctx context.Context, at []float64) ([]taken, error) {
 	page, err := c.open(ctx)
 	if err != nil {
@@ -186,7 +175,6 @@ func (c camera) take(ctx context.Context, at []float64) ([]taken, error) {
 	return []taken{one}, err
 }
 
-// moments advances the page in time order and returns the pictures in the order asked.
 func (c camera) moments(ctx context.Context, page ports.Page, at []float64) ([]taken, error) {
 	order := make([]int, len(at))
 	for i := range order {
@@ -241,7 +229,6 @@ func (c camera) shoot(ctx context.Context, page ports.Page) (taken, error) {
 	return one, nil
 }
 
-// keep saves the pictures, and copies them to out when asked.
 func (s *Service) keep(ctx context.Context, in ScreenshotInput, pictures []taken) (ScreenshotOutput, error) {
 	out := ScreenshotOutput{Target: in.Target}
 	base := strings.NewReplacer("/", "-", ":", "-").Replace(in.Target)

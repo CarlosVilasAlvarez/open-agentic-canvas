@@ -16,10 +16,9 @@ import (
 	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/tokens"
 )
 
-// themeNames are the Tailwind namespaces of the token groups that are named differently.
+// Tailwind makes its classes from these namespaces.
 var themeNames = map[string]string{"space": "spacing", "spacing": "spacing", "radius": "radius", "color": "color", "font": "font", "shadow": "shadow"}
 
-// theme writes the tokens as a Tailwind 4 theme.
 func theme(set *tokens.Set) string {
 	var b strings.Builder
 	b.WriteString("@import \"tailwindcss\";\n@theme {\n")
@@ -41,7 +40,6 @@ func theme(set *tokens.Set) string {
 	return b.String()
 }
 
-// themeTokens declares tokens under the names that Tailwind makes its classes from.
 func themeTokens(b *strings.Builder, all []tokens.Token) {
 	for _, t := range all {
 		group, rest, _ := strings.Cut(t.Path, ".")
@@ -54,7 +52,6 @@ func themeTokens(b *strings.Builder, all []tokens.Token) {
 	}
 }
 
-// Packager collects the files of a handoff.
 type Packager struct {
 	service *Service
 	now     *workspace.Snapshot
@@ -69,7 +66,6 @@ func (p *Packager) add(name, text string) {
 
 var oidAttr = regexp.MustCompile(` data-oid="[^"]*"`)
 
-// board adds the markup of a screen with its components written out, and as it was written.
 func (p *Packager) board(sc Screen) error {
 	doc, err := p.now.Build(sc.frames[0])
 	if err != nil {
@@ -98,7 +94,6 @@ func (p *Packager) board(sc Screen) error {
 	return nil
 }
 
-// assets adds the files of the design that the markup points at.
 func (p *Packager) assets(ctx context.Context) error {
 	var wanted []string
 	for _, file := range p.files {
@@ -139,7 +134,7 @@ func (p *Packager) pictures(ctx context.Context, screens []Screen) error {
 	return errors.Join(failed...)
 }
 
-// writePackage saves the handoff folder; the spec comes first.
+// HandoffOutput.Text relies on the spec being the first file.
 func (s *Service) writePackage(ctx context.Context, doc Document, in HandoffInput) ([]Exported, error) {
 	p := &Packager{service: s, now: s.deps.Workspace.Snapshot()}
 	if err := p.fill(ctx, doc); err != nil {
@@ -151,7 +146,6 @@ func (s *Service) writePackage(ctx context.Context, doc Document, in HandoffInpu
 	return s.publish(ctx, p.files, in.Overwrite)
 }
 
-// fill collects every file of the package.
 func (p *Packager) fill(ctx context.Context, doc Document) error {
 	set, err := p.now.Tokens()
 	if err != nil {

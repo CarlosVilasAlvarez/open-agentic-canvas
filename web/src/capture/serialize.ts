@@ -1,5 +1,3 @@
-// Writes a captured tree as the strict HTML that boards are written in. Pure, so Node tests it.
-
 export interface Tree {
   tag: string;
   attributes: [string, string][];

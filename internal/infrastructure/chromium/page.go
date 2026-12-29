@@ -11,8 +11,7 @@ import (
 	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/fault"
 )
 
-// settled resolves once fonts and images are ready and two frames have been drawn. Lazy images
-// are made eager, or those out of view would never load.
+// Lazy images are made eager, or those out of view would never load.
 const settled = `(async () => {
 	await document.fonts.ready;
 	await Promise.all(Array.from(document.images, image => {
@@ -22,32 +21,25 @@ const settled = `(async () => {
 	await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done)));
 })()`
 
-// ScriptError is a JavaScript exception raised by an evaluated expression.
 type ScriptError struct {
 	Message string
 }
 
-// Error implements error.
 func (e *ScriptError) Error() string { return "javascript: " + e.Message }
 
-// NavigationError is a page that could not be loaded.
 type NavigationError struct {
 	Path   string
 	Reason string
 }
 
-// Error implements error.
 func (e *NavigationError) Error() string {
 	return fmt.Sprintf("loading %s failed: %s", e.Path, e.Reason)
 }
 
-// ClosedPageError is the use of a page after Close.
 type ClosedPageError struct{}
 
-// Error implements error.
 func (*ClosedPageError) Error() string { return "chromium: the page is closed" }
 
-// page is a tab on loan.
 type page struct {
 	browser *Browser
 	engine  *engine
@@ -66,8 +58,7 @@ func (p *page) call(ctx context.Context, method string, params, result any) erro
 	return expired(p.tab.call(ctx, method, params, result))
 }
 
-// limit gives the page a time to answer. What ran out is told by expired, which also discards the
-// tab: a script that never ends would hold it for good.
+// expired must be given the result: on timeout it discards the tab, which an endless script would hold.
 func (p *page) limit(ctx context.Context) (bounded context.Context, expired func(error) error) {
 	limit := p.browser.options.PageLimit
 	hung := fault.Newf(fault.Unavailable, "browser.timeout", "the page did not answer in %s: the board probably has an endless loop", limit).
@@ -83,7 +74,6 @@ func (p *page) limit(ctx context.Context) (bounded context.Context, expired func
 	}
 }
 
-// load sets up the viewport, navigates and waits until the page is ready to be looked at.
 func (p *page) load(ctx context.Context, spec ports.PageSpec) error {
 	p.scale = spec.Scale
 	if p.scale == 0 {
@@ -108,7 +98,6 @@ func (p *page) load(ctx context.Context, spec ports.PageSpec) error {
 	return p.Evaluate(ctx, settled, nil)
 }
 
-// navigate goes to the address and waits for its load event.
 func (p *page) navigate(ctx context.Context, address string) error {
 	var started struct {
 		LoaderID  string `json:"loaderId"`
@@ -126,7 +115,6 @@ func (p *page) navigate(ctx context.Context, address string) error {
 	return expired(p.loaded(ctx, started.LoaderID))
 }
 
-// loaded waits for the load event of a navigation.
 func (p *page) loaded(ctx context.Context, loaderID string) error {
 	for !p.tab.loads.finished(loaderID) {
 		select {
@@ -140,7 +128,6 @@ func (p *page) loaded(ctx context.Context, loaderID string) error {
 	return nil
 }
 
-// Evaluate implements ports.Page.
 func (p *page) Evaluate(ctx context.Context, expression string, result any) error {
 	var reply struct {
 		Result           remoteValue       `json:"result"`
@@ -162,7 +149,6 @@ func (p *page) Evaluate(ctx context.Context, expression string, result any) erro
 	return nil
 }
 
-// Resize implements ports.Page.
 func (p *page) Resize(ctx context.Context, width, height int) error {
 	err := p.call(ctx, "Emulation.setDeviceMetricsOverride", map[string]any{
 		"width": width, "height": height, "deviceScaleFactor": p.scale, "mobile": false,
@@ -173,7 +159,6 @@ func (p *page) Resize(ctx context.Context, width, height int) error {
 	return err
 }
 
-// PDF implements ports.Page.
 func (p *page) PDF(ctx context.Context) ([]byte, error) {
 	var printed struct {
 		Data []byte `json:"data"`
@@ -185,7 +170,6 @@ func (p *page) PDF(ctx context.Context) ([]byte, error) {
 	return printed.Data, err
 }
 
-// Problems implements ports.Page.
 func (p *page) Problems() []string {
 	if p.closed.Load() {
 		return nil
@@ -193,7 +177,6 @@ func (p *page) Problems() []string {
 	return p.tab.problems.all()
 }
 
-// Close implements ports.Page. Calling it again does nothing.
 func (p *page) Close() {
 	if p.closed.CompareAndSwap(false, true) {
 		p.browser.release(p.engine, p.tab)

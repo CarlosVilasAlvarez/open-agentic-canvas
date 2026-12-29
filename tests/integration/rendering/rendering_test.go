@@ -1,7 +1,6 @@
 //go:build integration
 
-// Package rendering_test checks the rendering feature against a real Chromium that loads the
-// boards from a small server.
+// Package rendering_test checks the rendering feature against a real Chromium.
 package rendering_test
 
 import (
@@ -100,7 +99,6 @@ var design = map[string]string{
 {"id":"tall","board":"tall","size":"390xauto"},{"id":"tower","board":"tower","size":"390xauto"},{"id":"moving","board":"moving","size":"phone"}]}]}]}`,
 }
 
-// serve shows boards the way the server's render endpoint does.
 func serve(t *testing.T, space *workspace.Workspace) string {
 	t.Helper()
 	bundles := webassets.Files()
@@ -323,7 +321,6 @@ func TestScreenshot_saysWhyABoardDoesNotStart(t *testing.T) {
 	}
 }
 
-// A page taller than a picture may be is shown whole, smaller, and never cut in silence.
 func TestPictures_showAVeryTallPageWhole(t *testing.T) {
 	service, _, _ := start(t)
 	out, err := service.Screenshot(deadline(t), rendering.ScreenshotInput{Target: "tower"})

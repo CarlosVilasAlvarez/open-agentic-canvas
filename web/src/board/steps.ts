@@ -2,21 +2,17 @@ import type { FlowStep } from '../shared/messages.ts';
 import type { Clock } from '../shared/clock.ts';
 import { findElement, isVisible, requireElement } from './find.ts';
 
-/** A flow step the board could not do. */
 export class StepError extends Error {}
 
-/** What performing a step needs from the board. */
 export interface Stage {
   readonly board: string;
   readonly clock: Clock;
-  /** Shows a pointer where the step acts. */
   point(x: number, y: number, kind: string): void;
   set(values: NonNullable<FlowStep['set']>): void;
   settled(): Promise<void>;
 }
 
 export interface Pace {
-  /** How long the pointer takes to arrive. */
   readonly travel: number;
   readonly key: number;
   readonly scroll: number;
@@ -54,7 +50,6 @@ const PERFORMERS: readonly [keyof FlowStep, Performer][] = [
   ],
 ];
 
-/** Does one step of a flow the way a person would. Throws a StepError when it cannot. */
 export async function perform(step: FlowStep, stage: Stage, pace: Pace): Promise<void> {
   const [, act] = PERFORMERS.find(([name]) => step[name] !== undefined) ?? [];
   await act?.(step, stage, pace);
@@ -96,7 +91,6 @@ async function tap(name: string, stage: Stage, pace: Pace): Promise<void> {
 const isLabelOf = (top: Element, element: Element): boolean =>
   element instanceof HTMLInputElement && [...(element.labels ?? [])].some((l) => l.contains(top));
 
-/** Brings an element into view and moves the pointer to its middle. */
 async function reach(element: Element, stage: Stage, pace: Pace) {
   if (!isVisible(element)) {
     throw new StepError(`"${element.getAttribute('data-oid') ?? ''}" is not visible`);
@@ -144,7 +138,7 @@ function press(key: string): void {
 
 const eased = (progress: number): number => 1 - (1 - progress) ** 3;
 
-/** Scrolls every box around the element until it shows, on the clock of the board. */
+/** Not `behavior: 'smooth'`, which would ignore the clock of the board. */
 export async function scrollTo(element: Element, clock: Clock, duration: number): Promise<void> {
   const boxes = scrollersOf(element).map((box) => ({ box, from: [box.scrollLeft, box.scrollTop] }));
   element.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });

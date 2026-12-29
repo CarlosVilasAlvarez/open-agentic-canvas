@@ -2,9 +2,7 @@ import type { Transition } from '../shared/messages.ts';
 import type { Movement } from './movement.ts';
 
 interface Motion {
-  /** The screen on top, from out of sight to in place. */
   readonly over: Keyframe[];
-  /** The screen under it, from in place to covered. */
   readonly under: Keyframe[];
   readonly duration: number;
 }
@@ -28,7 +26,6 @@ const MOTIONS: Record<Transition, Motion> = {
 
 const EASING = 'cubic-bezier(0.32, 0.72, 0, 1)';
 
-/** Moves a screen over another one, or back off it. */
 export async function cross(
   movement: Movement,
   { over, under }: { over: Element; under: Element },

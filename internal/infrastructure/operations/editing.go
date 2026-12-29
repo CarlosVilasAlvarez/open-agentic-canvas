@@ -2,7 +2,6 @@ package operations
 
 import "github.com/nemetoncollective/open-agentic-canvas/internal/application/editing"
 
-// Editing are the operations that change the design.
 func Editing(s *editing.Service) []Operation {
 	return []Operation{
 		Define(Operation{

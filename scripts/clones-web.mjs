@@ -1,7 +1,4 @@
-//
-// Returns the tokens of the functions of a TypeScript file: the input of scripts/clones.mjs, in
-// the same shape that cmd/tokens prints for Go. It leaves out what repeats without being
-// a copy: comments, separators, functions that only delegate, and plain fields of literals.
+// Returns the same shape as cmd/tokens, which does this for Go.
 
 import ts from 'typescript';
 
@@ -21,7 +18,6 @@ const TEMPLATES = new Set([
 ]);
 const WORDS = /\w+|[^\s\w]/g;
 
-/** Returns `{ path, functions: [{ name, tokens: [{ shape, name, line }] }] }`. */
 export function tokenize(path, source) {
   const file = ts.createSourceFile(path, source, ts.ScriptTarget.Latest, true);
   return {

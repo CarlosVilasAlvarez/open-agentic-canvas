@@ -1,5 +1,3 @@
-// A numbered pin on every place the person left a note about, the same size at any zoom.
-
 import { create } from '../shared/dom.ts';
 import type { Note } from '../shared/notes.ts';
 import type { Camera, Rect } from './camera.ts';
@@ -7,7 +5,7 @@ import { toScreen } from './camera.ts';
 import { MIN_ZOOM_WITH_TITLES } from './labels.ts';
 import { moveTo, onScreen } from './placing.ts';
 
-/** The height of a pin. */
+/** As `.pin` in viewer.css. */
 const PIN_PX = 28;
 
 export class Pins {

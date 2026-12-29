@@ -8,14 +8,12 @@ import (
 	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/fault"
 )
 
-// Edit replaces source[Start:End] with Text.
 type Edit struct {
 	Start, End int
 	Text       string
 }
 
-// Apply makes all the edits, given in any order, against the offsets of the original source.
-// Inserts at the same offset keep the given order.
+// Apply takes offsets into the original source, in any order; inserts at one offset keep their order.
 func Apply(source string, edits []Edit) (string, error) {
 	sorted := slices.Clone(edits)
 	slices.SortStableFunc(sorted, func(a, b Edit) int {
@@ -40,7 +38,6 @@ func Apply(source string, edits []Edit) (string, error) {
 	return b.String(), nil
 }
 
-// sourceAttr returns an attribute that is written in the source.
 func (n *Node) sourceAttr(name string) (Attr, bool) {
 	i := n.attrIndex(name)
 	if i < 0 || n.Attrs[i].End == 0 {
@@ -49,8 +46,6 @@ func (n *Node) sourceAttr(name string) (Attr, bool) {
 	return n.Attrs[i], true
 }
 
-// AttrEdit is the edit that sets an attribute of a parsed element in the source. An existing
-// attribute keeps its place; a new one goes at the end of the open tag.
 func AttrEdit(d *Document, n *Node, name, value string) Edit {
 	written := name + `="` + EscapeAttr(value) + `"`
 	if a, ok := n.sourceAttr(name); ok {
@@ -66,8 +61,6 @@ func AttrEdit(d *Document, n *Node, name, value string) Edit {
 	return Edit{Start: at, End: at, Text: " " + written}
 }
 
-// RemoveAttrEdit is the edit that removes an attribute and the whitespace before it. It reports
-// false when the source does not have the attribute.
 func RemoveAttrEdit(d *Document, n *Node, name string) (Edit, bool) {
 	a, ok := n.sourceAttr(name)
 	if !ok {

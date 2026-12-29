@@ -1,17 +1,14 @@
-// What is compared: the frames of a section, or how one frame has been over time.
-
 import { chosenIn, type NewNote, type Note } from '../shared/notes.ts';
 import type { Canvas, Frame } from '../viewer/data.ts';
 
 export interface Design {
   readonly name: string;
-  /** When and why, for a design of the past. */
   readonly detail: string;
   readonly address: string;
   readonly thumb: string;
   readonly width: number;
   readonly height: number;
-  /** What to tell the agent when this one is picked, null for the design as it is. */
+  /** Null for the design as it is. */
   readonly note: NewNote | null;
 }
 
@@ -19,12 +16,12 @@ export interface Subject {
   readonly title: string;
   readonly back: string;
   readonly designs: readonly Design[];
-  /** The one always beside the picked one, or null to show them all together. */
+  /** Null to show them all together. */
   readonly fixed: number | null;
   readonly picked: number;
   readonly ask: string;
   readonly asked: string;
-  /** Which one the person has asked for already. */
+  /** The index of the design asked for already, -1 for none. */
   chosen(notes: readonly Note[]): number;
 }
 
@@ -40,7 +37,6 @@ interface History {
   }[];
 }
 
-/** There is nothing to compare, and why. */
 export class NothingError extends Error {}
 
 const THUMB_WIDTH = 240;

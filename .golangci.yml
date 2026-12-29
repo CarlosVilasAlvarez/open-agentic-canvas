@@ -113,7 +113,6 @@ linters:
           msg: 'every error is an instance of a named type: define one, or wrap an existing error with fmt.Errorf and %w'
     revive:
       rules:
-        - name: exported
         - name: package-comments
   exclusions:
     rules:

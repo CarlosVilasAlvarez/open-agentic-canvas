@@ -312,7 +312,6 @@ func TestOpen_reportsAnUnreachableAddress(t *testing.T) {
 	}
 }
 
-// processes lists the Chromium processes that use a user data dir.
 func processes(t *testing.T, dir string) []int {
 	t.Helper()
 	entries, err := os.ReadDir("/proc")
@@ -438,13 +437,11 @@ func TestPage_givesUpOnAPageThatNeverAnswers(t *testing.T) {
 	url := serve(t)
 	b := start(t, chromium.Options{Pages: 1, PageLimit: time.Second})
 	ctx := context30(t)
-	// Looping while it loads, and looping when asked.
 	_, err := b.Open(ctx, ports.PageSpec{URL: url + "/loop", Width: 200, Height: 200})
 	requireTimeout(t, err)
 	page := open(t, b, ports.PageSpec{URL: url + "/"})
 	requireTimeout(t, page.Evaluate(ctx, "for(;;){}", nil))
 	page.Close()
-	// The only tab was thrown away and replaced.
 	again := open(t, b, ports.PageSpec{URL: url + "/"})
 	var sum int
 	if err := again.Evaluate(ctx, "1+1", &sum); err != nil || sum != 2 {

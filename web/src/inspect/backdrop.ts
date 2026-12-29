@@ -1,11 +1,9 @@
-// What is painted behind a text, as layers that color.ts composes.
 import { CLEAR, compose, parseColor } from './color.ts';
 import type { Color, Layer, Painted } from './color.ts';
 import type { Box } from './types.ts';
 
 let canvas: CanvasRenderingContext2D | null = null;
 
-/** Any CSS color: the usual forms are read, the others painted on a canvas and read back. */
 export function color(value: string): Color {
   const parsed = parseColor(value);
   if (parsed !== null) return parsed;
@@ -51,8 +49,8 @@ const ancestry = (element: Element): Element[] => {
 };
 
 /**
- * The elements from the text downwards, in paint order. A point can only be asked about inside the
- * viewport, so the page is scrolled there; where the text cannot be hit, its ancestors stand in.
+ * In paint order. `elementsFromPoint` only sees the viewport, hence the scroll; where the text
+ * cannot be hit, its ancestors stand in.
  */
 function stack(element: Element, at: Box): Element[] {
   scrollTo(at.x + at.w / 2 - innerWidth / 2, at.y + at.h / 2 - innerHeight / 2);

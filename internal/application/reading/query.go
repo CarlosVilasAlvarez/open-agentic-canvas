@@ -5,19 +5,18 @@ import (
 	"strings"
 )
 
-// query is a find made ready to test elements.
 type query struct {
 	in    FindInput
 	text  string
 	role  string
 	token string
-	// under is the address that results must be inside, empty for anywhere.
+	// Empty under means anywhere.
 	under string
 }
 
 var roleNames = map[string]string{"image": "img", "input": "textbox", "text field": "textbox"}
 
-// namedByContent are the roles whose name is all the text inside.
+// ARIA roles that are named by their content.
 var namedByContent = []string{"button", "link", "heading", "tab", "menuitem", "option", "switch"}
 
 func newQuery(in FindInput, under string) query {
@@ -33,7 +32,6 @@ func newQuery(in FindInput, under string) query {
 	}
 }
 
-// wording is the text an element is known by for this query, and the same folded.
 func (q query) wording(f *searchable) (text, folded string) {
 	if f.instance || q.in.Component != "" || slices.Contains(namedByContent, f.role) {
 		return f.whole, f.foldedWhole
@@ -62,15 +60,13 @@ func (q query) matches(f *searchable) bool {
 		q.hasTag(f) && q.styles(f)
 }
 
-// wants says whether a match is asked for. A control that matches by its text hides the spans
-// inside that only match because of the same words: said says one above already did.
+// said: a control above already matched the text, so what only repeats it is left out.
 func (q query) wants(address string, said bool) bool {
 	repeats := said && q.text != "" && q.role == "" && q.in.Tag == "" && q.in.Token == ""
 	inside := q.under == "" || strings.HasPrefix(strings.TrimPrefix(address, "c-")+"/", q.under+"/")
 	return inside && !repeats
 }
 
-// all says which of the elements match.
 func (q query) all(facts []searchable) []bool {
 	matched := make([]bool, len(facts))
 	for i := range facts {
@@ -79,7 +75,7 @@ func (q query) all(facts []searchable) []bool {
 	return matched
 }
 
-// search goes through the elements of a file, parents before what they hold.
+// facts must list parents before their children.
 func (q query) search(facts []searchable) []Match {
 	var found []Match
 	matched := q.all(facts)

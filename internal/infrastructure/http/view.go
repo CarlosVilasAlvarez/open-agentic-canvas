@@ -56,7 +56,6 @@ type viewFlow struct {
 	Steps int    `json:"steps"`
 }
 
-// canvasOf is what the viewer draws.
 func (s *Server) canvasOf(snapshot *workspace.Snapshot) (viewCanvas, error) {
 	c, err := snapshot.Canvas()
 	if err != nil {
@@ -81,7 +80,7 @@ func (s *Server) sectionOf(snapshot *workspace.Snapshot, section canvas.Section)
 	return view
 }
 
-// frameOf describes a frame. One that cannot be built has no hash, and the viewer shows it empty.
+// A frame that cannot be built has no hash, and the viewer shows it empty.
 func (s *Server) frameOf(snapshot *workspace.Snapshot, frame canvas.Frame) viewFrame {
 	// The size was checked when canvas.json was read.
 	size, _ := canvas.ParseSize(frame.Size)
@@ -105,7 +104,6 @@ func (s *Server) frameOf(snapshot *workspace.Snapshot, frame canvas.Frame) viewF
 	return view
 }
 
-// guessHeight stands in until a document of automatic height has been measured.
 func guessHeight(width int) int {
 	if width < 600 {
 		return 844
@@ -161,7 +159,7 @@ func (s *Server) viewThumb(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	cache := revalidate
-	// Only the picture that was asked for may be kept: a later one has another address.
+	// Only the picture that was asked for may be cached: a later one has another address.
 	if r.URL.Query().Get("v") == hash {
 		cache = immutable
 	}
@@ -169,7 +167,6 @@ func (s *Server) viewThumb(w http.ResponseWriter, r *http.Request) {
 	s.file(w, r, types[".webp"], hash, data)
 }
 
-// thumb takes the picture of a frame as it is, or as it was after ?rev=.
 func (s *Server) thumb(r *http.Request, width int) (data []byte, hash string, err error) {
 	frame := r.PathValue("frame")
 	rev, err := strconv.Atoi(r.URL.Query().Get("rev"))

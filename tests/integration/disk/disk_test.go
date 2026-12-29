@@ -18,7 +18,6 @@ import (
 	"github.com/nemetoncollective/open-agentic-canvas/internal/infrastructure/disk"
 )
 
-// design is a design folder under test.
 type design struct {
 	t      *testing.T
 	root   string
@@ -37,14 +36,13 @@ func newDesign(t *testing.T) design {
 
 func (d design) path(name string) string { return filepath.Join(d.root, filepath.FromSlash(name)) }
 
-// put writes a file as another program would.
 func (d design) put(name, text string) {
 	d.t.Helper()
 	d.must(os.MkdirAll(filepath.Dir(d.path(name)), 0o755))
 	d.must(os.WriteFile(d.path(name), []byte(text), 0o644))
 }
 
-// replace saves a file at once, as editors do: a watcher never finds it half written.
+// A rename, as editors save, so that a watcher never finds the file half written.
 func (d design) replace(name, text string) {
 	d.t.Helper()
 	whole := filepath.Join(d.t.TempDir(), "whole")
@@ -222,7 +220,6 @@ func TestPaths_cannotLeaveTheFolder(t *testing.T) {
 	if files := d.load(); len(files) != 0 {
 		t.Errorf("loaded %v", files)
 	}
-	// Writing over a link replaces the link, not what it points to.
 	d.must(d.folder.Write(t.Context(), []workspace.Change{change("secret", "mine")}))
 	data, err := os.ReadFile(filepath.Join(outside, "secret"))
 	d.must(err)

@@ -1,5 +1,3 @@
-// One frame on the canvas: its box, its picture and, while live, its iframe.
-
 import { type HostCommand, hostMessage } from '../shared/messages.ts';
 import type { Point, Rect } from './camera.ts';
 import type { Frame } from './data.ts';
@@ -8,7 +6,6 @@ import type { LiveState } from './live.ts';
 import type { Marked } from './pointing.ts';
 import { type Picture, type PictureRequest, type PictureState, thumbUrl } from './thumbs.ts';
 
-/** A board that takes longer to answer than this is busy: the place alone has to do. */
 const ANSWER_MS = 600;
 
 const renderUrl = (id: string): string => `/render/${encodeURIComponent(id)}`;
@@ -19,7 +16,6 @@ export class FrameView implements PictureState {
   has: Picture | null = null;
   failed: string | null = null;
   live: LiveState | null = null;
-  /** A picture is on its way. */
   fetching = false;
   private picture: HTMLImageElement | null = null;
   private iframe: HTMLIFrameElement | null = null;
@@ -59,7 +55,7 @@ export class FrameView implements PictureState {
     style.height = `${String(height)}px`;
   }
 
-  /** Loads a picture and swaps it in once decoded, so the old one never flashes away. */
+  /** Decoded before it is swapped in, so the old one never flashes away. */
   async load(request: PictureRequest): Promise<void> {
     this.fetching = true;
     const image = new Image();
@@ -119,7 +115,6 @@ export class FrameView implements PictureState {
     if (this.live?.paused) this.send({ type: 'pause' });
   }
 
-  /** What is at a place of the board, or null while it does not run. */
   async ask(at: Point): Promise<Marked | null> {
     if (!this.ready) return null;
     const id = ++this.asked;
@@ -144,7 +139,6 @@ export class FrameView implements PictureState {
     this.iframe?.contentWindow?.postMessage(hostMessage(command), '*');
   }
 
-  /** Brings a live board to the new build without reloading it, or reloads it if that fails. */
   private async refresh(iframe: HTMLIFrameElement): Promise<void> {
     const hash = this.frame.hash;
     const html = this.ready ? await fetchBuild(this.frame.id) : null;

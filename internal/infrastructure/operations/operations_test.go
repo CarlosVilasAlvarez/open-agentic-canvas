@@ -37,7 +37,6 @@ type input struct {
 	Areas   []string           `json:"areas,omitempty" enum:"top,bottom"`
 }
 
-// echo returns what it was given.
 func echo() operations.Operation {
 	return operations.Define(operations.Operation{Name: "echo"}, func(_ context.Context, in input) (input, error) {
 		return in, nil

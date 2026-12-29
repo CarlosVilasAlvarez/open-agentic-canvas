@@ -10,7 +10,6 @@ import (
 	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/canvas"
 )
 
-// refusedStates says which of the frames set state that their board does not take.
 func refusedStates(now *workspace.Snapshot, frames []canvas.Frame) []Finding {
 	// An app.json that cannot be read is told as a file problem.
 	app, _ := now.App()
@@ -31,14 +30,12 @@ func refusedStates(now *workspace.Snapshot, frames []canvas.Frame) []Finding {
 }
 
 var (
-	quoted = regexp.MustCompile(`'[^']*'|"[^"]*"`)
-	// sharedRead is a use of a value of the state that boards share.
+	quoted     = regexp.MustCompile(`'[^']*'|"[^"]*"`)
 	sharedRead = regexp.MustCompile(`(?:^|[^\w.$])app\.([A-Za-z_]\w*)`)
 	// repeatsApp is a repeat that gives the name app a meaning of its own.
 	repeatsApp = regexp.MustCompile(`(?:^|,)\s*app\s*(?:,[^,]*)?\sin\s`)
 )
 
-// undeclaredShared reports the values of app that expressions read and app.json does not declare.
 func undeclaredShared(now *workspace.Snapshot, sheets []sheet) []Finding {
 	app, err := now.App()
 	if err != nil {

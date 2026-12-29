@@ -1,5 +1,4 @@
-// The checks, on plain data that facts.ts reads from the page. Each one is written to stay silent
-// in doubt: an agent acts on every line.
+// Each check stays silent in doubt: an agent acts on every line.
 import { contrast, hex } from './color.ts';
 import type { Painted } from './color.ts';
 import { circleMeets, contains, intersection, right, sameBox, shared, union } from './geometry.ts';
@@ -8,41 +7,37 @@ import type { Box, Moving, Problem, Severity } from './types.ts';
 export interface Fact {
   id: string;
   tag: string;
-  /** Index of the nearest element above that has an address, -1 for a root. */
+  /** -1 for a root. */
   parent: number;
   box: Box;
   textRects: Box[];
   visible: boolean;
   text: string;
   name: string;
-  /** A control a person operates. */
   interactive: boolean;
-  /** A form field, which needs a label. */
   field: boolean;
   disabled: boolean;
   /** A link inside a sentence. */
   inline: boolean;
   /** Nothing in it: no text, no children, no picture. */
   bare: boolean;
-  /** What a label adds to the area of a field. */
   labelBox?: Box;
   hasPlaceholder: boolean;
-  /** The surface it floats on: fixed bars, dialogs, painted absolute boxes. Empty for the page. */
+  /** The surface it floats on, '' for the page. */
   layer: string;
   positioned: boolean;
   fontSize: number;
   fontWeight: number;
   heading: number;
   paint?: Painted;
-  /** Set for a text that does not fit its own box. */
+  /** Text that does not fit its own box. */
   clip?: { axis: 'width' | 'height'; needs: number; has: number };
-  /** Set for content cut by an ancestor that hides what goes past it. */
+  /** Content cut by an ancestor that hides what goes past it. */
   cut?: { by: string; px: number; axis: 'width' | 'height' };
   brokenImage?: string;
   image: boolean;
-  /** In the bar with the navigation, which may use the whole width. */
   inBar: boolean;
-  /** What the ancestors that hide or scroll let through, absent when nothing does. */
+  /** What the ancestors that hide or scroll let through, absent when none does. */
   window?: Box;
 }
 
@@ -109,7 +104,6 @@ function pageOverflow({ width, scrollWidth, elements }: PageFacts): Problem[] {
 const isThing = (fact: Fact): boolean =>
   fact.visible && (fact.textRects.length > 0 || fact.interactive || fact.image);
 
-/** A control takes its whole box, a text only its lines; what is cut off takes no room. */
 function areas(fact: Fact): Box[] {
   const whole = fact.interactive || fact.image ? [fact.box] : fact.textRects;
   const { window: seen } = fact;
@@ -334,10 +328,8 @@ export function motionProblems(animations: readonly Moving[], honoured: boolean)
   );
 }
 
-/** The widest that the texts of a page may reach across a large monitor. */
 const WIDEST = 1920;
 
-/** A page whose texts go to both edges of a large monitor, with a hole between them. */
 export function spreads({ width, elements }: PageFacts): Problem[] {
   const lines = elements
     .filter((fact) => fact.visible && !fact.inBar)
@@ -364,13 +356,12 @@ export function spreads({ width, elements }: PageFacts): Problem[] {
   ];
 }
 
-/** 12 pt and 9 pt on paper, where a CSS pixel is 1/96 of an inch. */
+/** 12 pt and 9 pt, where a CSS pixel is 1/96 of an inch. */
 const PAPER_BODY = 16;
 const PAPER_SMALLEST = 12;
 
 const points = (size: number): string => `${String(Math.round(size * 7.5) / 10)} pt`;
 
-/** Text to print. It recommends one size for what is read in lines, once for the whole page. */
 export function smallPrint({ elements }: PageFacts): Problem[] {
   const written = elements.filter((fact) => fact.visible && fact.text !== '');
   const bySize = [...written].sort((a, b) => a.fontSize - b.fontSize);
@@ -408,7 +399,6 @@ export function smallPrint({ elements }: PageFacts): Problem[] {
 
 const PER_ELEMENT = [textClipped, cutContent, contrastOf, emptiness, labels, images, tiny];
 
-/** Everything wrong with the page, apart from motion. */
 export function judge(page: PageFacts, touch: boolean): Problem[] {
   return [
     ...pageOverflow(page),

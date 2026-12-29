@@ -21,16 +21,13 @@ const (
 
 var elementName = regexp.MustCompile(`^[A-Za-z0-9][\w-]*$`)
 
-// RenameInput renames something and what refers to it.
 type RenameInput struct {
 	Target string `json:"target" required:"true" doc:"board (cart), component (c-button), flow (flows/buy.json) or element (cart/pay)"`
 	To     string `json:"to" required:"true" doc:"the new name, without path: receipt, c-action or pay-now"`
 }
 
-// RenameOutput lists the files that changed.
 type RenameOutput = Output
 
-// Rename renames a board, component, flow or element and everything that refers to it.
 func (s *Service) Rename(ctx context.Context, in RenameInput) (RenameOutput, error) {
 	snapshot := s.workspace.Snapshot()
 	found, err := target.Resolve(snapshot, in.Target)
@@ -56,7 +53,6 @@ func (s *Service) Rename(ctx context.Context, in RenameInput) (RenameOutput, err
 	return out, err
 }
 
-// framesOf lists the frames of a board as the design is now.
 func (s *Service) framesOf(board string) []string {
 	current, err := s.workspace.Snapshot().Canvas()
 	if err != nil {
@@ -69,7 +65,6 @@ func (s *Service) framesOf(board string) []string {
 	return ids
 }
 
-// newName reads the name that a file of the kind gets, from a name or a path.
 func newName(b *batch, kind workspace.Kind, to string) (string, error) {
 	name := to
 	if kind == workspace.Components {
@@ -89,7 +84,6 @@ func newName(b *batch, kind workspace.Kind, to string) (string, error) {
 	return name, nil
 }
 
-// whole checks that a target names a whole board, component or flow, as rename and copy need.
 func whole(sent string, found target.Target) error {
 	if found.Kind == (workspace.Kind{}) {
 		return fault.Newf(fault.Invalid, codeRename, "%s is not a board, component, flow or element", sent).
@@ -122,7 +116,6 @@ func renameFile(b *batch, found target.Target, to string) error {
 	return nil
 }
 
-// referable refuses a rename when a file that may refer to the old name cannot be read.
 func referable(b *batch, found target.Target) error {
 	switch found.Kind {
 	case workspace.Boards:
@@ -133,7 +126,6 @@ func referable(b *batch, found target.Target) error {
 	return nil
 }
 
-// renameBoard updates the links, frames and flows that lead to a board.
 func renameBoard(b *batch, from, to string) error {
 	if err := relink(b, from, to); err != nil {
 		return err
@@ -156,7 +148,7 @@ func relink(b *batch, from, to string) error {
 	return nil
 }
 
-// reframe points the frames of a board to its new name and adds the ids that change to names.
+// reframe adds to names the frame ids that the rename changes.
 func reframe(b *batch, from string, names map[string]string) error {
 	current, err := b.snapshot.Canvas()
 	if err != nil {
@@ -177,9 +169,7 @@ func reframe(b *batch, from string, names map[string]string) error {
 	return nil
 }
 
-// redirect updates where flows start, go and expect to be. A flow starts at a board or a frame,
-// but only a board can be gone to or expected: the rest are elements, as is whatever is expected
-// to say a text.
+// A flow starts at a board or frame, but go and expect name only boards; an expect with text names an element.
 func redirect(b *batch, from string, names map[string]string) {
 	board := map[string]string{from: names[from]}
 	b.eachFlow(func(flow *jsonfile.Object) bool {
@@ -195,7 +185,6 @@ func redirect(b *batch, from string, names map[string]string) {
 	})
 }
 
-// renameTags renames the instances of a component.
 func renameTags(b *batch, from, to string) error {
 	for _, path := range b.sources() {
 		if err := b.edit(path, tagEdits(path, b.text(path), from, to)); err != nil {
@@ -205,7 +194,6 @@ func renameTags(b *batch, from, to string) error {
 	return nil
 }
 
-// tagEdits renames the open and close tags of a file that can be read.
 func tagEdits(path, text, from, to string) []markup.Edit {
 	doc, err := markup.Parse(path, text)
 	if err != nil {
@@ -225,7 +213,6 @@ func tagEdits(path, text, from, to string) []markup.Edit {
 	return edits
 }
 
-// renameElement gives an element a new data-id and updates the actions and flows that use it.
 func renameElement(b *batch, found target.Target, to string) error {
 	parsed, _, err := found.File(b.snapshot)
 	if err != nil {
@@ -254,7 +241,6 @@ func renameElement(b *batch, found target.Target, to string) error {
 	return renameSteps(b, elementRename{b.snapshot, found, from, to, instancesOf(b.snapshot)})
 }
 
-// renameSteps updates the steps of flows that act on the element.
 func renameSteps(b *batch, renamed elementRename) error {
 	c, err := b.snapshot.Canvas()
 	if err != nil {
@@ -278,7 +264,6 @@ func renameSteps(b *batch, renamed elementRename) error {
 	return nil
 }
 
-// freeElement refuses a name that another element has or that is not one.
 func freeElement(parsed target.Source, node *markup.Node, to string) error {
 	if other, taken := parsed.Element(to); taken && other != node {
 		return fault.Newf(fault.Conflict, codeExists, "there is already an element %q", to).

@@ -5,9 +5,8 @@ import (
 	"go/types"
 )
 
-// width counts the values a function exchanges with its caller: parameters and results, without
-// the context and the error that every function carries. A struct private to the package does not
-// hide what travels inside it: it counts as the fields the function uses, also as the receiver.
+// Parameters and results, except context and error. A struct private to the package counts as the
+// fields the function uses, also as the receiver.
 func width(info *types.Info, declared *ast.FuncDecl, object *types.Func) int {
 	signature := object.Signature()
 	fields := usedFields(info, declared.Body)
@@ -46,7 +45,6 @@ func isPrivateStruct(v *types.Var) bool {
 	return ok
 }
 
-// usedFields counts the different fields the body reads or writes of each variable.
 func usedFields(info *types.Info, body *ast.BlockStmt) map[types.Object]int {
 	type access struct{ holder, field types.Object }
 	seen := map[access]bool{}

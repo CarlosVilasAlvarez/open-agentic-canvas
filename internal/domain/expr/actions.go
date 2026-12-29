@@ -1,12 +1,10 @@
 package expr
 
-// Action is one statement of a data-on-* attribute.
 type Action struct {
 	// Do is "set" or the name of the function.
-	Do string
-	// Path is what set, toggle, push and remove change.
+	Do   string
 	Path string
-	// Value is what set assigns.
+	// Value is nil except for "set".
 	Value *Expr
 	// Args are the arguments of a function, the path included.
 	Args []*Expr
@@ -30,7 +28,6 @@ var actions = map[string]signature{
 	"stop":   {1, 1, false},
 }
 
-// Literal returns argument i when it is a string literal.
 func (a Action) Literal(i int) (string, bool) {
 	if i < 0 || i >= len(a.Args) {
 		return "", false
@@ -43,7 +40,6 @@ func (a Action) Literal(i int) (string, bool) {
 	return s, ok
 }
 
-// ParseActions reads statements separated by semicolons.
 func ParseActions(source string) ([]Action, error) {
 	p, err := newParser(source)
 	if err != nil {
@@ -78,7 +74,6 @@ func (p *parser) action() (Action, error) {
 	return p.assignment(first)
 }
 
-// assignment reads the rest of "path = value", its first name consumed.
 func (p *parser) assignment(first token) (Action, error) {
 	if _, err := p.path(variable(first.value)); err != nil {
 		return Action{}, err

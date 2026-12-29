@@ -21,7 +21,7 @@ const (
 	codeSize    = "adopt.size"
 )
 
-// Bounds of the search: far beyond a theme, they only stop generated output.
+// Far beyond any theme; these only stop generated output.
 const (
 	maxSheets    = 200
 	maxImports   = 50
@@ -30,10 +30,8 @@ const (
 	listedOthers = 5
 )
 
-// file is one source of the look.
 type file struct{ path, text string }
 
-// sources are the files that say what the project looks like.
 type sources struct {
 	sheets, configs, designs []file
 	notes                    []string
@@ -46,7 +44,6 @@ var (
 	designName     = regexp.MustCompile(`(tokens[^/]*|\.tokens)\.json$`)
 )
 
-// sources reads the files that were named, or finds them.
 func (s *Service) sources(ctx context.Context, files, from []string) (sources, error) {
 	r := &reader{ctx: ctx, project: s.project, listed: map[string]bool{}}
 	for _, name := range files {
@@ -58,14 +55,12 @@ func (s *Service) sources(ctx context.Context, files, from []string) (sources, e
 	return r.find(files), nil
 }
 
-// reader reads source files and follows what they import.
 type reader struct {
 	ctx     context.Context
 	project Project
 	listed  map[string]bool
 }
 
-// load reads a file of the project that is no larger than a theme.
 func (r *reader) load(name string) (string, error) {
 	data, err := r.project.ReadProject(r.ctx, name)
 	if err != nil {
@@ -79,13 +74,13 @@ func (r *reader) load(name string) (string, error) {
 	return string(data), nil
 }
 
-// read is load for a file found by searching, which is passed over when it cannot be taken.
+// A file found by searching is skipped when it cannot be loaded.
 func (r *reader) read(name string) (string, bool) {
 	text, err := r.load(name)
 	return text, err == nil
 }
 
-// closure is a style sheet after the local ones it imports, as CSS applies them.
+// Imports come first, in CSS cascade order.
 func (r *reader) closure(entry file, seen map[string]bool) []file {
 	seen[entry.path] = true
 	var all []file
@@ -114,7 +109,6 @@ func (r *reader) named(from []string) (sources, error) {
 	return out, nil
 }
 
-// asked reads a file that was named.
 func (r *reader) asked(asked string) (file, error) {
 	name := path.Clean(asked)
 	if !filepath.IsLocal(name) {
@@ -129,10 +123,8 @@ func (r *reader) asked(asked string) (file, error) {
 	return file{name, text}, err
 }
 
-// readable are the extensions of the files that can be named.
 var readable = []string{".css", ".js", ".cjs", ".mjs", ".ts", ".json"}
 
-// take puts a named file where its extension says.
 func (s *sources) take(r *reader, f file, seen map[string]bool) {
 	switch path.Ext(f.path) {
 	case ".css":
@@ -146,7 +138,6 @@ func (s *sources) take(r *reader, f file, seen map[string]bool) {
 	}
 }
 
-// candidate is a style sheet that may be the theme, with what it imports.
 type candidate struct {
 	path      string
 	files     []file
@@ -165,7 +156,6 @@ func (r *reader) candidate(entry file) (candidate, bool) {
 	return c, c.tailwind || c.variables > 0
 }
 
-// better ranks the theme first: it has variables, it is Tailwind's, and it has the most.
 func better(a, b candidate) int {
 	return cmp.Or(
 		compare(b.variables > 0, a.variables > 0), compare(b.tailwind, a.tailwind),
@@ -174,7 +164,6 @@ func better(a, b candidate) int {
 	)
 }
 
-// compare orders false before true.
 func compare(a, b bool) int {
 	switch {
 	case a == b:
@@ -222,7 +211,6 @@ func (r *reader) find(files []string) sources {
 	return out
 }
 
-// leftOut names the style sheets with variables that are not part of the chosen theme.
 func (s *sources) leftOut(found []candidate) {
 	taken := map[string]bool{}
 	for _, f := range s.sheets {
@@ -243,7 +231,6 @@ func (s *sources) leftOut(found []candidate) {
 	}
 }
 
-// shared counts the folders that two paths have in common.
 func shared(a, b string) int {
 	x, y := strings.Split(path.Dir(a), "/"), strings.Split(path.Dir(b), "/")
 	n := 0
@@ -253,7 +240,6 @@ func shared(a, b string) int {
 	return n
 }
 
-// takeConfig adds the Tailwind configuration closest to the theme.
 func (s *sources) takeConfig(r *reader, files []string, theme string) {
 	var configs []string
 	for _, name := range files {
@@ -279,7 +265,7 @@ func (s *sources) takeConfig(r *reader, files []string, theme string) {
 	}
 }
 
-// ignoresConfig tells a Tailwind 4 theme, which only reads a configuration it names.
+// Tailwind 4 reads a configuration only when a sheet names it with @config.
 func (s *sources) ignoresConfig() bool {
 	version4 := false
 	for _, f := range s.sheets {

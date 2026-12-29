@@ -1,5 +1,4 @@
-// The world: section headings and frames. It decides what is in the document, what is loaded and
-// what is live, from the camera alone, without ever reading layout.
+// What is mounted is decided from the camera alone, without ever reading layout.
 
 import type { Camera, Size } from './camera.ts';
 import type { Page, Section } from './data.ts';
@@ -12,7 +11,6 @@ import { framesOf } from './model.ts';
 import { pictureRequests } from './thumbs.ts';
 import { see, type Seen } from './visibility.ts';
 
-/** Above this many frames, only those near the screen stay in the document. */
 const WINDOW_ABOVE = 60;
 /** Pictures asked for at once, which leaves connections free for live frames. */
 const MAX_LOADING = 4;
@@ -28,14 +26,13 @@ export class Stage {
   constructor(
     private readonly world: HTMLElement,
     labelRoot: HTMLElement,
-    /** Something finished that may call for another survey. */
     private readonly changed: () => void,
     choose: (frame: string) => void,
   ) {
     this.labels = new Labels(labelRoot, choose);
   }
 
-  /** Reconciles by id with the page to show: iframes of frames that stay are not remounted. */
+  /** Iframes of frames that stay are not remounted, which would reload them. */
   show(page: Page | undefined, chosenIn: (section: string) => string | undefined): void {
     this.layout = layoutPage(page?.sections ?? []);
     const frames = page === undefined ? [] : framesOf(page);
@@ -70,14 +67,12 @@ export class Stage {
     return this.layout.frames.find((frame) => frame.id === id);
   }
 
-  /** One animation frame's worth of work: two transforms and the labels. */
   paint(camera: Camera): void {
     const { x, y, zoom } = camera;
     this.world.style.transform = `translate3d(${String(x)}px, ${String(y)}px, 0) scale(${String(zoom)})`;
     this.labels.paint(camera, this.layout.frames, this.near);
   }
 
-  /** Releases the active frame and, if the given one is running, makes it the active one. */
   activate(id: string | null, zoom: number): boolean {
     if (this.active !== null) this.views.get(this.active)?.box.classList.remove('active');
     const view = id === null ? undefined : this.views.get(id);
@@ -93,7 +88,6 @@ export class Stage {
     if (this.labels.setHot(id)) this.changed();
   }
 
-  /** Returns when an off-screen iframe is next due to be dropped, or null. */
   survey(camera: Camera, viewport: Size, still: boolean): number | null {
     const seen = see(this.layout.frames, camera, viewport);
     this.window(seen);
@@ -150,7 +144,6 @@ export class Stage {
   }
 }
 
-/** The frames to choose from, each with whether it is the chosen one. */
 function choicesOf(
   sections: readonly Section[],
   chosenIn: (section: string) => string | undefined,

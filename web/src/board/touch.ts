@@ -1,10 +1,8 @@
-// Makes a mouse work like a finger on boards the size of a phone or tablet: no scroll bars, and
-// dragging scrolls, with a throw at the end. Real touches keep the browser's own scrolling.
+// Makes a mouse scroll like a finger. Real touches keep the browser's own scrolling.
 import type { Clock } from '../shared/clock.ts';
 import { Finger } from './finger.ts';
 import { decay, type Sample, speedOf } from './throw.ts';
 
-/** How far the mouse moves before a press becomes a drag. */
 const SLACK = 6;
 
 const LOOK = `
@@ -12,7 +10,6 @@ const LOOK = `
 html { user-select: none; -webkit-user-select: none; }
 input, textarea, [contenteditable] { user-select: text; -webkit-user-select: text; }`;
 
-/** What a drag has to leave alone: they use it themselves. */
 const OWN_DRAG = 'input, textarea, select, [contenteditable], [draggable="true"]';
 
 type Axis = 'x' | 'y';
@@ -25,12 +22,11 @@ interface Drag {
   readonly from: Element;
   readonly start: Point;
   axis: Axis;
-  /** The box that moves, once it is known that this is a drag. */
+  /** Null until the press is known to be a drag. */
   box: Element | null;
   samples: Sample[];
 }
 
-/** What each axis is called in the DOM. */
 const AXES = {
   x: {
     at: 'scrollLeft',
@@ -38,7 +34,7 @@ const AXES = {
     whole: 'scrollWidth',
     overflow: 'overflowX',
     side: 'left',
-    /** The values of `touch-action` that keep the browser from scrolling this way. */
+    /** The values of `touch-action` that forbid this axis. */
     refusals: ['none', 'pan-y'],
   },
   y: {
@@ -51,20 +47,17 @@ const AXES = {
   },
 } as const;
 
-/** Whether a box has somewhere to go. `delta` is how far the content would scroll. */
 function canScroll(box: Element, axis: Axis, delta: number): boolean {
   const { at, seen, whole } = AXES[axis];
   return delta < 0 ? box[at] > 0 : box[at] + box[seen] < box[whole] - 1;
 }
 
-/** The element and what holds it, from the inside out. The page itself is the last. */
 function* boxesAround(element: Element): Generator<Element> {
   for (let box: Element | null = element; box !== null; box = box.parentElement) {
     yield box;
   }
 }
 
-/** The closest box that can move that way, as with a finger. */
 function boxFor(from: Element, axis: Axis, delta: number): Element | null {
   const { overflow, refusals } = AXES[axis];
   const boxes = [...boxesAround(from)];
@@ -83,7 +76,7 @@ function moveBy(box: Element, axis: Axis, delta: number): void {
 export class Touch {
   readonly #clock: Clock;
   #drag: Drag | null = null;
-  /** The throw under way. Another press stops it. */
+  /** Counts throws, so that a new press stops the one under way. */
   #throw = 0;
   #finger: Finger | null = null;
 
@@ -139,7 +132,6 @@ export class Touch {
     drag.samples = [...drag.samples.slice(-9), { at, time: event.timeStamp }];
   };
 
-  /** Turns a press into a drag when it has gone far enough and something can move. */
   #begin(drag: Drag, event: PointerEvent): boolean {
     const now = pointOf(event);
     const moved: Point = { x: now.x - drag.start.x, y: now.y - drag.start.y };
@@ -152,7 +144,6 @@ export class Touch {
       this.#drag = null;
       return false;
     }
-    // Keeps the drag alive outside the screen.
     drag.from.setPointerCapture(event.pointerId);
     return true;
   }
@@ -168,7 +159,6 @@ export class Touch {
     void this.#fling(drag.box, drag.axis, -speedOf(drag.samples, event.timeStamp));
   };
 
-  /** A drag that ends over a button does not press it. */
   #swallowClick(): void {
     const swallow = (event: Event): void => {
       event.preventDefault();

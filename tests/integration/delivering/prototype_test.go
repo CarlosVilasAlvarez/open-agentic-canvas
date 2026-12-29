@@ -13,7 +13,6 @@ import (
 	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/fault"
 )
 
-// bakery is the design of the example, as files of a project.
 func bakery(t *testing.T) map[string]string {
 	t.Helper()
 	files := map[string]string{}
@@ -32,7 +31,6 @@ func bakery(t *testing.T) map[string]string {
 	return files
 }
 
-// look waits, inside the page, for what the player shows to be so.
 const look = `const until = async (what) => {
 	for (let i = 0; i < 800; i++) {
 		if (what()) return true;
@@ -43,8 +41,6 @@ const look = `const until = async (what) => {
 const front = () => [...document.querySelectorAll('.screen:not(.waiting):not(.resting) iframe')].at(-1);
 const shows = (title) => front()?.title === title && document.querySelectorAll('.screen.waiting').length === 0;`
 
-// played opens an exported file from disk, does what the script says and fails on any problem of
-// the page: a request that fails or is refused is one of them.
 func played(t *testing.T, h *harness, file, script string) {
 	t.Helper()
 	page, err := h.browser.Open(h.context(), ports.PageSpec{URL: "file://" + h.root + "/" + file, Width: 1280, Height: 800})

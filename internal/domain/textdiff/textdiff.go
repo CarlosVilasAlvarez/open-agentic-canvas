@@ -27,7 +27,7 @@ type line struct {
 	text string
 }
 
-// Unified is the unified diff of two texts with three lines of context, empty when they are equal.
+// Unified returns "" when the texts are equal.
 func Unified(name, before, after string) string {
 	if before == after {
 		return ""
@@ -47,7 +47,6 @@ func splitLines(s string) []string {
 	return lines
 }
 
-// common counts the lines two texts start with alike.
 func common(a, b []string) int {
 	n := 0
 	for n < len(a) && n < len(b) && a[n] == b[n] {
@@ -56,7 +55,6 @@ func common(a, b []string) int {
 	return n
 }
 
-// diff trims what both texts share at their ends and compares the middle.
 func diff(a, b []string) []line {
 	prefix := common(a, b)
 	suffix := 0
@@ -84,14 +82,12 @@ func myers(a, b []string) []line {
 	return appendLines(appendLines(nil, removal, a), insert, b)
 }
 
-// comesDown tells, for Myers' algorithm, whether the best path to diagonal k at distance d
-// arrives by an insertion. v holds the furthest x reached on each diagonal k = x - y.
+// Myers: v holds the furthest x on each diagonal k = x - y.
 func comesDown(v []int, center, k, d int) bool {
 	return k == -d || k != d && v[center+k-1] < v[center+k+1]
 }
 
-// explore follows paths of growing edit distance until one reaches the end. trace[d] holds the
-// diagonals -d..d as they stood before step d; it is nil when the texts are too far apart.
+// trace[d] holds the diagonals -d..d as they were before step d; nil when the texts are too far apart.
 func explore(a, b []string) (trace [][]int) {
 	limit := min(len(a)+len(b), maxDistance)
 	v := make([]int, 2*limit+3)
@@ -113,7 +109,6 @@ func explore(a, b []string) (trace [][]int) {
 	return nil
 }
 
-// backtrack walks the trace from the end to the start and returns the lines in order.
 func backtrack(a, b []string, trace [][]int) []line {
 	var lines []line
 	x, k := len(a), len(a)-len(b)
@@ -152,7 +147,6 @@ type writer struct {
 	oldLine, newLine int
 }
 
-// hunks writes each group of changes that are close enough to share their context.
 func (w *writer) hunks() {
 	done := 0
 	for first := w.nextChange(0); first < len(w.lines); {
@@ -190,7 +184,6 @@ func (w *writer) hunk(lines []line) {
 	w.newLine += news
 }
 
-// count says how many lines of each text the lines cover.
 func count(lines []line) (olds, news int) {
 	for _, l := range lines {
 		if l.op != insert {
@@ -211,7 +204,7 @@ func (w *writer) line(l line) {
 	}
 }
 
-// span writes a hunk range as GNU diff does, given the lines that come before it.
+// A hunk range as GNU diff writes it; before counts the lines ahead of it.
 func span(before, count int) string {
 	switch count {
 	case 0:

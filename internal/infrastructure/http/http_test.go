@@ -82,7 +82,6 @@ func (t *thumbs) Height(*workspace.Document) (int, bool) { return 1234, true }
 func (t *thumbs) Watch()                                 {}
 func (t *thumbs) OnHeight(f func(string, int))           { t.measured = f }
 
-// board of notes: it keeps what is left on it.
 type notes struct{ left []noting.Note }
 
 func (n *notes) All() []noting.Note { return n.left }
@@ -333,7 +332,6 @@ func TestServer_sharesWithAnOpaqueOriginOnlyWhatCannotBeReadOrIsAMask(t *testing
 	}
 }
 
-// events reads a stream of server-sent events.
 type events struct {
 	lines *bufio.Scanner
 }
@@ -353,7 +351,7 @@ func (e *events) next(t *testing.T) (name, data string) {
 	return "", ""
 }
 
-// pipe is a response writer whose flushed bytes can be read while the handler runs.
+// A ResponseRecorder cannot be read while the handler runs.
 type pipe struct {
 	*io.PipeWriter
 	header http.Header

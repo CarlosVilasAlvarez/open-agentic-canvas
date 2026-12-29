@@ -4,27 +4,23 @@ package stylesheet
 
 import "strings"
 
-// Declaration is one property of a rule.
 type Declaration struct {
-	// Selector joins nested selectors with " ", or puts the outer one where "&" stands.
+	// Nested selectors joined with " ", or the outer one put where "&" stands.
 	Selector string
-	// AtRule is the at-rules around the declaration, such as "@media (min-width: 700px)", nested
-	// ones joined with " ".
+	// Nested at-rules are joined with " ".
 	AtRule   string
 	Property string
 	Value    string
-	// Offset is where the property starts in the css.
+	// Byte offset of the property.
 	Offset int
 }
 
-// Scan lists the declarations of a stylesheet in order.
 func Scan(css string) []Declaration {
 	s := newScanner(css)
 	s.run()
 	return s.declarations
 }
 
-// ScanInline lists the declarations of the content of a style attribute.
 func ScanInline(style string) []Declaration {
 	s := newScanner(style)
 	s.blocks = []block{{}}
@@ -32,7 +28,6 @@ func ScanInline(style string) []Declaration {
 	return s.declarations
 }
 
-// MediaQueries lists the distinct preludes of @media and @container in order.
 func MediaQueries(css string) []string {
 	var found distinct
 	for _, prelude := range preludes(css) {
@@ -49,7 +44,6 @@ func preludes(css string) []string {
 	return s.preludes
 }
 
-// atRule splits "@media screen" into its name in lowercase and what follows.
 func atRule(prelude string) (name, rest string) {
 	if !strings.HasPrefix(prelude, "@") {
 		return "", ""
@@ -78,16 +72,14 @@ func (d *distinct) add(value string) {
 	}
 }
 
-// block is what surrounds the declarations between two braces.
 type block struct {
 	selector, atRule string
 	inKeyframes      bool
 }
 
-// maxPrelude is far beyond any design: nested "&" doubles a selector at every level.
+// Far beyond any design: nested "&" doubles a selector at every level.
 const maxPrelude = 4096
 
-// bounded returns longer, or kept when longer would pass the limit.
 func bounded(kept string, length int, longer func() string) string {
 	if length > maxPrelude {
 		return kept
@@ -96,7 +88,7 @@ func bounded(kept string, length int, longer func() string) string {
 }
 
 type scanner struct {
-	// css has its comments blanked, so offsets are those of the original.
+	// Comments are blanked, so offsets are those of the original.
 	css          string
 	blocks       []block
 	declarations []Declaration
@@ -107,13 +99,11 @@ func newScanner(css string) *scanner {
 	return &scanner{css: blankComments(css)}
 }
 
-// piece is the text that ends in one of "{", ";" or "}".
 type piece struct {
 	start, end int
 	terminator byte
 }
 
-// pieces cuts a stylesheet at the braces and semicolons that are not inside strings or brackets.
 func pieces(css string) []piece {
 	var found []piece
 	start, depth := 0, 0
@@ -205,8 +195,7 @@ func (s *scanner) declaration(start, end int) {
 	})
 }
 
-// stringEnd returns the offset after the string that opens at i. An unterminated string ends at
-// the end of its line, as in browsers.
+// An unterminated string ends at the end of its line, as in browsers.
 func stringEnd(css string, i int) int {
 	for j := i + 1; j < len(css); j++ {
 		switch css[j] {
@@ -221,7 +210,6 @@ func stringEnd(css string, i int) int {
 	return len(css)
 }
 
-// blankComments replaces every comment with spaces.
 func blankComments(css string) string {
 	if !strings.Contains(css, "/*") {
 		return css

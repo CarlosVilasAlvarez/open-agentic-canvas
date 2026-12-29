@@ -3,7 +3,7 @@ import { Scanner } from './scanner.ts';
 import { equal, format, member, tidy, toNumber, truthy } from './values.ts';
 import type { Value } from './values.ts';
 
-/** Looks a root name up. A missing name is null. */
+/** A missing name is null. */
 export type Environment = (name: string) => Value;
 export type Expression = (environment: Environment) => Value;
 
@@ -29,7 +29,7 @@ const plus: Binary = (a, b) =>
     ? format(a) + format(b)
     : tidy(toNumber(a) + toNumber(b));
 
-/** The binary operators from the loosest to the tightest. */
+/** From the loosest to the tightest. */
 const LEVELS: Readonly<Record<string, Binary>>[] = [
   { '==': equal, '!=': (a, b) => !equal(a, b) },
   {
@@ -57,7 +57,6 @@ export function parseExpression(source: string): Expression {
   return expression;
 }
 
-/** Reads one expression and leaves the scanner after it. */
 export function readExpression(scanner: Scanner): Expression {
   const test = readOr(scanner);
   if (scanner.accept('?') === null) {
@@ -173,7 +172,6 @@ function readCall(scanner: Scanner, name: string): Expression {
   return (environment) => known.call(...args.map((argument) => argument(environment)));
 }
 
-/** Reads `a, b)` after an opening parenthesis. */
 export function readArguments(scanner: Scanner): Expression[] {
   const args: Expression[] = [];
   if (scanner.accept(')') !== null) {
@@ -190,7 +188,6 @@ export function readArguments(scanner: Scanner): Expression[] {
 const NAME = String.raw`([\p{L}_$][\p{L}\p{N}_$]*)`;
 const REPEAT = new RegExp(String.raw`^\s*${NAME}(?:\s*,\s*${NAME})?(?:\s+|\s*,\s*)in\b(.*)$`, 'su');
 
-/** Takes `item, index in list` apart, the list still as written. Null when it is not that. */
 export function readRepeatHead(
   source: string,
 ): { item: string; index: string | null; list: string } | null {
@@ -198,12 +195,10 @@ export function readRepeatHead(
   return item === undefined || list === undefined ? null : { item, index: index ?? null, list };
 }
 
-/** A piece of text around or inside `{{ }}`. */
 export type Segment = string | { readonly source: string; readonly expression: Expression };
 
 const HOLE = /\{\{((?:'(?:\\.|[^'\\])*'|"(?:\\.|[^"\\])*"|(?!\}\})[\s\S])*)\}\}/g;
 
-/** Splits `Total {{qty}}` into its text and its expressions. */
 export function parseHoles(text: string): Segment[] {
   const segments: Segment[] = [];
   let from = 0;

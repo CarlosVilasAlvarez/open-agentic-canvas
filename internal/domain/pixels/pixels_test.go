@@ -6,7 +6,6 @@ import (
 	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/pixels"
 )
 
-// picture is white with black rectangles.
 func picture(width, height int, black ...pixels.Rect) pixels.Image {
 	img := pixels.New(width, height)
 	for i := range img.Pix {

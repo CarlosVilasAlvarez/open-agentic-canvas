@@ -17,10 +17,9 @@ const (
 	codeNote    = "note.syntax"
 )
 
-// maxNote is several times the longest note: they also come from other computers.
+// Several times the longest note; notes also come from other computers.
 const maxNote = 64 << 10
 
-// noted refuses when this server keeps no notes.
 func (s *Server) noted(w http.ResponseWriter) bool {
 	if s.deps.Notes == nil {
 		s.fail(w, fault.New(fault.Unavailable, codeNoNotes, "this server keeps no notes", ""))
@@ -72,7 +71,6 @@ type viewHistory struct {
 	Looks []viewLook `json:"looks"`
 }
 
-// viewLook is how the frame was from a revision on.
 type viewLook struct {
 	Rev     int       `json:"rev"`
 	Time    time.Time `json:"time"`

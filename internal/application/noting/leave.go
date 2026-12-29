@@ -22,13 +22,11 @@ const (
 )
 
 const (
-	longestText = 2000
-	mostNotes   = 500
-	// longestAddress is well above any real address of an element.
+	longestText    = 2000
+	mostNotes      = 500
 	longestAddress = 300
 )
 
-// Left is what the person leaves on the canvas.
 type Left struct {
 	Kind    string  `json:"kind"`
 	Frame   string  `json:"frame"`
@@ -39,7 +37,6 @@ type Left struct {
 	Rev     int     `json:"rev"`
 }
 
-// Leave keeps what the person says.
 func (s *Service) Leave(ctx context.Context, left Left) (Note, error) {
 	now := s.deps.Design.Snapshot()
 	note, err := noteOf(now, left)
@@ -68,7 +65,6 @@ func (s *Service) Leave(ctx context.Context, left Left) (Note, error) {
 	return note, nil
 }
 
-// Remove forgets a note.
 func (s *Service) Remove(ctx context.Context, id int) error {
 	return s.change(ctx, func(notes []Note) ([]Note, error) {
 		at := slices.IndexFunc(notes, func(n Note) bool { return n.ID == id })
@@ -83,7 +79,6 @@ func missing(id int) error {
 	return fault.Newf(fault.NotFound, codeMissing, "there is no note %d", id).WithFix("notes lists them")
 }
 
-// announce wakes whoever waits for a note.
 func (s *Service) announce() {
 	s.mutex.Lock()
 	defer s.mutex.Unlock()
@@ -91,8 +86,6 @@ func (s *Service) announce() {
 	s.arrived = make(chan struct{})
 }
 
-// replaces says whether a note takes the place of an earlier one: a person who chooses or wants to
-// go back again has changed their mind.
 func (n Note) replaces(old Note) bool {
 	if old.Done || old.Kind != n.Kind {
 		return false
@@ -100,8 +93,7 @@ func (n Note) replaces(old Note) bool {
 	return n.Kind == Choice && old.Section == n.Section || n.Kind == Return && old.Frame == n.Frame
 }
 
-// noteOf checks what was left. It comes from a page anyone who sees the canvas can use, so only
-// what makes sense gets to the agent.
+// Anyone who can see the canvas can send this, so only what makes sense reaches the agent.
 func noteOf(now *workspace.Snapshot, left Left) (Note, error) {
 	c, err := now.Canvas()
 	if err != nil {
@@ -120,7 +112,6 @@ func noteOf(now *workspace.Snapshot, left Left) (Note, error) {
 	return note, err
 }
 
-// kinds fill in what each kind of note needs, or say what is missing.
 var kinds = map[string]func(note *Note, now *workspace.Snapshot, c *canvas.Canvas, left Left) error{
 	Comment: func(note *Note, now *workspace.Snapshot, c *canvas.Canvas, left Left) error {
 		if note.Text == "" {
@@ -151,7 +142,7 @@ const farthest = 40000
 
 func inside(at float64) float64 { return math.Round(min(max(at, 0), farthest)) }
 
-// plain cuts a text to its limit and takes out what could move the cursor of a terminal.
+// plain strips control characters, which could drive a terminal.
 func plain(text string) string {
 	text = strings.Map(func(r rune) rune {
 		// The joiners hold together an emoji of several, and the letters of Persian and Hindi.
@@ -180,7 +171,6 @@ func choosing(c *canvas.Canvas, frame string) (section string, asks bool) {
 	return "", false
 }
 
-// addressIn returns the address when it is one of the board, else nothing.
 func addressIn(now *workspace.Snapshot, name, address string) string {
 	if address == "" || len(address) > longestAddress {
 		return ""
@@ -199,8 +189,6 @@ func addressIn(now *workspace.Snapshot, name, address string) string {
 	return ""
 }
 
-// elementAt finds the smallest element that is shown at the place of a note. Without a browser
-// the note keeps only its position.
 func (s *Service) elementAt(ctx context.Context, note Note) string {
 	if s.deps.Boxes == nil {
 		return ""

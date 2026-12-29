@@ -16,8 +16,7 @@ const (
 	codeTooDeep         = "expr.too_deep"
 )
 
-// Far beyond any design: they bound the recursion of parsing and evaluating, which would
-// otherwise end the process.
+// They bound the recursion of parsing and evaluating; a stack overflow would end the process.
 const (
 	maxTokens  = 10_000
 	maxNesting = 200

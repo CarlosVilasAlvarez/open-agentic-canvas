@@ -2,7 +2,6 @@ package stylesheet
 
 import "strings"
 
-// URLs lists the targets of url(...) and @import "..." in order.
 func URLs(css string) []string {
 	css = blankComments(css)
 	var found []string
@@ -45,7 +44,6 @@ func startsURL(css string, i int) bool {
 	return (css[i] == 'u' || css[i] == 'U') && hasPrefixFold(css[i:], "url(") && (i == 0 || !isNameByte(css[i-1]))
 }
 
-// urlEnd returns the offset after the ")" that closes the url( starting at i.
 func urlEnd(css string, i int) int {
 	for j := i + len("url("); j < len(css); j++ {
 		switch css[j] {

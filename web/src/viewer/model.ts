@@ -1,5 +1,3 @@
-// Pure queries and updates over the canvas document.
-
 import type { Canvas, Frame, FrameChange, Page } from './data.ts';
 
 export function framesOf(page: Page): Frame[] {
@@ -14,13 +12,11 @@ export function findFrame(canvas: Canvas, frameId: string): Frame | undefined {
   return canvas.pages.flatMap(framesOf).find((frame) => frame.id === frameId);
 }
 
-/** The frame that shows a board: one on the preferred page if there is one, else the first. */
 export function frameOfBoard(canvas: Canvas, board: string, pageId: string): Frame | undefined {
   const preferred = canvas.pages.filter((page) => page.id === pageId);
   return [...preferred, ...canvas.pages].flatMap(framesOf).find((frame) => frame.board === board);
 }
 
-/** The canvas with the reported hashes and, for auto-height frames, heights applied. */
 export function applyChanges(canvas: Canvas, changes: readonly FrameChange[]): Canvas {
   const byId = new Map(changes.map((change) => [change.id, change]));
   const apply = (frame: Frame): Frame => {

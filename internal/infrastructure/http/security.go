@@ -23,13 +23,11 @@ const (
 
 const maxBody = 32 << 20
 
-// tailnet ends the names of the computers in a Tailscale network. `tailscale serve` passes them on.
-// No site can make such a name resolve to this computer, so it is safe to answer to them.
+// Suffix of Tailscale names, which `tailscale serve` passes on. No site can make one resolve here.
 const tailnet = ".ts.net"
 
-// guard keeps out other sites: a page on the internet can reach a local server, by its address or
-// by a name that resolves to it, and it must get nothing. People in the same tailnet may look and
-// leave notes, and nothing else: the operations are for agents on this computer.
+// A web page can reach a local server, by address or DNS rebinding, and must get nothing. The
+// tailnet may look and leave notes; the operations are for agents on this computer.
 func (s *Server) guard(next http.Handler) http.Handler {
 	port := strconv.Itoa(s.deps.Port)
 	d := door{token: s.deps.Token}
@@ -49,20 +47,18 @@ func (s *Server) guard(next http.Handler) http.Handler {
 	})
 }
 
-// door is what a request is judged against.
 type door struct {
 	hosts, origins []string
 	token          string
 }
 
-// rule is one way of being turned away.
 type rule struct {
 	status        int
 	refusal       *fault.Error
 	brokenByThose func(d door, r *http.Request) bool
 }
 
-// rules are tried in order.
+// The first rule broken answers, so the order matters.
 var rules = []rule{
 	{http.StatusForbidden, fault.New(fault.Invalid, codeHost,
 		"this server only answers to its local address", "Use the address that `oac open` prints"),
@@ -94,7 +90,6 @@ var rules = []rule{
 		}},
 }
 
-// judge returns the rule that a request breaks, nil when it breaks none.
 func (d door) judge(r *http.Request) *rule {
 	for i := range rules {
 		if rules[i].brokenByThose(d, r) {
@@ -108,8 +103,7 @@ func (d door) owns(r *http.Request, origin string) bool {
 	return slices.Contains(d.origins, origin) || inTailnet(r.Host) && origin == "https://"+r.Host
 }
 
-// opens says whether the caller could read the record of this server, which only who can read the
-// project can.
+// Only who can read the project can read the server's record, and so its token.
 func (d door) opens(r *http.Request) bool {
 	given, bearer := strings.CutPrefix(r.Header.Get("Authorization"), "Bearer ")
 	return bearer && d.token != "" && subtle.ConstantTimeCompare([]byte(given), []byte(d.token)) == 1
@@ -123,36 +117,29 @@ func inTailnet(host string) bool {
 	return strings.HasSuffix(name, tailnet)
 }
 
-// remote says whether a request comes from another computer. Who asks chooses the Host, so what the
-// proxy of Tailscale adds counts as much.
+// The caller chooses the Host, so the headers that Tailscale's proxy adds count as much.
 func remote(r *http.Request) bool {
 	return inTailnet(r.Host) || r.Header.Get("X-Forwarded-For") != "" || r.Header.Get("Tailscale-Funnel-Request") != ""
 }
 
-// viewing says whether a request only looks at the canvas.
 func viewing(r *http.Request) bool {
 	reads := r.Method == http.MethodGet || r.Method == http.MethodHead
 	return reads && !operates(r.URL.Path)
 }
 
-// forNotes says whether a path is one of the notes that the person leaves for the agent.
 func forNotes(path string) bool {
 	return path == "/view/notes" || strings.HasPrefix(path, "/view/notes/")
 }
 
-// introduced says whether Tailscale names who makes the request: somebody of the tailnet. Whoever
-// comes from the internet, if the canvas is ever shown there, must not speak to the agent.
+// Tailscale names the tailnet user. A request from the internet (Funnel) must not reach the agent.
 func introduced(r *http.Request) bool {
 	return r.Header.Get("Tailscale-User-Login") != "" && r.Header.Get("Tailscale-Funnel-Request") == ""
 }
 
-// operates says whether a path is one of the operations.
 func operates(path string) bool { return path == "/api" || strings.HasPrefix(path, "/api/") }
 
-// openToBoards lets a board, whose origin is opaque, use a file that browsers only load with
-// permission: a font, or an SVG as a mask. Any page can have an opaque origin, so nothing else is
-// shared. The browser says what a file is loaded as, and no script can change it. What is loaded as
-// a font cannot be read back; the picture of an SVG whose name is known can, as SECURITY.md says.
+// Boards have an opaque origin, and so can any page: share only a font or an SVG mask. The
+// browser sets Sec-Fetch-Dest. A font cannot be read back; a known SVG can (see SECURITY.md).
 func openToBoards(w http.ResponseWriter, r *http.Request, name string) {
 	w.Header().Add("Vary", "Origin, Sec-Fetch-Dest")
 	loaded := r.Header.Get("Sec-Fetch-Dest")
@@ -162,7 +149,7 @@ func openToBoards(w http.ResponseWriter, r *http.Request, name string) {
 	}
 }
 
-// private says whether a path holds what only the server's own pages may see.
+// What only the server's own pages may see.
 func private(path string) bool {
 	for _, prefix := range []string{"/api", "/view"} {
 		if path == prefix || strings.HasPrefix(path, prefix+"/") {

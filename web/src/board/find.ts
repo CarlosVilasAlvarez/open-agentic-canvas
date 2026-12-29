@@ -1,6 +1,5 @@
 import { ADDRESS } from './template.ts';
 
-/** A step or an action names an element that is not on the board. */
 export class MissingElementError extends Error {
   constructor(name: string, board: string, near: readonly string[]) {
     const hint = near.length === 0 ? '' : `; there is ${near.join(', ')}`;
@@ -9,7 +8,6 @@ export class MissingElementError extends Error {
   }
 }
 
-/** Finds an element by its name: the whole address, or its end when only one element has it. */
 export function findElement(name: string, board: string): Element | null {
   const exact = document.querySelector(`[${ADDRESS}="${CSS.escape(`${board}/${name}`)}"]`);
   if (exact !== null) {
@@ -21,7 +19,6 @@ export function findElement(name: string, board: string): Element | null {
 
 const MOST_NEAR = 6;
 
-/** The elements whose name has the last word of the one that was asked for. */
 function near(name: string, board: string): string[] {
   const word = name.slice(name.lastIndexOf('/') + 1).replace(/:\d+$/, '');
   return [...document.querySelectorAll(`[${ADDRESS}]`)]

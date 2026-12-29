@@ -1,5 +1,3 @@
-// Brings a page to rest, so that two pictures of it are the same picture.
-
 interface Runtime {
   __oac?: { settle(): void };
 }

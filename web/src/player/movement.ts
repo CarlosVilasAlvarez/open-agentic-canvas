@@ -1,10 +1,8 @@
-/** Animations of the player itself, which pause and change speed together with the boards. */
 export class Movement {
   readonly #running = new Set<Animation>();
   #rate = 1;
   #paused = false;
 
-  /** Animates an element and leaves it as the last keyframe says. */
   async run(element: Element, frames: Keyframe[], timing: KeyframeAnimationOptions): Promise<void> {
     const animation = element.animate(frames, { fill: 'forwards', ...timing });
     animation.playbackRate = this.#rate;

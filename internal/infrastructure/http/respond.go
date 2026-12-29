@@ -9,14 +9,12 @@ import (
 	"github.com/nemetoncollective/open-agentic-canvas/internal/infrastructure/disk"
 )
 
-// Failure is the body of an error response.
 type Failure struct {
 	Code    string `json:"code"`
 	Message string `json:"message"`
 	Fix     string `json:"fix,omitempty"`
 }
 
-// statuses maps the kinds of fault; any other error is a 500.
 var statuses = map[fault.Kind]int{
 	fault.Invalid:     http.StatusBadRequest,
 	fault.NotFound:    http.StatusNotFound,
@@ -24,7 +22,6 @@ var statuses = map[fault.Kind]int{
 	fault.Unavailable: http.StatusServiceUnavailable,
 }
 
-// Kind returns the kind of fault that a status stands for.
 func Kind(status int) fault.Kind {
 	for kind, s := range statuses {
 		if s == status {
@@ -46,19 +43,18 @@ func (s *Server) json(w http.ResponseWriter, status int, body any) {
 	s.send(w, data)
 }
 
-// send writes a body. A failure means the client left, which is worth no more than a trace.
+// A failed write means the client left.
 func (s *Server) send(w http.ResponseWriter, data []byte) {
 	if _, err := w.Write(data); err != nil {
 		s.deps.Log.Debug("send a response", "error", err)
 	}
 }
 
-// refuse answers with a fault and a chosen status.
 func (s *Server) refuse(w http.ResponseWriter, status int, f *fault.Error) {
 	s.json(w, status, Failure{Code: f.Code, Message: f.Message, Fix: f.Fix})
 }
 
-// fail answers with an error. What an agent did not cause is logged and never shown.
+// Errors that the caller did not cause are logged and never shown.
 func (s *Server) fail(w http.ResponseWriter, err error) {
 	var f *fault.Error
 	if errors.As(err, &f) {

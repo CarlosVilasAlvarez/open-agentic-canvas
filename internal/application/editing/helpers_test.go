@@ -57,7 +57,6 @@ func (f fixture) ok(err error) {
 	}
 }
 
-// committed checks that the last revision is one of the action.
 func (f fixture) committed(rev int, action string) {
 	f.t.Helper()
 	last := f.workspace.Revisions(1)[0]

@@ -10,7 +10,6 @@ import (
 	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/flow"
 )
 
-// stepWords says a step the way a tester would.
 var stepWords = map[string]string{
 	"tap": "tap %s", "type": "type into %s", "press": "press %s", "scroll": "scroll to %s",
 	"expect": "expect %s", "go": "open %s", "wait": "wait %sms",
@@ -36,7 +35,6 @@ func words(step flow.Step) string {
 	return text
 }
 
-// flows writes the flows that touch these screens as acceptance tests.
 func (w *Spec) flows(screens []Screen) {
 	touched := func(name string) bool {
 		return slices.ContainsFunc(screens, func(s Screen) bool {

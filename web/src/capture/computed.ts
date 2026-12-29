@@ -1,6 +1,3 @@
-// The computed styles of an element that differ from what its tag and parent would give it, for
-// pages whose style sheets cannot be read.
-
 const PROPERTIES = (
   'display position top right bottom left float clear box-sizing flex-direction flex-wrap ' +
   'flex-grow flex-shrink flex-basis justify-content align-items align-self align-content order ' +
@@ -58,7 +55,6 @@ export class Defaults {
     return known ?? new Map<string, string>();
   }
 
-  /** The style attribute that gives a bare element the look of this one. */
   styleOf(element: Element): string {
     const style = getComputedStyle(element);
     const parent = element.parentElement ? getComputedStyle(element.parentElement) : null;

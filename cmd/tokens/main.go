@@ -1,6 +1,5 @@
-// Command tokens prints, as JSON, what scripts/check-clones.mjs needs to find copied Go code: the
-// tokens of every function of the files it is given. It is a developer tool, not part of the
-// binary.
+// Command tokens prints, as JSON, the tokens of the functions of the given Go files, for
+// scripts/check-clones.mjs.
 package main
 
 import (

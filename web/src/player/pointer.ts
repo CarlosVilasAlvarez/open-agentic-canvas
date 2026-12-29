@@ -3,7 +3,6 @@ import type { Movement } from './movement.ts';
 const TRAVEL = 400;
 const PRESS = 260;
 
-/** The finger of the player: it shows where a step acts. */
 export class Pointer {
   readonly #element: HTMLElement;
   readonly #movement: Movement;
@@ -14,7 +13,6 @@ export class Pointer {
     this.#movement = movement;
   }
 
-  /** Travels to a point of the design and presses there. */
   async moveTo(x: number, y: number): Promise<void> {
     const from = this.#at ?? { x: x + 40, y: y + 60 };
     this.#at = { x, y };

@@ -16,16 +16,13 @@ const (
 	codeContent = "input.required"
 )
 
-// defaultSize is the size of the frame of a new board.
 const defaultSize = "desktop"
 
-// WriteFile is one file of a write.
 type WriteFile struct {
 	Target  string `json:"target" required:"true" doc:"board (cart), component (c-button) or path (flows/buy.json, tokens.json, styles.css, app.json, canvas.json, assets/a.svg)"`
 	Content string `json:"content" required:"true" doc:"the whole new content of the file"`
 }
 
-// WriteInput creates or replaces files.
 type WriteInput struct {
 	Target  string      `json:"target,omitempty" doc:"board (cart), component (c-button) or path (flows/buy.json, tokens.json, styles.css, app.json, canvas.json, assets/a.svg)"`
 	Content *string     `json:"content,omitempty" doc:"the whole new content of the file"`
@@ -37,7 +34,6 @@ type WriteInput struct {
 	Place   *bool       `json:"place,omitempty" doc:"false writes a board without putting a frame on the canvas"`
 }
 
-// WriteOutput says what was written.
 type WriteOutput = Output
 
 func (in WriteInput) files() ([]WriteFile, error) {
@@ -56,7 +52,6 @@ func (in WriteInput) files() ([]WriteFile, error) {
 	return []WriteFile{{Target: in.Target, Content: *in.Content}}, nil
 }
 
-// Write creates or replaces files, and puts a frame on the canvas for each new board.
 func (s *Service) Write(ctx context.Context, in WriteInput) (WriteOutput, error) {
 	files, err := in.files()
 	if err != nil {
@@ -83,7 +78,6 @@ func summaryOf(changes []workspace.Change) string {
 	return count(len(changes), "file")
 }
 
-// put adds the files to the batch.
 func put(b *batch, files []WriteFile) error {
 	for _, file := range files {
 		to, err := target.ResolveNew(file.Target)
@@ -101,8 +95,7 @@ func put(b *batch, files []WriteFile) error {
 	return nil
 }
 
-// refuseHollow refuses what would leave the canvas or the tokens with nothing in them by
-// accident: both read as their defaults, so nothing else would say so.
+// An empty canvas or tokens file reads as the defaults, so nothing else would report the loss.
 func refuseHollow(path, content string) error {
 	empty := strings.TrimSpace(content) == ""
 	switch path {
@@ -115,7 +108,7 @@ func refuseHollow(path, content string) error {
 		var canvas struct {
 			Pages []any `json:"pages"`
 		}
-		// What is not JSON is told when the file is read.
+		// Invalid JSON is reported when the file is parsed.
 		if err := json.Unmarshal([]byte(content), &canvas); empty || err == nil && len(canvas.Pages) == 0 {
 			return fault.Newf(fault.Invalid, codeWrite, "%s needs at least one page", path).
 				WithFix("Send its pages, or use canvas to remove frames")
@@ -124,7 +117,7 @@ func refuseHollow(path, content string) error {
 	return nil
 }
 
-// closed ends a text with one line break, as tools that read lines expect.
+// closed ends a non-empty text with exactly one line break.
 func closed(text string) string {
 	if text == "" {
 		return ""
@@ -132,15 +125,12 @@ func closed(text string) string {
 	return strings.TrimRight(text, "\n") + "\n"
 }
 
-// framed tells whether the write says how a new frame looks.
 func (in WriteInput) framed() bool {
 	return in.Size != "" || in.Section != "" || in.Page != "" || in.Title != ""
 }
 
 func (in WriteInput) places() bool { return in.Place == nil || *in.Place }
 
-// placeFrames adds the frames of the written boards that need one, on the canvas as the write
-// leaves it, and notes what was ignored.
 func placeFrames(b *batch, in WriteInput, out *Output) error {
 	boards := b.written(workspace.Boards)
 	if len(boards) == 0 {
@@ -172,7 +162,6 @@ func placeFrames(b *batch, in WriteInput, out *Output) error {
 	return err
 }
 
-// addFrames applies the changes to a canvas and saves it in the batch. It returns the new frames.
 func addFrames(b *batch, c *canvas.Canvas, changes []canvas.Change) ([]string, error) {
 	if len(changes) == 0 {
 		return nil, nil

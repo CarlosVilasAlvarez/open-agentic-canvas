@@ -2,7 +2,6 @@ package operations
 
 import "github.com/nemetoncollective/open-agentic-canvas/internal/application/delivering"
 
-// Delivering are the operations that take the design out of the tool and bring others in.
 func Delivering(s *delivering.Service) []Operation {
 	return []Operation{
 		Define(Operation{

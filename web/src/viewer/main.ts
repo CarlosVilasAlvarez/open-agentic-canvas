@@ -1,5 +1,3 @@
-// Entry of the canvas viewer: the person only watches, pans, zooms and plays.
-
 import { Feed } from './feed.ts';
 import { bindKeys } from './keys.ts';
 import { Viewer } from './viewer.ts';

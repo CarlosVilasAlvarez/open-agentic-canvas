@@ -1,5 +1,4 @@
-// Package mcp serves the operations as MCP tools over standard input and output: JSON-RPC 2.0,
-// one message per line.
+// Package mcp serves the operations as MCP tools over stdio: JSON-RPC 2.0, one message per line.
 package mcp
 
 import (
@@ -17,10 +16,9 @@ import (
 	"github.com/nemetoncollective/open-agentic-canvas/internal/infrastructure/operations"
 )
 
-// versions are the protocol versions spoken here, newest first.
+// Newest first.
 var versions = []string{"2025-11-25", "2025-06-18", "2025-03-26", "2024-11-05"}
 
-// The JSON-RPC error codes.
 const (
 	parseError     = -32700
 	invalidRequest = -32600
@@ -36,12 +34,10 @@ const instructions = `This server designs screens, pages and prototypes as files
 3. Learn what exists with outline, read and find; change it with edit. Everything can be undone.
 4. Look at your work with screenshot, run check, then show it to the person watching.`
 
-// Server answers one client.
 type Server struct {
 	Registry *operations.Registry
 	Version  string
-	// Call does an operation and returns its text and pictures.
-	Call func(ctx context.Context, operation string, input json.RawMessage) (httpapi.Answer, error)
+	Call     func(ctx context.Context, operation string, input json.RawMessage) (httpapi.Answer, error)
 }
 
 type request struct {
@@ -65,7 +61,6 @@ type rpcError struct {
 
 func (e *rpcError) Error() string { return e.Message }
 
-// Serve reads messages until the input or the context ends.
 func (s *Server) Serve(ctx context.Context, in io.Reader, out io.Writer) error {
 	lines := bufio.NewScanner(in)
 	lines.Buffer(nil, largestMessage)
@@ -85,7 +80,7 @@ func (s *Server) Serve(ctx context.Context, in io.Reader, out io.Writer) error {
 	return nil
 }
 
-// handle answers one line. Blank lines, notifications and replies to us get no answer.
+// Blank lines, notifications and replies to us get no answer.
 func (s *Server) handle(ctx context.Context, line []byte) (response, bool) {
 	if len(line) == 0 {
 		return response{}, false
@@ -127,7 +122,6 @@ func (s *Server) dispatch(ctx context.Context, message request) (any, *rpcError)
 	return nil, &rpcError{noMethod, "there is no method " + message.Method}
 }
 
-// initialize speaks the client's version when it can, else the newest.
 func (s *Server) initialize(params json.RawMessage) any {
 	var asked struct {
 		ProtocolVersion string `json:"protocolVersion"`
@@ -205,7 +199,6 @@ func (s *Server) call(ctx context.Context, params json.RawMessage) (any, *rpcErr
 	return result, nil
 }
 
-// explain writes an error as the text of a tool result, so the agent can act on it.
 func explain(err error) string {
 	var f *fault.Error
 	if !errors.As(err, &f) {

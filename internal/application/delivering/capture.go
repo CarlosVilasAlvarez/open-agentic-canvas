@@ -22,23 +22,18 @@ import (
 
 const codeImport = "import.page"
 
-// quoteJS writes a text as a JavaScript string.
 func quoteJS(text string) string {
 	// Marshalling a string cannot fail.
 	data, _ := json.Marshal(text)
 	return string(data)
 }
 
-// maxAsset bounds one picture or font that comes in with a page.
 const maxAsset = 8 << 20
 
-// mostAssets bounds how many files a page brings.
 const mostAssets = 1000
 
-// assetToken stands for a file in a captured page.
 var assetToken = regexp.MustCompile(`^oac-asset-\d+\.$`)
 
-// Captured is what the capture bundle reads from a page.
 type Captured struct {
 	HTML    string   `json:"html"`
 	CSS     string   `json:"css"`
@@ -50,12 +45,10 @@ type Captured struct {
 	Title string `json:"title"`
 }
 
-// Origin is where an imported page comes from: an address, or a file of the project.
 type Origin struct {
 	url, file, html string
 }
 
-// openPage loads the page to copy and installs the capture bundle.
 func (s *Service) openPage(ctx context.Context, from Origin, width int) (ports.Page, error) {
 	address := from.url
 	if address == "" {
@@ -89,7 +82,7 @@ func (s *Service) prepare(ctx context.Context, page ports.Page, from Origin) err
 	return nil
 }
 
-// answered refuses a page that the server says is an error, which is a page all the same.
+// An HTTP error answer still loads as a page.
 func answered(ctx context.Context, page ports.Page, from Origin) error {
 	if from.url == "" {
 		return nil
@@ -112,7 +105,6 @@ func (o Origin) name() string {
 	return o.file
 }
 
-// capture copies the page that a browser shows.
 func (s *Service) capture(ctx context.Context, from Origin, width int) (*Captured, error) {
 	page, err := s.openPage(ctx, from, width)
 	if err != nil {
@@ -165,7 +157,6 @@ func short(address string) string {
 	return address
 }
 
-// read gets one file: from a data address, from the web or next to the imported file.
 func (a *Assets) read(ctx context.Context, address string) ([]byte, string, error) {
 	switch {
 	case strings.HasPrefix(address, "data:"):
@@ -191,8 +182,7 @@ func (a *Assets) read(ctx context.Context, address string) ([]byte, string, erro
 	return nil, "", fault.Newf(fault.Invalid, codeImport, "cannot read %s", address)
 }
 
-// broughtExtensions are the files of a page that can be copied from disk: a page could otherwise
-// name any file of the project and have it published with the design.
+// Only these are copied from disk: a page could otherwise publish any file of the project.
 var broughtExtensions = []string{
 	".apng", ".avif", ".bmp", ".gif", ".ico", ".jpeg", ".jpg", ".png", ".svg", ".webp",
 	".eot", ".otf", ".ttf", ".woff", ".woff2",
@@ -200,8 +190,6 @@ var broughtExtensions = []string{
 	".css",
 }
 
-// nearby is the path of a file that a page in the folder names, when it may be copied: in that
-// folder or below, never hidden.
 func nearby(folder, name string) (string, bool) {
 	found := path.Join(folder, name)
 	inside := folder == "." && found != ".." && !strings.HasPrefix(found, "../") ||
@@ -231,7 +219,6 @@ var extensions = map[string]string{
 	"font/woff2": ".woff2", "font/ttf": ".ttf", "font/otf": ".otf", "video/mp4": ".mp4",
 }
 
-// suggestedName is the readable name that the address and the kind of a file give.
 func suggestedName(address, kind string) string {
 	name := "image"
 	if !strings.HasPrefix(address, "data:") {
@@ -247,7 +234,6 @@ func suggestedName(address, kind string) string {
 	return cmp.Or(stem, "file") + extension
 }
 
-// assetName puts a file of a page in the folder of its board, under a name not taken yet.
 func assetName(taken map[string]bool, folder, name string) string {
 	extension := path.Ext(name)
 	stem := strings.TrimSuffix(name, extension)

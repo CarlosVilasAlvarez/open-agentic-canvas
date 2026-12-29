@@ -10,25 +10,21 @@ import (
 	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/fault"
 )
 
-// ReadInput says what to read.
 type ReadInput struct {
 	Target string `json:"target" required:"true" doc:"File or element: cart, cart/pay, c-button, tokens.json, flows/buy.json"`
 }
 
-// ReadOutput is a source and where it is.
 type ReadOutput struct {
 	Path string `json:"path"`
-	// Hash identifies the content of the whole file.
+	// Hash is of the whole file, even when Source is one element.
 	Hash   string `json:"hash,omitempty"`
 	From   int    `json:"from"`
 	To     int    `json:"to"`
 	Source string `json:"source"`
 }
 
-// Text is exactly the source.
 func (o ReadOutput) Text() string { return o.Source }
 
-// Read returns the source of a file or of one element.
 func (s *Service) Read(ctx context.Context, in ReadInput) (ReadOutput, error) {
 	now := s.deps.Workspace.Snapshot()
 	found, err := target.Resolve(now, in.Target)

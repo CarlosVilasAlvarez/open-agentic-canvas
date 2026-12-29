@@ -1,5 +1,3 @@
-// Colors, alpha compositing and the WCAG contrast ratio.
-
 /** Channels from 0 to 255, alpha from 0 to 1. */
 export interface Color {
   r: number;
@@ -19,7 +17,6 @@ const alpha = (text: string | undefined): number => {
   return text.endsWith('%') ? Number(text.slice(0, -1)) / 100 : Number(text);
 };
 
-/** Reads the forms a computed color usually takes, null for the others. */
 export function parseColor(value: string): Color | null {
   if (value === 'transparent') return CLEAR;
   const rgb = RGB.exec(value);
@@ -42,7 +39,6 @@ export function over(top: Color, below: Color): Color {
   return { r: mix(top.r, below.r), g: mix(top.g, below.g), b: mix(top.b, below.b), a };
 }
 
-/** Something painted under a text, from the text's own element outwards. */
 export interface Layer {
   color: Color;
   image: 'none' | 'image' | 'gradient';
@@ -55,10 +51,7 @@ export type Painted = { text: Color; back: Color } | { unknown: 'image' | 'gradi
 
 const faded = (color: Color, opacity: number): Color => ({ ...color, a: color.a * opacity });
 
-/**
- * The colors a reader sees for a text and behind it. An element that holds the text fades both as
- * one group, so its opacity applies after what is inside it has been composed.
- */
+/** A holder of the text fades both as one group, so its opacity applies after composing. */
 export function compose(text: Color, layers: readonly Layer[]): Painted {
   let front = text;
   let back = CLEAR;

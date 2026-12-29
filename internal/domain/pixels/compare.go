@@ -6,29 +6,24 @@ import (
 	"math"
 )
 
-// Rect is an area in pixels.
 type Rect struct{ X, Y, Width, Height int }
 
-// Options tune a comparison.
 type Options struct {
 	// Threshold is how different two colours must be, from 0 to 1; 0 means 0.1.
 	Threshold float64
-	// Mask are areas that are not compared.
-	Mask []Rect
+	Mask      []Rect
 }
 
-// Result is what a comparison found, over the union of both sizes.
+// Result covers the union of both sizes.
 type Result struct {
-	Width, Height int
-	// Compared are the pixels looked at, Different those that differ.
+	Width, Height       int
 	Compared, Different int
-	// Regions are the areas that differ, largest first.
+	// Largest first.
 	Regions []Rect
-	// marks has one byte per pixel: 1 differs.
-	marks []byte
+	marks   []byte
 }
 
-// Percent is the share of compared pixels that differ, from 0 to 100.
+// Percent goes from 0 to 100.
 func (r Result) Percent() float64 {
 	if r.Compared == 0 {
 		return 0
@@ -36,7 +31,6 @@ func (r Result) Percent() float64 {
 	return 100 * float64(r.Different) / float64(r.Compared)
 }
 
-// Differs tells whether a pixel differs.
 func (r Result) Differs(x, y int) bool { return r.marks[y*r.Width+x] == 1 }
 
 const (
@@ -91,7 +85,7 @@ func (r *Result) look(pair [2]Image, at image.Point, limit float64) {
 	}
 }
 
-// distanceAt is how far apart the two pictures are at one point; infinite where one is missing.
+// Infinite where one picture has no pixel.
 func distanceAt(pair [2]Image, at image.Point) float64 {
 	a, b := pair[0], pair[1]
 	if !a.has(at.X, at.Y) || !b.has(at.X, at.Y) {
@@ -104,7 +98,7 @@ func distanceAt(pair [2]Image, at image.Point) float64 {
 	return delta(p, q)
 }
 
-// blend puts a translucent channel over white.
+// Composites over white.
 func blend(c, alpha byte) float64 { return 255 + (float64(c)-255)*float64(alpha)/255 }
 
 func yiq(p []byte) [3]float64 {
@@ -116,7 +110,7 @@ func yiq(p []byte) [3]float64 {
 	}
 }
 
-// delta is the perceived distance between two colours (Kotsarenko and Ramos).
+// Kotsarenko and Ramos.
 func delta(p, q []byte) float64 {
 	one, two := yiq(p), yiq(q)
 	y, i, c := one[0]-two[0], one[1]-two[1], one[2]-two[2]
@@ -125,7 +119,6 @@ func delta(p, q []byte) float64 {
 
 func brightness(img Image, at image.Point) float64 { return yiq(img.Pix[img.offset(at.X, at.Y):])[0] }
 
-// around yields the neighbours of a pixel that are inside the picture.
 func around(img Image, at image.Point) iter.Seq[image.Point] {
 	return func(yield func(image.Point) bool) {
 		for y := max(at.Y-1, 0); y <= min(at.Y+1, img.Height-1); y++ {
@@ -138,7 +131,7 @@ func around(img Image, at image.Point) iter.Seq[image.Point] {
 	}
 }
 
-// border counts one like neighbour for a pixel on the edge of the picture.
+// As in pixelmatch, the edge of the picture counts as one equal neighbour.
 func border(img Image, at image.Point) int {
 	if at.X == 0 || at.Y == 0 || at.X == img.Width-1 || at.Y == img.Height-1 {
 		return 1
@@ -146,7 +139,6 @@ func border(img Image, at image.Point) int {
 	return 0
 }
 
-// Extremes are the darkest and lightest neighbours of a pixel, by difference of brightness.
 type Extremes struct {
 	Same         int
 	Low, High    float64
@@ -169,13 +161,11 @@ func neighbours(img Image, at image.Point) Extremes {
 	return found
 }
 
-// softEdge tells whether the difference at a point is only how an edge was smoothed.
 func softEdge(pair [2]Image, at image.Point) bool {
 	return antialiased(pair, at) || antialiased([2]Image{pair[1], pair[0]}, at)
 }
 
-// antialiased tells whether a pixel of the first picture is part of a soft edge: it sits between
-// a darker and a lighter neighbour that belong to flat areas in both (the test of pixelmatch).
+// The antialiasing test of pixelmatch.
 func antialiased(pair [2]Image, at image.Point) bool {
 	found := neighbours(pair[0], at)
 	if found.Same > 2 || found.Low == 0 || found.High == 0 {
@@ -188,7 +178,6 @@ func flat(pair [2]Image, at image.Point) bool {
 	return siblings(pair[0], at) && pair[1].has(at.X, at.Y) && siblings(pair[1], at)
 }
 
-// siblings tells whether a pixel has more than two neighbours of exactly its colour.
 func siblings(img Image, at image.Point) bool {
 	count := border(img, at)
 	centre := [4]byte(img.Pix[img.offset(at.X, at.Y):][:4])

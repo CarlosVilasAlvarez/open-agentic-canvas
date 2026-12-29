@@ -2,20 +2,17 @@ package httpapi
 
 import "sync"
 
-// event is one server-sent event.
 type event struct {
 	name string
 	data any
 }
 
-// viewer is one open event stream.
 type viewer struct {
-	// changed says that the design moved on; several changes may arrive as one.
+	// Coalesced: several changes may arrive as one.
 	changed chan struct{}
 	told    chan event
 }
 
-// Hub carries what the rest of the program tells to the people watching.
 type Hub struct {
 	mu      sync.Mutex
 	viewers map[*viewer]bool
@@ -23,18 +20,15 @@ type Hub struct {
 	closed  bool
 }
 
-// NewHub returns a hub with nobody watching.
 func NewHub() *Hub { return &Hub{viewers: map[*viewer]bool{}, done: make(chan struct{})} }
 
-// Show moves every view to a frame and returns how many there are.
+// Show returns the number of viewers.
 func (h *Hub) Show(frame string) int {
 	return h.tell(event{"show", map[string]string{"target": frame}})
 }
 
-// Noted tells every viewer that the notes changed.
 func (h *Hub) Noted() { h.tell(event{"notes", struct{}{}}) }
 
-// Close ends every event stream.
 func (h *Hub) Close() {
 	h.mu.Lock()
 	defer h.mu.Unlock()
@@ -44,8 +38,7 @@ func (h *Hub) Close() {
 	}
 }
 
-// tell queues an event for every viewer. One that has stopped reading loses it rather than hold
-// the others.
+// A viewer that has stopped reading loses the event rather than hold the others.
 func (h *Hub) tell(e event) int {
 	h.mu.Lock()
 	defer h.mu.Unlock()
@@ -72,7 +65,6 @@ func (h *Hub) join() (*viewer, func()) {
 	}
 }
 
-// wake marks that the design changed, without ever waiting.
 func (v *viewer) wake() {
 	select {
 	case v.changed <- struct{}{}:

@@ -77,7 +77,6 @@ func answer(_ ports.PageSpec, expression string) (any, error) {
 	return nil, nil
 }
 
-// documentHeight is how tall the fake browser says a page is.
 var documentHeight = 1500
 
 func code(t *testing.T, err error, want string) {

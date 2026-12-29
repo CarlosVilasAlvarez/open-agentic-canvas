@@ -7,7 +7,6 @@ import (
 	"github.com/nemetoncollective/open-agentic-canvas/internal/application/ports"
 )
 
-// Measurement is what the inspect bundle reads from a page.
 type Measurement struct {
 	Width      float64     `json:"width"`
 	Height     float64     `json:"height"`
@@ -15,7 +14,6 @@ type Measurement struct {
 	Animations []Animation `json:"animations"`
 }
 
-// Element is one measured element, in document order.
 type Element struct {
 	ID string `json:"id"`
 	// Parent is the index of the nearest measured ancestor, -1 for a root.
@@ -33,7 +31,6 @@ type Element struct {
 	Lines     int                 `json:"lines"`
 }
 
-// Animation is something that moves.
 type Animation struct {
 	ID         string           `json:"id"`
 	Name       string           `json:"name"`
@@ -46,7 +43,6 @@ type Animation struct {
 	Keyframes  []map[string]any `json:"keyframes,omitempty"`
 }
 
-// measure reads the layout of a frame, once for every document that looks different.
 func (s *Service) measure(ctx context.Context, v view) (*Measurement, error) {
 	measured, err := s.measures.do(ctx, v.doc.Hash, func(ctx context.Context) (*Measurement, error) {
 		page, err := s.open(ctx, v, 1)
@@ -66,7 +62,6 @@ func (s *Service) measure(ctx context.Context, v view) (*Measurement, error) {
 	return measured, err
 }
 
-// Boxes says where every shown element of a frame is, by address.
 func (s *Service) Boxes(ctx context.Context, frameID string) (map[string]ports.Rect, error) {
 	defer s.demand.begin()()
 	v, err := s.view(s.deps.Workspace.Snapshot(), frameID, overrides{})

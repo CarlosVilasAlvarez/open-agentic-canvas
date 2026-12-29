@@ -15,7 +15,6 @@ import (
 
 const deadline = 10 * time.Second
 
-// watcher collects what a Watch reports.
 type watcher struct {
 	t       *testing.T
 	batches chan []string
@@ -29,7 +28,6 @@ func (d design) watch() *watcher {
 	return d.follow(func([]string) {})
 }
 
-// follow watches and calls before on each batch ahead of collecting it.
 func (d design) follow(before func([]string)) *watcher {
 	w := &watcher{t: d.t, batches: make(chan []string, 1000)}
 	ctx, cancel := context.WithCancel(context.Background())
@@ -54,7 +52,6 @@ func (d design) follow(before func([]string)) *watcher {
 	return w
 }
 
-// expect waits until every path has been reported, in this or earlier batches not yet matched.
 func (w *watcher) expect(paths ...string) {
 	w.t.Helper()
 	timeout := time.After(deadline)
@@ -73,7 +70,6 @@ func containsAll(all, wanted []string) bool {
 	return !slices.ContainsFunc(wanted, func(path string) bool { return !slices.Contains(all, path) })
 }
 
-// ready makes sure the watches are in place.
 func (d design) ready(w *watcher) {
 	d.t.Helper()
 	d.put("ready", "now")
@@ -118,7 +114,6 @@ func TestWatch_followsFoldersThatAreMadeRenamedAndDeleted(t *testing.T) {
 	d.put("assets/b/again.svg", "4")
 	w.expect("assets/b/again.svg")
 
-	// A folder that arrives already full, as when it is moved in from elsewhere.
 	elsewhere := newDesign(t)
 	elsewhere.put("flows/buy.json", "{}")
 	d.must(os.Rename(elsewhere.path("flows"), d.path("flows")))

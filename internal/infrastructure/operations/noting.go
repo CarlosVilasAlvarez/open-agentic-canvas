@@ -2,7 +2,6 @@ package operations
 
 import "github.com/nemetoncollective/open-agentic-canvas/internal/application/noting"
 
-// Noting is the operation that reads what the person says on the canvas.
 func Noting(s *noting.Service) []Operation {
 	return []Operation{
 		Define(Operation{

@@ -10,10 +10,8 @@ import (
 	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/fault"
 )
 
-// temporaryPrefix starts the name of a file that is being written.
 const temporaryPrefix = ".oac-"
 
-// refusals are the errors of the system that the person can solve.
 var refusals = []struct {
 	cause              error
 	code, message, fix string
@@ -26,7 +24,6 @@ var refusals = []struct {
 	{syscall.ENOSPC, "files.full", "the disk is full: ", "Free some space on it and try again"},
 }
 
-// Refusal explains why the system refused to use a file, if that is what the error is.
 func Refusal(err error) (*fault.Error, bool) {
 	var path *fs.PathError
 	if !errors.As(err, &path) {

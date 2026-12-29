@@ -1,4 +1,3 @@
-// Arithmetic on boxes in document coordinates.
 import type { Box } from './types.ts';
 
 export const round = (value: number): number => Math.round(value * 10) / 10;
@@ -13,7 +12,6 @@ export const rounded = ({ x, y, w, h }: Box): Box => ({
 export const right = (box: Box): number => box.x + box.w;
 export const bottom = (box: Box): number => box.y + box.h;
 
-/** How much two boxes share in each direction, 0 when they do not meet. */
 export function shared(a: Box, b: Box): { w: number; h: number } {
   return {
     w: Math.max(0, Math.min(right(a), right(b)) - Math.max(a.x, b.x)),
@@ -40,7 +38,6 @@ export function union(a: Box, b: Box): Box {
   return { x, y, w: Math.max(right(a), right(b)) - x, h: Math.max(bottom(a), bottom(b)) - y };
 }
 
-/** Whether a circle of this diameter around the middle of a box reaches another box. */
 export function circleMeets(box: Box, diameter: number, other: Box): boolean {
   const cx = box.x + box.w / 2;
   const cy = box.y + box.h / 2;
@@ -49,7 +46,6 @@ export function circleMeets(box: Box, diameter: number, other: Box): boolean {
   return dx * dx + dy * dy < (diameter / 2) ** 2;
 }
 
-/** Counts the lines that rectangles of text sit on. */
 export function countLines(rects: readonly Box[]): number {
   const tops: number[] = [];
   for (const rect of rects) {

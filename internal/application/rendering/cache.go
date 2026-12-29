@@ -10,8 +10,6 @@ import (
 // renderLimit bounds a shared piece of work, which outlives a caller that gives up.
 const renderLimit = time.Minute
 
-// cache remembers the least recently used values up to a total cost, and lets callers that ask for
-// the same missing value share one computation.
 type cache[V any] struct {
 	mutex  sync.Mutex
 	limit  int
@@ -37,7 +35,6 @@ func newCache[V any](limit int, cost func(V) int) *cache[V] {
 	return &cache[V]{limit: limit, cost: cost, order: list.New(), items: map[string]*list.Element{}, flight: map[string]*flight[V]{}}
 }
 
-// get returns a remembered value.
 func (c *cache[V]) get(key string) (V, bool) {
 	c.mutex.Lock()
 	defer c.mutex.Unlock()
@@ -50,7 +47,6 @@ func (c *cache[V]) get(key string) (V, bool) {
 	return element.Value.(*item[V]).value, true
 }
 
-// put remembers a value and forgets the oldest ones beyond the limit.
 func (c *cache[V]) put(key string, value V) {
 	c.mutex.Lock()
 	defer c.mutex.Unlock()
@@ -70,8 +66,7 @@ func (c *cache[V]) remove(element *list.Element) {
 	c.total -= c.cost(entry.value)
 }
 
-// do returns the remembered value, or computes it once however many ask. A caller that gives up
-// does not stop the computation for the others.
+// A caller that gives up does not stop the computation for the others.
 func (c *cache[V]) do(ctx context.Context, key string, compute func(context.Context) (V, error)) (V, error) {
 	if value, ok := c.get(key); ok {
 		return value, nil

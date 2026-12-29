@@ -21,10 +21,8 @@ import (
 
 const codeFetch = "fetch.failed"
 
-// measurer lets a handoff measure frames with the inspection of the rendering feature.
 type measurer struct{ renderer *rendering.Service }
 
-// Measure inspects one frame.
 func (m measurer) Measure(ctx context.Context, frame string) (delivering.Layout, error) {
 	found, err := m.renderer.Inspect(ctx, rendering.InspectInput{Target: frame})
 	if err != nil {
@@ -54,21 +52,18 @@ func (m measurer) Measure(ctx context.Context, frame string) (delivering.Layout,
 const (
 	fetchTime  = 20 * time.Second
 	fetchLimit = 16 << 20
-	// Font services answer an unknown client with whole TrueType files, and a current browser
-	// with much smaller WOFF2 subsets.
+	// Font services send whole TrueType files to unknown clients and WOFF2 subsets to current browsers.
 	fetchAgent = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0 Safari/537.36"
 )
 
-// downloader gets the files that an imported page or an exported one links on the web.
 type downloader struct{}
 
-// Fetch downloads one file over http or https.
 func (d downloader) Fetch(ctx context.Context, address string) (data []byte, kind string, err error) {
 	return d.FetchFor(ctx, "", address)
 }
 
-// FetchFor downloads a file that a page links. A page of the web must not bring what only this
-// computer or its network can see, by a link or by a redirect: that is left to pages on the same host.
+// A web page must not reach this computer or its network by a link or a redirect;
+// only pages on the same host may.
 func (d downloader) FetchFor(ctx context.Context, page, address string) (data []byte, kind string, err error) {
 	if !strings.HasPrefix(address, "http://") && !strings.HasPrefix(address, "https://") {
 		return nil, "", fault.Newf(fault.Invalid, codeFetch, "%s is not an http address", address)
@@ -93,8 +88,7 @@ func (d downloader) FetchFor(ctx context.Context, page, address string) (data []
 	return data, response.Header.Get("Content-Type"), err
 }
 
-// clientFor returns a client for one download: a connection that one page may open is not left for
-// another to use.
+// One client per download: a connection opened for one page must not be reused by another.
 func clientFor(page string, request *http.Request) *http.Client {
 	var known []string
 	if from, err := url.Parse(page); err == nil && from.Host != "" {
@@ -116,10 +110,10 @@ func clientFor(page string, request *http.Request) *http.Client {
 	}}
 }
 
-// sharedNetwork are the addresses that providers, and Tailscale, give inside their own network.
+// CGNAT range, used by providers and Tailscale; IsPrivate does not cover it.
 var sharedNetwork = netip.MustParsePrefix("100.64.0.0/10")
 
-// onlyPublic refuses a connection to this computer or its network, once the name is an address.
+// A Dialer.Control hook sees the resolved address, so a DNS name cannot get around it.
 func onlyPublic(_, address string, _ syscall.RawConn) error {
 	to, err := netip.ParseAddrPort(address)
 	if err != nil {

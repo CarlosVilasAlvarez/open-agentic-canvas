@@ -2,13 +2,12 @@ package expr
 
 import "strings"
 
-// Segment is a piece of a text with holes: literal text or an expression, never both.
+// Text or Expr is set, never both.
 type Segment struct {
 	Text string
 	Expr *Expr
 }
 
-// Holes splits "Total {{x}}" into its literal and expression parts.
 func Holes(source string) ([]Segment, error) {
 	var segments []Segment
 	for source != "" {
@@ -33,7 +32,6 @@ func Holes(source string) ([]Segment, error) {
 	return segments, nil
 }
 
-// closing finds the "}}" that ends a hole, skipping string literals. It returns -1 when none.
 func closing(source string) int {
 	var quote byte
 	for i := 0; i < len(source); i++ {

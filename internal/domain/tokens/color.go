@@ -21,7 +21,7 @@ var namedColors = map[string]string{
 	"yellow": "#ff0", "gray": "#808080", "grey": "#808080", "transparent": "#0000",
 }
 
-// parseColor writes a colour in a normal form, "r,g,b,a" with channels out of 255 when it can.
+// Normal form: "r,g,b,a" with channels out of 255, when it can be computed.
 func parseColor(value string) (string, bool) {
 	value = strings.ToLower(strings.TrimSpace(value))
 	if hex, ok := namedColors[value]; ok {
@@ -42,8 +42,7 @@ func parseColor(value string) (string, bool) {
 	return value, otherColor.MatchString(value)
 }
 
-// fromHSL follows the conversion of CSS Color 4. It reports false for what it does not compute,
-// such as variables.
+// The conversion of CSS Color 4. False for what it cannot compute, such as variables.
 func fromHSL(body string) (string, bool) {
 	parts, ok := channelList(body)
 	if !ok {
@@ -92,7 +91,6 @@ func rgba(r, g, b, a float64) string {
 	return fmt.Sprintf("%.0f,%.0f,%.0f,%.0f", r, g, b, a)
 }
 
-// channelList splits what a colour function holds into three channels and an alpha.
 func channelList(body string) ([]string, bool) {
 	parts := strings.FieldsFunc(body, func(r rune) bool { return r == ',' || r == '/' || r == ' ' })
 	if len(parts) == 3 {

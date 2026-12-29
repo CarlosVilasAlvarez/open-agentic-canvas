@@ -12,17 +12,13 @@ import (
 	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/canvas"
 )
 
-// maxHeight bounds how tall a document of automatic height is photographed.
 const maxHeight = 40000
 
-// Shown is a frame open in the browser.
 type Shown struct {
 	page          ports.Page
 	width, height int
 }
 
-// openFrame shows a frame at its size, at rest. A document of automatic height gets the height of
-// its content.
 func (s *Service) openFrame(ctx context.Context, frame canvas.Frame, scale float64) (Shown, error) {
 	now := s.deps.Workspace.Snapshot()
 	doc, err := now.Build(frame)
@@ -53,7 +49,7 @@ func (s *Service) openFrame(ctx context.Context, frame canvas.Frame, scale float
 	return view, nil
 }
 
-// query carries how the frame shows its board, so that a frame made up for a board renders too.
+// The frame's settings go in the URL so that a made-up frame renders too.
 func query(frame canvas.Frame) string {
 	values := url.Values{"size": {frame.Size}}
 	if frame.Theme != "" {
@@ -74,7 +70,6 @@ func guessHeight(width int) int {
 	return 900
 }
 
-// rest installs the capture bundle and ends what moves.
 func (s *Service) rest(ctx context.Context, page ports.Page) error {
 	if err := page.Evaluate(ctx, s.deps.CaptureScript+"\n;void 0", nil); err != nil {
 		return fmt.Errorf("prepare the page: %w", err)
@@ -94,7 +89,6 @@ func fit(ctx context.Context, page ports.Page, width int) (int, error) {
 	return height, page.Resize(ctx, width, height)
 }
 
-// screenshot takes the whole frame.
 func (v Shown) screenshot(ctx context.Context, format string, scale float64) ([]byte, error) {
 	return v.page.Screenshot(ctx, ports.Shot{
 		Format: format, Quality: 92,
@@ -102,8 +96,6 @@ func (v Shown) screenshot(ctx context.Context, format string, scale float64) ([]
 	})
 }
 
-// parallel does the work for every index side by side, a few at a time, and returns the errors by
-// index.
 func parallel(n int, work func(i int) error) []error {
 	const atOnce = 4
 	failed := make([]error, n)
@@ -120,7 +112,6 @@ func parallel(n int, work func(i int) error) []error {
 	return failed
 }
 
-// boardText is the source of a board, empty when there is none.
 func boardText(now *workspace.Snapshot, name string) string {
 	file, _ := now.File(workspace.Boards.Path(name))
 	return string(file.Data)

@@ -1,5 +1,3 @@
-// Readable names for the elements an agent will want to point at.
-
 const NAMED = new Set(
   'header nav main footer aside section article form h1 h2 h3 h4 h5 h6 button a input select textarea img'.split(
     ' ',
@@ -20,10 +18,9 @@ export const slug = (text: string): string =>
     .replace(/-+$/, '');
 
 export class Names {
-  /** `page` is the element that stands for the document. */
+  /** 'page' is the data-id of the element that stands for the document. */
   readonly #taken = new Set(['page']);
 
-  /** The name of an element worth naming, else ''. */
   pin(element: Element): string {
     if (!NAMED.has(element.localName)) return '';
     const hint =

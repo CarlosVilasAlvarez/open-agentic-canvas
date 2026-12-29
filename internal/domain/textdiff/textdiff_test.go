@@ -45,7 +45,7 @@ func TestUnified(t *testing.T) {
 	}
 }
 
-// common is the length of the longest common subsequence, the reference for a minimal diff.
+// The longest common subsequence is the reference for a minimal diff.
 func common(a, b []string) int {
 	row := make([]int, len(b)+1)
 	for _, x := range a {
@@ -63,7 +63,6 @@ func common(a, b []string) int {
 	return row[len(b)]
 }
 
-// stat counts the lines that a diff adds and removes.
 func stat(before, after string) (added, removed int) {
 	for i, line := range strings.Split(textdiff.Unified("x", before, after), "\n") {
 		switch {

@@ -1,7 +1,7 @@
 // Package words compares names, so that a fault can say which one was probably meant.
 package words
 
-// Distance is the number of bytes to add, remove or change to turn one word into another.
+// Distance is the Levenshtein distance in bytes.
 func Distance(a, b string) int {
 	row := make([]int, len(b)+1)
 	for j := range row {

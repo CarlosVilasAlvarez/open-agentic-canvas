@@ -15,7 +15,6 @@ const (
 	nameShown = 40
 )
 
-// word is how a property is written in the compact tree.
 type word struct {
 	property, label string
 	// prefix is left out of token names, as the label already says it.
@@ -36,12 +35,10 @@ var words = []word{
 	{"overflow", "overflow", ""}, {"transform", "transform", ""}, {"z-index", "z", ""},
 }
 
-// fontProperties are said by the text style when there is one.
 var fontProperties = []string{"font-family", "font-size", "font-weight", "line-height", "letter-spacing"}
 
 var rgb = regexp.MustCompile(`rgba?\((\d+), (\d+), (\d+)(?:, ([\d.]+))?\)`)
 
-// hexColors writes colors short.
 func hexColors(value string) string {
 	return rgb.ReplaceAllStringFunc(value, func(match string) string {
 		parts := rgb.FindStringSubmatch(match)
@@ -118,7 +115,6 @@ func (n Node) line() string {
 	return strings.Join(parts, "  ")
 }
 
-// Text is the tree, one line per element.
 func (o InspectOutput) Text() string {
 	var b strings.Builder
 	fmt.Fprintf(&b, "%s %dx%d\n", o.Frame, o.Width, o.Height)

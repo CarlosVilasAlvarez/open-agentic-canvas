@@ -1,4 +1,3 @@
-// Reading the page: the elements that have an address, where they are and what they say.
 import type { Box } from './types.ts';
 
 export const ADDRESS = 'data-oid';
@@ -7,7 +6,6 @@ export const addressed = (): Element[] => [...document.body.querySelectorAll(`[$
 
 export const idOf = (element: Element): string => element.getAttribute(ADDRESS) ?? '';
 
-/** The index of the nearest ancestor that is in the list, -1 when there is none. */
 export function parentsOf(elements: readonly Element[]): number[] {
   const index = new Map(elements.map((element, position) => [element, position]));
   return elements.map((element) => {

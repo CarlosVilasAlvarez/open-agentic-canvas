@@ -24,7 +24,6 @@ type captureParams struct {
 	OptimizeForSpeed      bool          `json:"optimizeForSpeed"`
 }
 
-// Screenshot implements ports.Page.
 func (p *page) Screenshot(ctx context.Context, shot ports.Shot) (picture []byte, err error) {
 	params := captureParams{Format: cmp.Or(shot.Format, "png")}
 	if params.Format == "png" {
@@ -56,7 +55,6 @@ func (p *page) Screenshot(ctx context.Context, shot ports.Shot) (picture []byte,
 	return captured.Data, nil
 }
 
-// frame sets the area and size of the picture. The viewport at its own scale needs neither.
 func (p *page) frame(ctx context.Context, shot ports.Shot, params *captureParams) error {
 	scale := cmp.Or(shot.Scale, 1)
 	if shot.Clip == nil && scale == 1 {
@@ -86,7 +84,7 @@ func contains(outer, inner ports.Rect) bool {
 		inner.X+inner.Width <= outer.X+outer.Width && inner.Y+inner.Height <= outer.Y+outer.Height
 }
 
-// restoreBackground runs even when the caller has given up, or the tab would stay transparent.
+// Runs even when the caller has given up, or the tab would stay transparent.
 func (p *page) restoreBackground(ctx context.Context) {
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), housekeeping)
 	defer cancel()

@@ -8,7 +8,6 @@ import type { Value } from '../expression/values.ts';
 export type Values = Record<string, Value>;
 
 interface Declaration {
-  /** What the design file says, to notice when it changes. */
   readonly written: string;
   readonly initial: Value;
   readonly computed: Expression | null;
@@ -37,7 +36,6 @@ const changes = (before: Values, after: Values): Values =>
     ),
   );
 
-/** The state of a board, and of the prototype under the name `app`. */
 export class State {
   #declarations = new Map<string, Declaration>();
   readonly #values = new Map<string, Value>();
@@ -52,7 +50,6 @@ export class State {
     this.assign(set);
   }
 
-  /** Takes new declarations. A value whose declaration did not change stays as it is. */
   declare(declared: Values): void {
     const next = new Map(Object.entries(declared).map(([name, value]) => [name, declare(value)]));
     for (const [name, declaration] of next) {
@@ -66,7 +63,6 @@ export class State {
     this.#declarations = next;
   }
 
-  /** Sets values by name; `app.cart` names a shared one. */
   assign(values: Values): void {
     for (const [name, value] of Object.entries(values)) {
       if (name.startsWith('app.')) {
@@ -77,7 +73,7 @@ export class State {
     }
   }
 
-  /** Takes what the files now say where they changed, and leaves the rest as the person has it. */
+  /** Takes what the files now say where they changed, and keeps the rest as the person has it. */
   follow(before: { set: Values; app: Values }, after: { set: Values; app: Values }): void {
     this.assign(changes(before.set, after.set));
     for (const [name, value] of Object.entries(changes(before.app, after.app))) {
@@ -106,7 +102,6 @@ export class State {
     if (!computed) {
       return this.#values.get(name) ?? null;
     }
-    // A computed value that depends on itself has no value.
     if (this.#computing.has(name)) {
       return null;
     }
@@ -118,7 +113,6 @@ export class State {
     }
   };
 
-  /** Changes the place `path` points to. `environment` also knows the names of a repeat. */
   write(path: Path, value: Value, environment: Environment): void {
     const steps = resolveSteps(path, environment);
     const last = steps.pop();
@@ -153,6 +147,5 @@ function place(holder: Value, name: Value, value: Value): void {
   }
 }
 
-/** Reads the place `path` points to. */
 export const readPath = (path: Path, environment: Environment): Value =>
   resolveSteps(path, environment).reduce(member, environment(path.root));

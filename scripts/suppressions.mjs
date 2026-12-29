@@ -1,19 +1,9 @@
-//
-// Finds lint, type and dead code suppressions in Go and TypeScript/JavaScript sources. Pure
-// functions, no I/O: scripts/check-suppressions.mjs feeds them the files.
-//
-// A suppression is a comment directive (`//nolint`, `eslint-disable`, `@ts-ignore`, a tag that
-// hides an export from knip, ...) or an escape hatch in the syntax (an explicit `any`,
-// `x as unknown as T`). Each one yields an entry `{ key, path, line, text }`, one per linter or
-// rule; `key` names what is silenced.
-
 import tseslint from 'typescript-eslint';
 
 const GO_EXTENSIONS = new Set(['.go']);
 const JS_EXTENSIONS = new Set(['.ts', '.tsx', '.mts', '.cts', '.js', '.jsx', '.mjs', '.cjs']);
 const NON_JSX_EXTENSIONS = new Set(['.ts', '.mts', '.cts']);
 
-/** A source file could not be parsed, so its suppressions are unknown. */
 export class SuppressionParseError extends Error {
   constructor(path, cause) {
     super(`${path}: cannot parse (${cause instanceof Error ? cause.message : String(cause)})`, {
@@ -23,7 +13,6 @@ export class SuppressionParseError extends Error {
   }
 }
 
-/** Returns every suppression found in `source`; unsupported extensions yield none. */
 export function findSuppressions(path, source) {
   const extension = path.slice(path.lastIndexOf('.'));
   const lines = source.split('\n');
@@ -37,8 +26,7 @@ export function findSuppressions(path, source) {
   return [];
 }
 
-// Consumes strings, raw strings, rune literals and comments in source order, so directive
-// text inside a literal is skipped. Group 1 is a line comment body, group 2 a block comment body.
+// Also matches literals, so that directive text inside one is skipped.
 const GO_TOKENS =
   /"(?:[^"\\\n]|\\.)*"|`[^`]*`|'(?:\\.[^'\n]*|[^'\\\n])'|\/\/([^\n]*)|\/\*([\s\S]*?)\*\//g;
 

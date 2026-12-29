@@ -11,18 +11,15 @@ import (
 	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/uikit"
 )
 
-// Theme is a theme of the tokens and how many values it changes.
 type Theme struct {
 	Name   string `json:"name"`
 	Values int    `json:"values"`
 }
 
-// Output says what was adopted.
 type Output struct {
 	Rev     int      `json:"rev"`
 	Changed []string `json:"changed"`
-	// Read are the files the tokens come from.
-	Read []string `json:"read,omitempty"`
+	Read    []string `json:"read,omitempty"`
 	// Tokens counts what was read, by group.
 	Tokens     map[string]int      `json:"tokens,omitempty"`
 	Themes     []Theme             `json:"themes,omitempty"`
@@ -33,7 +30,6 @@ type Output struct {
 	Problems   []workspace.Problem `json:"problems,omitempty"`
 }
 
-// Text is the compact answer for an agent.
 func (o Output) Text() string {
 	var b strings.Builder
 	switch {
@@ -91,7 +87,6 @@ func (o Output) writeComponents(b *strings.Builder) {
 	}
 }
 
-// example is the variable of a token of a group, the preferred one when there is it.
 func example(set *tokens.Set, group, preferred string) string {
 	found := ""
 	for _, t := range set.All() {
@@ -105,7 +100,6 @@ func example(set *tokens.Set, group, preferred string) string {
 	return found
 }
 
-// nextStep says what to do with what was adopted, naming variables that exist.
 func nextStep(set *tokens.Set, components bool) string {
 	var names []string
 	for _, name := range []string{example(set, "color", "primary"), example(set, "radius", "lg"), example(set, "font", "sans")} {

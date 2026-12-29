@@ -17,17 +17,15 @@ import (
 
 const (
 	textShown = 40
-	// alike is how many siblings of one shape are written before they are collapsed.
+	// Runs of more than alike siblings of one shape are collapsed.
 	alike = 3
 )
 
-// OutlineInput says which tree to show.
 type OutlineInput struct {
 	Target string `json:"target" required:"true" doc:"Board, component or element (cart, c-button, cart/summary)"`
 	Depth  int    `json:"depth,omitempty" doc:"How many levels below the target to show (default all)"`
 }
 
-// Line is one element, or a note that siblings like the one before were left out.
 type Line struct {
 	Depth     int               `json:"depth"`
 	Name      string            `json:"name,omitempty"`
@@ -38,18 +36,16 @@ type Line struct {
 	Each      string            `json:"each,omitempty"`
 	Model     string            `json:"model,omitempty"`
 	On        map[string]string `json:"on,omitempty"`
-	// More counts the siblings shaped like the one before, which are not listed.
+	// More unlisted siblings are shaped like Like.
 	More int    `json:"more,omitempty"`
 	Like string `json:"like,omitempty"`
 }
 
-// OutlineOutput is the tree.
 type OutlineOutput struct {
 	Path  string `json:"path"`
 	Lines []Line `json:"lines"`
 }
 
-// file is a parsed board or component.
 type file struct {
 	source  target.Source
 	content []*markup.Node
@@ -74,7 +70,6 @@ func fileOf(now *workspace.Snapshot, found target.Target) (file, error) {
 		WithFix("Send a board or a component, or read %s", found.Path)
 }
 
-// Outline shows the elements of a board or component.
 func (s *Service) Outline(_ context.Context, in OutlineInput) (OutlineOutput, error) {
 	now := s.deps.Workspace.Snapshot()
 	found, err := target.Resolve(now, in.Target)
@@ -108,7 +103,6 @@ func elements(nodes []*markup.Node) []*markup.Node {
 	return slices.DeleteFunc(slices.Clone(nodes), func(n *markup.Node) bool { return n.Kind != markup.Element })
 }
 
-// shape is what makes siblings interchangeable: tags and classes all the way down.
 func shape(node *markup.Node) string {
 	class, _ := node.Attr("class")
 	var b strings.Builder
@@ -120,7 +114,6 @@ func shape(node *markup.Node) string {
 	return b.String()
 }
 
-// runLength counts the elements at the start that have the shape of the first.
 func runLength(nodes []*markup.Node) int {
 	run := 1
 	for run < len(nodes) && shape(nodes[run]) == shape(nodes[0]) {
@@ -153,7 +146,6 @@ func (o *outliner) element(node *markup.Node, depth int) {
 	}
 }
 
-// ownText is what the element itself says, without what its children say.
 func ownText(node *markup.Node) string {
 	var b strings.Builder
 	for _, child := range node.Children {
@@ -164,7 +156,7 @@ func ownText(node *markup.Node) string {
 	return strings.Join(strings.Fields(b.String()), " ")
 }
 
-// saying are the attributes that hold what an element without text says.
+// Attributes that label an element without text.
 var saying = []string{"label", "title", "alt", "aria-label", "placeholder"}
 
 func says(node *markup.Node) string {
@@ -221,7 +213,6 @@ func (l Line) text() string {
 	return strings.Join(parts, "  ")
 }
 
-// Text is one line per element.
 func (o OutlineOutput) Text() string {
 	var b strings.Builder
 	for _, line := range o.Lines {

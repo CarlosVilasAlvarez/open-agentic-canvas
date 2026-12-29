@@ -8,25 +8,22 @@ import (
 	"github.com/nemetoncollective/open-agentic-canvas/internal/application/workspace"
 )
 
-// Output says what an operation did.
 type Output struct {
 	Rev     int      `json:"rev"`
 	Changed []string `json:"changed"`
-	// Frames, ChangedFrames and RemovedFrames are frame ids.
+	// Frame ids.
 	Frames        []string `json:"frames,omitempty"`
 	ChangedFrames []string `json:"changedFrames,omitempty"`
 	RemovedFrames []string `json:"removedFrames,omitempty"`
-	// Elements are the addresses of the elements that were inserted.
+	// Addresses of the inserted elements.
 	Elements []string `json:"elements,omitempty"`
 	// Notes say what was not done as sent.
 	Notes    []string            `json:"notes,omitempty"`
 	Problems []workspace.Problem `json:"problems,omitempty"`
 }
 
-// listed is how many entries of one list the text shows.
 const listed = 12
 
-// Text is the compact answer for an agent.
 func (o Output) Text() string {
 	var b strings.Builder
 	if len(o.Changed) == 0 {

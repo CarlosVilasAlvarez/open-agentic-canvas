@@ -1,16 +1,9 @@
-//
-// Measures the cognitive complexity of the functions of a TypeScript program and the functions
-// each one refers to: the facts scripts/complexity.mjs judges, in the same shape that
-// cmd/complexity prints for Go.
-//
-// The complexity is SonarSource's: closures count in the function that contains them, one level
-// deeper, so a function cannot hide logic in an inner one.
+// The same facts as cmd/complexity gives for Go. The score is SonarSource's cognitive complexity.
 
 import ts from 'typescript';
 
 const LOGICAL = new Set([ts.SyntaxKind.AmpersandAmpersandToken, ts.SyntaxKind.BarBarToken]);
 
-/** Returns the facts of `files`, source files of `program`; `pathOf` names each file. */
 export function measureProgram(program, files, pathOf) {
   const checker = program.getTypeChecker();
   const units = files.flatMap((file) => topLevelFunctions(file, pathOf(file)));
@@ -43,7 +36,6 @@ function symbolOf(checker, identifier) {
   return symbol && symbol.flags & ts.SymbolFlags.Alias ? checker.getAliasedSymbol(symbol) : symbol;
 }
 
-/** The functions that are not inside another one. */
 export function topLevelFunctions(file, path) {
   const found = [];
   const visit = (node) => {
@@ -69,7 +61,7 @@ function isFunction(node) {
   return ts.isFunctionLike(node) && node.body !== undefined;
 }
 
-/** The name of a function, or of what it is assigned to: `const Row = memo(() => ...)` is Row. */
+/** `const Row = memo(() => ...)` is named Row. */
 function nameOf(node) {
   if (node.name) {
     return node.name;
@@ -105,7 +97,6 @@ function isOwnName(identifier) {
   return ts.isVariableDeclaration(identifier.parent) && identifier.parent.name === identifier;
 }
 
-/** Nodes that only name things: they neither run nor use a function. */
 function isDeclarationOnly(node) {
   return (
     ts.isImportDeclaration(node) ||
@@ -115,10 +106,7 @@ function isDeclarationOnly(node) {
   );
 }
 
-/**
- * Returns `{ own, nestable, references }`, without the point for recursion: a reference to the
- * function itself gives it away. `resolve` maps an identifier to a function id.
- */
+// `own` lacks the point for recursion: scripts/complexity.mjs adds it from the references.
 function measureFunction(root, resolve) {
   const result = { own: 0, nestable: 0, references: [] };
 
@@ -203,7 +191,6 @@ function isLogical(node) {
   return ts.isBinaryExpression(node) && LOGICAL.has(node.operatorToken.kind);
 }
 
-/** Splits a control structure, `if` aside, into what stays at its level and what goes deeper. */
 function structureParts(node) {
   if (ts.isConditionalExpression(node)) {
     return { header: [node.condition], body: [node.whenTrue, node.whenFalse] };
@@ -225,11 +212,8 @@ function structureParts(node) {
     : undefined;
 }
 
-/**
- * Counts the values a function exchanges with its user: parameters and results. An object whose
- * type is private to its file does not hide what travels inside it: it counts as the properties
- * the function uses. What a component renders is not a value for its user.
- */
+// A type private to the file hides nothing: it counts as the properties used. What a component
+// renders is not counted.
 function widthOf(checker, node, name) {
   const parameters = node.parameters.map((parameter) => parameterWidth(checker, node, parameter));
   const result = /^[A-Z]/.test(name) ? 0 : resultWidth(checker, node);
@@ -257,7 +241,6 @@ function parameterWidth(checker, node, parameter) {
   return Math.max(1, used.size);
 }
 
-/** The properties read where an object is used: `props.a`, or `const { a, b } = props`. */
 function propertiesRead({ parent }) {
   if (ts.isPropertyAccessExpression(parent)) {
     return [parent.name.text];
@@ -277,7 +260,6 @@ function resultWidth(checker, node) {
   return isPrivateObject(type) ? Math.max(1, checker.getPropertiesOfType(type).length) : 1;
 }
 
-/** Whether a type is an object literal type, unnamed or declared without `export`. */
 function isPrivateObject(type) {
   const declaration = (type.aliasSymbol ?? type.symbol)?.declarations?.[0];
   if (!declaration) {

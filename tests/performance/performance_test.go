@@ -32,7 +32,6 @@ const board = `<script type="application/json" data-state>{"open":false}</script
 const button = `<script type="application/json" data-props>{"label":""}</script>
 <style>.button{min-height:44px;background:var(--color-ink);color:#fff}</style><button class="button">{{label}}</button>`
 
-// run starts oac in a project, waits for it and returns its output.
 func run(t *testing.T, binary, root string, args ...string) string {
 	t.Helper()
 	ctx, cancel := context.WithTimeout(context.Background(), limit)
@@ -83,7 +82,6 @@ func setUp(t *testing.T) (binary, root string) {
 	return binary, root
 }
 
-// within runs an action many times and fails when the slower tenth is over the budget.
 func within(t *testing.T, name string, budget time.Duration, times int, action func(i int)) {
 	t.Helper()
 	action(-1)
@@ -101,7 +99,6 @@ func within(t *testing.T, name string, budget time.Duration, times int, action f
 	}
 }
 
-// token is what the operations of the server under test ask for.
 var token string
 
 func tokenOf(t *testing.T, root string) string {
@@ -193,7 +190,6 @@ func TestBudgets(t *testing.T) {
 	})
 }
 
-// listen returns a channel that receives something for every `frames` event.
 func listen(t *testing.T, url string) <-chan struct{} {
 	t.Helper()
 	request, err := http.NewRequestWithContext(t.Context(), http.MethodGet, url+"/view/events", nil)

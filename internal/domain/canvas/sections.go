@@ -17,7 +17,6 @@ func (c *Canvas) sectionIDs() seen {
 	return ids
 }
 
-// titled demands a title with text in it.
 func titled(title *string) (string, error) {
 	if value(title) == "" {
 		return "", changeFault("title cannot be empty", "Send a title")
@@ -25,7 +24,6 @@ func titled(title *string) (string, error) {
 	return *title, nil
 }
 
-// pageFor is the named page, else the page of the section it follows, else the fallback.
 func (e *editor) pageFor(pageID, after string, fallback int) (int, error) {
 	if pageID != "" {
 		return e.pageOrLast(pageID)

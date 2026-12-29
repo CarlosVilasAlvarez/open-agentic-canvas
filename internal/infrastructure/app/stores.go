@@ -13,11 +13,9 @@ import (
 
 const codeProjectFile = "file.project"
 
-// projectFiles reads and writes the files of the project that the caller names. Every access goes
-// through an os.Root, so no path leads outside the project, and links are not followed.
+// Every access goes through an os.Root and refuses links, so no path leads outside the project.
 type projectFiles struct{ root *os.Root }
 
-// ReadProject reads a file by its path inside the project.
 func (p projectFiles) ReadProject(_ context.Context, name string) ([]byte, error) {
 	name = filepath.Clean(name)
 	if p.linked(name) {
@@ -30,7 +28,6 @@ func (p projectFiles) ReadProject(_ context.Context, name string) ([]byte, error
 	return data, nil
 }
 
-// SaveProject writes a file the caller named.
 func (p projectFiles) SaveProject(_ context.Context, name string, data []byte) error {
 	name = filepath.Clean(name)
 	if p.linked(name) {
@@ -51,14 +48,14 @@ func projectFault(verb, name string) error {
 		WithFix("Give a path inside the project folder, relative to it")
 }
 
-// linked says whether a link is on the way to a file. The design folder itself may be one.
+// The design folder itself may be a link; nothing else on the way to a file may.
 func (p projectFiles) linked(name string) bool {
 	if inside, ok := strings.CutPrefix(name, config.DesignDir+"/"); ok {
 		design, err := p.root.OpenRoot(config.DesignDir)
 		if err != nil {
 			return true
 		}
-		// Only looked through: there is nothing to lose when closing it fails.
+		// Only looked through: there is nothing to lose when closing fails.
 		defer func() { _ = design.Close() }()
 		return disk.Linked(design, inside)
 	}

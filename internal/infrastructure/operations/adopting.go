@@ -2,7 +2,6 @@ package operations
 
 import "github.com/nemetoncollective/open-agentic-canvas/internal/application/adopting"
 
-// Adopting is the operation that starts from the look of the project.
 func Adopting(s *adopting.Service) []Operation {
 	return []Operation{
 		Define(Operation{

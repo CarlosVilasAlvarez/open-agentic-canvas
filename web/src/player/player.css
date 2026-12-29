@@ -53,7 +53,6 @@ body {
   outline: none;
 }
 
-/* The real size of the design, scaled to fit by the code. */
 #device {
   position: absolute;
   top: 50%;
@@ -63,7 +62,6 @@ body {
   box-shadow: 0 0 0 1px var(--line);
 }
 
-/* The edge of the design, to drag. Its place is set by the code. */
 #edge {
   position: absolute;
   top: 50%;
@@ -94,7 +92,6 @@ body {
   transform: scaleY(1.3);
 }
 
-/* How wide it is, while it changes. */
 #edge::after {
   content: attr(data-width);
   position: absolute;
@@ -159,7 +156,6 @@ body {
   color-scheme: normal;
 }
 
-/* The picture of the first screen, out of focus while the screen itself gets ready. */
 #curtain {
   position: absolute;
   inset: 0;
@@ -293,7 +289,6 @@ footer {
   background-color: var(--ink);
 }
 
-/* Like a video: where you are, what drives it, and the full screen in the corner. */
 #bar {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
@@ -399,7 +394,6 @@ body.free :is(#steps, #previous, #play, #next, #speed) {
   display: none;
 }
 
-/* There is nothing to play: only what is wrong and the way back. */
 body.missing :is(#stage, #steps, #bar #full, #bar > :not(:first-child)) {
   display: none;
 }
@@ -453,7 +447,6 @@ body.missing #canvas {
   }
 }
 
-/* The design has the monitor to itself. The controls wait under the lower edge. */
 .full {
   grid-template-rows: minmax(0, 1fr);
 }
@@ -462,7 +455,6 @@ body.missing #canvas {
   box-shadow: none;
 }
 
-/* Over the design at first, where only who looks for it should see it. */
 .full:not(.hint, .resizing) #edge:not(:hover, :focus-visible)::before {
   opacity: 0.25;
 }
@@ -506,7 +498,6 @@ body.missing #canvas {
   pointer-events: none;
 }
 
-/* Over the controls while they are out. */
 .full:is(.hint, :has(#controls:hover), :has(#controls :focus-visible)) #caption {
   bottom: 112px;
 }
@@ -515,7 +506,6 @@ body.missing #canvas {
   display: none;
 }
 
-/* A finger needs something to see and to touch. */
 @media (hover: none) {
   .full #controls {
     padding-top: 28px;

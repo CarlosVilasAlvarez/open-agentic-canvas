@@ -12,8 +12,7 @@ import (
 	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/fault"
 )
 
-// Write implements workspace.Disk. Each file changes at once, and when one cannot, those already
-// changed are put back.
+// Each file changes atomically; if one cannot, those already changed are put back.
 func (f *Folder) Write(_ context.Context, changes []workspace.Change) error {
 	for _, change := range changes {
 		if err := f.accept(change); err != nil {
@@ -50,7 +49,6 @@ func (f *Folder) accept(change workspace.Change) error {
 	return nil
 }
 
-// current returns the change that would bring a file back to how it is now.
 func (f *Folder) current(name string) (workspace.Change, error) {
 	before := workspace.Change{Path: name}
 	info, err := f.root.Lstat(name)
@@ -104,7 +102,6 @@ func (f *Folder) apply(change workspace.Change) error {
 	return err
 }
 
-// remove deletes a file and the folders it leaves empty.
 func (f *Folder) remove(name string) error {
 	if err := f.root.Remove(name); err != nil {
 		if absent(err) {

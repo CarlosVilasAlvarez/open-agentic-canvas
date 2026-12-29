@@ -1,7 +1,4 @@
 #!/usr/bin/env node
-//
-// Verifies that each runtime version is pinned once: mise.toml decides them and go.mod,
-// .nvmrc and package.json must mirror it. Run from the repo root via `make lint`.
 
 import { readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';

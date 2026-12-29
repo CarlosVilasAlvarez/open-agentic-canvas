@@ -26,7 +26,6 @@ func (p *project) file(name, text string) {
 	}
 }
 
-// operation calls an operation and decodes its answer.
 func (p *project) operation(url, name, input string, out any) {
 	p.t.Helper()
 	got := do(p.t, "POST", url+"/api/"+name+"?pictures=inline", input, p.authorised(asJSON))
@@ -74,7 +73,6 @@ func square(colour string) string {
 	return `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><rect width="100" height="100" fill="` + colour + `"/></svg>`
 }
 
-// Three squares one under the other: the colour of a token, an asset and a component.
 const pastBoard = `<style>body{margin:0}div,img{display:block;width:100px;height:100px}.token{background:var(--color-accent)}</style>
 <main><div class="token"></div><img src="assets/mark.svg" alt="mark"><c-badge></c-badge><h1>%s</h1></main>`
 
@@ -147,7 +145,6 @@ func TestHistory_showsAnOldRevisionWithItsOwnContentTokensAndAssets(t *testing.T
 	}
 }
 
-// checkLooks reads what the history page draws: the looks newest first, each with its picture.
 func checkLooks(t *testing.T, url string, old int) {
 	t.Helper()
 	var history struct {

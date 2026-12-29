@@ -10,7 +10,6 @@ import (
 	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/jsliteral"
 )
 
-// Component is one component of a project.
 type Component struct {
 	Name     string    `json:"name"`
 	Path     string    `json:"path"`
@@ -18,7 +17,6 @@ type Component struct {
 	Props    []string  `json:"props,omitempty"`
 }
 
-// Variant is one choice a component takes, such as size, and its options.
 type Variant struct {
 	Name    string   `json:"name"`
 	Options []string `json:"options,omitempty"`
@@ -26,8 +24,6 @@ type Variant struct {
 
 var extensions = []string{".tsx", ".jsx", ".vue", ".svelte"}
 
-// IsFile tells whether a path is a component: a markup file under a folder named ui or
-// components that is not a test or a story.
 func IsFile(name string) bool {
 	if !slices.Contains(extensions, path.Ext(name)) {
 		return false
@@ -40,12 +36,11 @@ func IsFile(name string) bool {
 	return slices.Contains(folders, "ui") || slices.Contains(folders, "components")
 }
 
-// Primitive tells whether a component is one of the base pieces, kept in a folder named ui.
+// Primitive reports the base pieces, those in a folder named ui.
 func Primitive(name string) bool {
 	return slices.Contains(strings.Split(path.Dir(name), "/"), "ui")
 }
 
-// NameOf is the file name without its extension, or the folder of an index file.
 func NameOf(file string) string {
 	name := strings.TrimSuffix(path.Base(file), path.Ext(file))
 	if strings.EqualFold(name, "index") {
@@ -54,14 +49,12 @@ func NameOf(file string) string {
 	return name
 }
 
-// Limits of one line of a listing.
 const (
 	maxProps    = 12
 	maxVariants = 12
 	maxOptions  = 12
 )
 
-// Parse reads the file of a component.
 func Parse(file, source string) Component {
 	c := Component{Name: NameOf(file), Path: file}
 	if ext := path.Ext(file); ext == ".vue" || ext == ".svelte" {
@@ -82,7 +75,7 @@ func Parse(file, source string) Component {
 	return c
 }
 
-// scripts keeps the script blocks of a single file component: its markup is not JavaScript.
+// The markup of a Vue or Svelte file is not JavaScript.
 func scripts(source string) string {
 	var b strings.Builder
 	for {
@@ -103,7 +96,6 @@ type scanner struct {
 	seen   map[string]bool
 }
 
-// word returns the token at an offset from the current one, empty past the end.
 func (s *scanner) word(offset int) jsliteral.Token {
 	if i := s.at + offset; i >= 0 && i < len(s.tokens) {
 		return s.tokens[i]
@@ -122,7 +114,6 @@ func (s *scanner) add(name string) {
 	}
 }
 
-// read looks for a declaration that starts at the current token, and moves past what it takes.
 func (s *scanner) read(c *Component) {
 	t := s.word(0)
 	switch {
@@ -148,7 +139,7 @@ func component(t jsliteral.Token) bool {
 	return t.Kind == jsliteral.Ident && t.Text != "" && t.Text[0] >= 'A' && t.Text[0] <= 'Z'
 }
 
-// value reads the literal at an offset and moves past it, so nothing is read twice.
+// Moves past what it reads, so nothing is read twice.
 func (s *scanner) value(offset int) jsliteral.Value {
 	v, end := jsliteral.Parse(s.tokens, s.at+offset)
 	s.at = end - 1
@@ -175,7 +166,6 @@ func (s *scanner) variants(c *Component) {
 	}
 }
 
-// typed reads the members of the object type that follows an interface or type declaration.
 func (s *scanner) typed() {
 	for i := 2; s.at+i < len(s.tokens); i++ {
 		switch t := s.word(i); {
@@ -190,7 +180,6 @@ func (s *scanner) typed() {
 	s.at = len(s.tokens)
 }
 
-// members takes the names that stand at the first level of a type: followed by ":" or "?:".
 func (s *scanner) members(open int) {
 	s.at += open
 	depth := 0
@@ -204,7 +193,6 @@ func (s *scanner) members(open int) {
 	}
 }
 
-// nesting is how the current token changes the depth of a type.
 func (s *scanner) nesting() int {
 	t := s.word(0)
 	switch {
@@ -225,7 +213,6 @@ func (s *scanner) namesMember() bool {
 	return named && (s.word(1).Is(":") || s.word(1).Is("?") && s.word(2).Is(":"))
 }
 
-// defined reads the forms of Vue: defineProps<{...}>(), defineProps({...}) and defineProps([...]).
 func (s *scanner) defined() {
 	switch {
 	case s.word(1).Is("<") && s.word(2).Is("{"):
@@ -241,7 +228,7 @@ func (s *scanner) defined() {
 	}
 }
 
-// runes reads the props of Svelte 5: let {a, b} = $props().
+// The props of Svelte 5: let {a, b} = $props().
 func (s *scanner) runes() {
 	if !s.word(1).Is("{") {
 		return
@@ -255,14 +242,13 @@ func (s *scanner) runes() {
 	}
 }
 
-// arrow reads const Name = ({a, b}) => ...
 func (s *scanner) arrow() {
 	if component(s.word(1)) && s.word(2).Is("=") {
 		s.parameters(3)
 	}
 }
 
-// forwarded reads forwardRef<...>(({a, b}, ref) => ...).
+// forwardRef<...>(({a, b}, ref) => ...)
 func (s *scanner) forwarded() {
 	for i := 1; i < 40; i++ {
 		if s.word(i).Is("(") && s.word(i+1).Is("(") {
@@ -272,7 +258,6 @@ func (s *scanner) forwarded() {
 	}
 }
 
-// parameters takes the names destructured by the first parameter of a component.
 func (s *scanner) parameters(offset int) {
 	for offset < 40 && !s.word(offset).Is("(") && s.word(offset).Text != "" {
 		offset++
@@ -289,13 +274,12 @@ func (s *scanner) addAll(names []string) {
 	}
 }
 
-// These bound the reading of one destructuring and of its type, which keeps the whole scan linear.
+// These bounds keep the whole scan linear.
 const (
 	maxPattern    = 300
 	maxAnnotation = 40
 )
 
-// pattern returns the names of a destructuring that opens at an offset, and where it closes.
 func (s *scanner) pattern(open int) ([]string, int) {
 	var names []string
 	depth := 0

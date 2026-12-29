@@ -1,13 +1,9 @@
 import { create } from '../shared/dom.ts';
 
-/** Shown before this many milliseconds, a screen needs no curtain: it would only flash. */
+/** Milliseconds. A curtain lifted sooner would only flash. */
 const AT_ONCE = 120;
 
-/**
- * What is seen until the first screen is ready: its picture out of focus, with light passing over
- * it. It never comes into focus: its letters would be softer than the real ones, and be seen to
- * change. It just gives way to the screen, which is already sharp underneath.
- */
+/** The picture never comes into focus: it is softer than the screen and would be seen to change. */
 export class Curtain {
   readonly #box: HTMLElement;
   readonly #since = performance.now();
@@ -16,7 +12,6 @@ export class Curtain {
     this.#box = box;
   }
 
-  /** `address` is that of the picture, or empty when there is none. */
   show(address: string): void {
     if (address === '') {
       return;

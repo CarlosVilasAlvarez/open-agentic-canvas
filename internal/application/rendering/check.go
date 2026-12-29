@@ -16,26 +16,19 @@ import (
 	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/fault"
 )
 
-// parallel is how many pages are looked at together.
 const parallel = 4
 
-// CheckInput says what to check.
 type CheckInput struct {
 	Target string `json:"target,omitempty" doc:"Frame, board, element, component or flow. Empty checks everything"`
 }
 
-// scope is what a check covers.
 type scope struct {
-	frames []canvas.Frame
-	// files are the sources to read, flows the walkthroughs.
+	frames       []canvas.Frame
 	files, flows []string
-	// element limits the findings to one element and what is under it.
-	element string
-	// isOneFrame says that a single frame was asked for, not all of its board.
-	isOneFrame bool
+	element      string
+	isOneFrame   bool
 }
 
-// Check finds the problems of frames in a browser and of their sources.
 func (s *Service) Check(ctx context.Context, in CheckInput) (CheckOutput, error) {
 	defer s.demand.begin()()
 	now := s.deps.Workspace.Snapshot()
@@ -93,12 +86,11 @@ func (s *Service) scope(now *workspace.Snapshot, name string) (scope, error) {
 	return covered, nil
 }
 
-// isFrame says whether a target names one frame. The name of a board stands for all of its frames.
+// A frame named like its board stands for all the frames of the board.
 func isFrame(found target.Target) bool {
 	return found.Frame != nil && found.Frame.ID != found.Name
 }
 
-// framesOf lists the frames a board target stands for: the frame named, or all of the board.
 func framesOf(now *workspace.Snapshot, found target.Target) ([]canvas.Frame, error) {
 	if isFrame(found) {
 		return []canvas.Frame{*found.Frame}, nil
@@ -114,7 +106,6 @@ func framesOf(now *workspace.Snapshot, found target.Target) ([]canvas.Frame, err
 	return []canvas.Frame{frame}, err
 }
 
-// everything covers all frames, the boards that have none, and every file.
 func everything(now *workspace.Snapshot) (scope, error) {
 	covered := scope{files: []string{workspace.StylesFile}, flows: now.Names(workspace.Flows)}
 	covered.files = append(covered.files, now.Paths("boards/")...)
@@ -136,7 +127,6 @@ func everything(now *workspace.Snapshot) (scope, error) {
 	return covered, nil
 }
 
-// look checks the frames in the browser.
 func (s *Service) look(ctx context.Context, now *workspace.Snapshot, frames []canvas.Frame) ([]Finding, error) {
 	results, err := together(frames, func(frame canvas.Frame) ([]Finding, error) { return s.lookAt(ctx, now, frame) })
 	var all []Finding
@@ -149,7 +139,6 @@ func (s *Service) look(ctx context.Context, now *workspace.Snapshot, frames []ca
 	return all, err
 }
 
-// together does the same with each item, a few at a time, and gives the results in order.
 func together[T, R any](items []T, do func(T) (R, error)) ([]R, error) {
 	results := make([]R, len(items))
 	failures := make([]error, len(items))
@@ -166,7 +155,6 @@ func together[T, R any](items []T, do func(T) (R, error)) ([]R, error) {
 	return results, errors.Join(failures...)
 }
 
-// lookAt checks one frame. A frame that cannot be built is a finding, not a failure.
 func (s *Service) lookAt(ctx context.Context, now *workspace.Snapshot, frame canvas.Frame) ([]Finding, error) {
 	doc, err := now.Build(frame)
 	if broken := new(fault.Error); errors.As(err, &broken) {
@@ -194,8 +182,7 @@ func (s *Service) checkPage(ctx context.Context, v view) ([]Finding, error) {
 	return append(found, scriptErrors(page.Problems())...), nil
 }
 
-// scriptErrors keeps what the design's own scripts did wrong. Failed requests are found in the
-// source, with the file that asks for them.
+// Failed requests are left out: the source checks report them with their file.
 func scriptErrors(problems []string) []Finding {
 	var found []Finding
 	for _, problem := range problems {

@@ -11,10 +11,9 @@ import (
 	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/canvas"
 )
 
-// The paper of documents that flow: their width decides between A4 and Letter.
+// 816 px wide is Letter (816x1056); other flowing widths get A4's ratio (794x1123).
 const letterWidth = 816
 
-// paper is the page rule of a frame: its own size, or sheets for a document that flows.
 func paper(width, height int, auto bool) string {
 	switch {
 	case !auto:
@@ -48,7 +47,6 @@ func (s *Service) printFrame(ctx context.Context, frame canvas.Frame) ([]byte, e
 	return data, nil
 }
 
-// pdf prints each frame, and joins them when out names one .pdf.
 func (s *Service) pdf(ctx context.Context, job Job) (Produced, error) {
 	frames, out := job.Frames, job.In.Out
 	files := make([]Content, len(frames))

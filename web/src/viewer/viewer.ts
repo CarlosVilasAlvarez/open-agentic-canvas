@@ -1,5 +1,3 @@
-// Which page is shown and where the camera goes: the glue between the data, the stage and the bar.
-
 import { type BoardMessage, readBoardMessage } from '../shared/messages.ts';
 import { Bar } from './bar.ts';
 import { type Camera, fit, type Insets, pan, type Point, type Rect, zoomAt } from './camera.ts';
@@ -24,7 +22,6 @@ export class Viewer {
   private pageId = '';
   /** Whether the camera has been set from real content of the current page. */
   private framed = false;
-  /** The frame to make active as soon as it runs: where a prototype just navigated to. */
   private activateNext: string | null = null;
   private readonly trail: string[] = [];
   private readonly root = byId('stage', HTMLElement);
@@ -101,7 +98,6 @@ export class Viewer {
     this.redraw();
   }
 
-  /** Flies to a page, a frame or the frame of a "frame/element". */
   show(name: string): void {
     const target = this.canvas === null ? null : resolveTarget(this.canvas, name);
     if (target !== null) this.goTo(target);
@@ -215,7 +211,6 @@ export class Viewer {
     this.motion.refresh();
   }
 
-  /** Where the person left this page, unless nothing would be in sight there. */
   private lastCamera(): Camera | null {
     const stored = recallCamera(this.canvas?.title ?? '', this.pageId);
     if (stored === null) return null;
@@ -257,7 +252,6 @@ export class Viewer {
     this.stage.activate(id, this.motion.camera.zoom);
   }
 
-  /** A prototype navigated: go to the frame that shows its destination, if there is one. */
   private travel(frameId: string): void {
     const page = this.canvas === null ? undefined : pageOfFrame(this.canvas, frameId);
     if (page === undefined) return;

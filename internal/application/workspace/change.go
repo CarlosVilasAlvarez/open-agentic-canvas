@@ -8,13 +8,11 @@ import (
 	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/fault"
 )
 
-// held is what an operation that changes the design worked from.
 type held struct{ base *Snapshot }
 
 type heldKey struct{}
 
-// Change waits for the turn to change the design, so that no two changes are worked out from the
-// same files. The context it returns is the one to commit with; done gives the turn away.
+// Change waits for the turn to change the design. Commit with the returned context; done gives the turn away.
 func (w *Workspace) Change(ctx context.Context) (changing context.Context, done func(), err error) {
 	if ctx.Err() != nil {
 		return ctx, nil, context.Cause(ctx)
@@ -32,8 +30,7 @@ func (w *Workspace) Change(ctx context.Context) (changing context.Context, done 
 	return context.WithValue(ctx, heldKey{}, &held{w.Snapshot()}), done, nil
 }
 
-// unchanged refuses the changes to files that are not what they were worked out from, and returns
-// what puts them back. It is called with the writing lock held.
+// The writing lock must be held.
 func (w *Workspace) unchanged(ctx context.Context, seen *Snapshot, changes []Change) ([]Change, error) {
 	undo := make([]Change, 0, len(changes))
 	var moved []string
@@ -64,7 +61,6 @@ func (w *Workspace) unchanged(ctx context.Context, seen *Snapshot, changes []Cha
 		WithFix("Send the request again")
 }
 
-// revert puts back the files of a change that the history could not keep.
 func (w *Workspace) revert(ctx context.Context, undo []Change, cause error) error {
 	w.report(cause)
 	if err := w.disk.Write(ctx, undo); err != nil {

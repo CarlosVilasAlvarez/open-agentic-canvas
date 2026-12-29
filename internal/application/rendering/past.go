@@ -12,13 +12,11 @@ import (
 )
 
 const (
-	// looksListed is how many looks of a frame are told, and revisionsRead how far back they are
-	// searched for.
 	looksListed   = 40
 	revisionsRead = 1000
 )
 
-// Look is how a frame was from one revision until the next look.
+// Rev is the oldest revision with this look.
 type Look struct {
 	Rev     int
 	Time    time.Time
@@ -26,8 +24,6 @@ type Look struct {
 	Doc     *workspace.Document
 }
 
-// Looks lists the different looks a frame has had, newest first. A revision that did not change how
-// it looks has none of its own.
 func (s *Service) Looks(ctx context.Context, frameID string) (canvas.Frame, []Look, error) {
 	frame, err := s.deps.Workspace.Snapshot().Frame(frameID)
 	if err != nil {
@@ -56,7 +52,6 @@ func (s *Service) Looks(ctx context.Context, frameID string) (canvas.Frame, []Lo
 	return frame, looks, nil
 }
 
-// concerns says whether a revision may have changed how a board looks.
 func concerns(revision workspace.Revision, board string) bool {
 	return slices.ContainsFunc(revision.Files, func(f workspace.FileChange) bool {
 		isBoard := strings.HasPrefix(f.Path, "boards/")
@@ -64,13 +59,12 @@ func concerns(revision workspace.Revision, board string) bool {
 	})
 }
 
-// seen is a document and what tells its picture apart from others.
 type seen struct {
 	*workspace.Document
 	picture string
 }
 
-// pictureAt builds the frame of a revision, nil when it was not there or could not be shown.
+// nil when the frame was not there or could not be built.
 func (s *Service) pictureAt(ctx context.Context, rev int, frameID string) *seen {
 	then, err := s.deps.Workspace.At(ctx, rev)
 	if err != nil {
@@ -84,8 +78,7 @@ func (s *Service) pictureAt(ctx context.Context, rev int, frameID string) *seen 
 	if err != nil {
 		return nil
 	}
-	// The hash of a document counts every asset of the design: a new one that the frame does not
-	// use is not a new look.
+	// doc.Hash counts every asset of the design, so it cannot tell looks apart.
 	picture := strings.Builder{}
 	picture.WriteString(doc.HTML + frame.Size)
 	for _, path := range then.Paths(workspace.AssetsDir) {
@@ -97,7 +90,6 @@ func (s *Service) pictureAt(ctx context.Context, rev int, frameID string) *seen 
 	return &seen{doc, workspace.Hash([]byte(picture.String()))}
 }
 
-// ThumbAt is Thumb for the design as it was after a revision.
 func (s *Service) ThumbAt(ctx context.Context, rev int, frameID string, width int) ([]byte, string, error) {
 	defer s.demand.begin()()
 	v, err := s.viewAt(ctx, rev, frameID, overrides{})
@@ -108,7 +100,7 @@ func (s *Service) ThumbAt(ctx context.Context, rev int, frameID string, width in
 	return picture, v.doc.Hash, err
 }
 
-// viewAt is view for the design as it was after a revision, or as it is now for 0.
+// Revision 0 is the design as it is now.
 func (s *Service) viewAt(ctx context.Context, rev int, name string, o overrides) (view, error) {
 	if rev == 0 {
 		return s.view(s.deps.Workspace.Snapshot(), name, o)

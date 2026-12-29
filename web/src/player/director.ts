@@ -1,11 +1,9 @@
 import type { Clock } from '../shared/clock.ts';
 import type { FlowStep } from '../shared/messages.ts';
 
-/** Where the steps happen. */
 export interface Stage {
-  /** Goes back to the first screen, as if nothing had happened. */
   restart(): Promise<void>;
-  /** Does a step and returns why it failed, or nothing. */
+  /** Returns why the step failed, or ''. */
   perform(step: FlowStep): Promise<string>;
   pause(): void;
   resume(): void;
@@ -18,7 +16,7 @@ export type Mode = 'playing' | 'paused' | 'taken' | 'ended' | 'failed';
 
 export interface Status {
   readonly mode: Mode;
-  /** The step that is being done or comes next. */
+  /** The step being done, or the next one. */
   readonly index: number;
   readonly note: string;
 }
@@ -28,11 +26,9 @@ const GAP = 350;
 const FAST = 40;
 const SPEEDS = [1, 2, 0.5];
 
-/** How long it takes to read a note. */
 export const readingTime = (note: string): number =>
   note === '' ? 0 : Math.max(1400, 500 + note.length * 50);
 
-/** Plays the steps of a flow one after another, and lets the person hold, repeat and skip them. */
 export class Director {
   readonly #steps: readonly FlowStep[];
   readonly #stage: Stage;
@@ -45,7 +41,7 @@ export class Director {
   /** Steps before this one are rushed through, and playing stops at `#until`. */
   #from = 0;
   #until = Infinity;
-  /** The run under way. Starting another one leaves the old one without effect. */
+  /** Starting another run leaves the old one without effect. */
   #run = 0;
 
   constructor(
@@ -68,7 +64,6 @@ export class Director {
     return this.#mode;
   }
 
-  /** Plays from the start, or up to a step and stays there. */
   async start(from = 0, until = Infinity): Promise<void> {
     this.#run += 1;
     const run = this.#run;
@@ -83,7 +78,6 @@ export class Director {
     await this.#play(run);
   }
 
-  /** Holds everything where it is, or goes on. */
   async toggle(): Promise<void> {
     if (this.#mode === 'playing') {
       this.#pause();
@@ -95,12 +89,11 @@ export class Director {
     }
   }
 
-  /** Where the person sees the prototype: while it rushes to a step, that one already counts. */
+  /** While it rushes to a step, that one already counts. */
   get #place(): number {
     return Math.max(this.#index, this.#from);
   }
 
-  /** Does the next step and stops. */
   async next(): Promise<void> {
     if (this.#mode === 'paused') {
       await this.#continue(this.#index + 1);
@@ -109,18 +102,15 @@ export class Director {
     }
   }
 
-  /** Goes back to before the last step. */
   previous(): Promise<void> {
     return this.start(this.#place - 1, Math.max(0, this.#place - 1));
   }
 
-  /** Shows the prototype before a step, and keeps playing if it was. */
   goTo(index: number): Promise<void> {
     const isPlaying = this.#mode === 'playing' && this.#until === Infinity;
     return this.start(index, isPlaying ? Infinity : index);
   }
 
-  /** Lets the person use the prototype from here. */
   takeOver(): void {
     if (this.#mode === 'taken') {
       return;

@@ -1,5 +1,4 @@
-// Package httpapi serves the operations to agents and the viewer to people, on the loopback
-// address only.
+// Package httpapi serves the operations to agents and the viewer to people, on loopback only.
 package httpapi
 
 import (
@@ -14,46 +13,40 @@ import (
 
 const defaultHeartbeat = 15 * time.Second
 
-// Deps is what the server is made of.
 type Deps struct {
 	Operations *operations.Registry
 	Design     Design
-	// Thumbnails may be nil: the viewer then has no pictures.
+	// May be nil.
 	Thumbnails Thumbnails
-	// Past may be nil: there is then no history to look at.
+	// May be nil.
 	Past Past
-	// Notes may be nil: the person can then only watch.
+	// May be nil.
 	Notes Notes
-	// Playable may be nil: nothing can be played then.
+	// May be nil.
 	Playable Playable
-	// Fonts may be nil: web fonts are then missing.
+	// May be nil.
 	Fonts Fonts
-	// Bundles are the built browser files.
+	// The built browser files.
 	Bundles fs.FS
-	// Hub carries what is told to viewers.
-	Hub *Hub
-	// Port is the one the server listens on, which Host and Origin must name.
+	Hub     *Hub
+	// Host and Origin must name it.
 	Port int
-	// Token is what a caller of the operations must send. Without one, none is answered.
+	// Callers of the operations must send it; empty refuses them all.
 	Token   string
 	Version string
-	// Project identifies the served folder to clients of this server.
 	Project string
-	// PID is this process, reported by /health.
-	PID int
-	Log *slog.Logger
-	// Heartbeat keeps event streams alive; 15 seconds when zero.
+	PID     int
+	Log     *slog.Logger
+	// 0 means defaultHeartbeat.
 	Heartbeat time.Duration
 }
 
-// Server is the HTTP handler. It knows when it was last used.
 type Server struct {
 	deps     Deps
 	handler  http.Handler
 	activity *activity
 }
 
-// New builds the server.
 func New(deps Deps) *Server {
 	if deps.Heartbeat <= 0 {
 		deps.Heartbeat = defaultHeartbeat
@@ -66,7 +59,6 @@ func New(deps Deps) *Server {
 	return s
 }
 
-// ServeHTTP implements http.Handler.
 func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	if r.URL.Path != "/health" {
 		defer s.activity.begin()()
@@ -74,10 +66,9 @@ func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	s.handler.ServeHTTP(w, r)
 }
 
-// Idle is how long there has been no request and no viewer.
 func (s *Server) Idle() time.Duration { return s.activity.idle() }
 
-// Close ends the event streams, which would otherwise hold a shutdown.
+// Event streams would otherwise hold a shutdown.
 func (s *Server) Close() { s.deps.Hub.Close() }
 
 func (s *Server) routes() *http.ServeMux {

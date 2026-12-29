@@ -1,5 +1,3 @@
-// Roles and accessible names, computed well enough for checks and search.
-
 const BY_TAG: Record<string, string> = {
   a: 'link',
   article: 'article',
@@ -74,7 +72,6 @@ const NAMED_BY_CONTENT: ReadonlySet<string> = new Set([
 
 const tidy = (text: string): string => text.replace(/\s+/g, ' ').trim();
 
-/** The text a person reads inside an element, with the names of the pictures in it. */
 function contentText(element: Element): string {
   const parts: string[] = [];
   for (const node of element.childNodes) {
