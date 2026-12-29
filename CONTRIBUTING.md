@@ -22,6 +22,8 @@ This runs the linters and the unit tests, in about a minute:
 make check
 ```
 
+TypeScript is installed twice, [as its team recommends](https://devblogs.microsoft.com/typescript/announcing-typescript-7-0/): `tsc` is TypeScript 7, and the package named `typescript` is version 6, because `typescript-eslint` and `scripts/` still need its API.
+
 This tests every operation against real files and a real browser:
 
 ```bash

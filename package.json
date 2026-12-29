@@ -14,14 +14,15 @@
   "devDependencies": {
     "@eslint/js": "10.0.1",
     "@types/node": "^24.19.5",
+    "@typescript/native": "npm:typescript@7.1.2",
     "esbuild": "0.28.2",
     "eslint": "10.17.0",
-    "eslint-config-prettier": "10.1.8",
-    "globals": "17.12.0",
-    "knip": "6.53.0",
-    "lefthook": "2.1.14",
-    "prettier": "3.9.9",
-    "typescript": "6.0.3",
-    "typescript-eslint": "8.75.0"
+    "eslint-config-prettier": "10.2.0",
+    "globals": "17.15.1",
+    "knip": "6.57.0",
+    "lefthook": "2.3.3",
+    "prettier": "3.10.3",
+    "typescript": "npm:@typescript/typescript6@6.0.2",
+    "typescript-eslint": "8.77.0"
   }
 }

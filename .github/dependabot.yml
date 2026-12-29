@@ -8,6 +8,10 @@ updates:
     schedule: { interval: monthly }
     groups:
       tools: { patterns: ['*'] }
+    ignore:
+      # The types follow the version of Node in mise.toml.
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
   - package-ecosystem: github-actions
     directory: /
     schedule: { interval: monthly }
