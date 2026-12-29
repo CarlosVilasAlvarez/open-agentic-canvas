@@ -28,6 +28,7 @@ const fact = (id: string, extra: Partial<Fact> = {}): Fact => ({
   fontWeight: 400,
   heading: 0,
   image: false,
+  decorative: false,
   inBar: false,
   ...extra,
 });
@@ -123,6 +124,8 @@ void test('controls need a name, fields a label, empty controls content', () => 
   ]);
   assert.deepEqual(found([fact('a', { field: true, box: at })]), ['missing-label a']);
   assert.deepEqual(found([fact('a', { bare: true, box: at })]), []);
+  assert.deepEqual(found([fact('a', { image: true, box: at })]), ['missing-name a']);
+  assert.deepEqual(found([fact('a', { image: true, decorative: true, box: at })]), []);
 });
 
 void test('headings may not skip a level', () => {

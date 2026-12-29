@@ -168,6 +168,8 @@ function factOf(element: Element, parent: number): Fact {
     fontWeight: Number(style.fontWeight),
     heading: headingLevel(element, as),
     image: element.localName === 'img',
+    decorative:
+      element.getAttribute('alt') === '' || element.closest('[aria-hidden=true]') !== null,
     inBar: element.closest('nav, header:has(nav)') !== null,
   };
   return { ...fact, ...geometryOf(element, fact) };

@@ -47,6 +47,7 @@ const cleanBoard = `<script type="application/json" data-state>{"status":{"value
   <label>Email <input type="email" style="min-height:44px"></label>
   <p>Read the <a href="board:clean">terms</a> first.</p>
   <img src="assets/dot.svg" alt="A dot" width="20" height="20">
+  <img src="assets/dot.svg" alt="" width="20" height="20">
   <div class="spin" role="img" aria-label="Loading"></div>
   <p data-if="status == 'error'" role="alert">Declined</p>
   <button class="pay text-body" data-id="pay">Pay now</button>

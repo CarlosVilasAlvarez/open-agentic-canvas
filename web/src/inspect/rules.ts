@@ -36,6 +36,7 @@ export interface Fact {
   cut?: { by: string; px: number; axis: 'width' | 'height' };
   brokenImage?: string;
   image: boolean;
+  decorative: boolean;
   inBar: boolean;
   /** What the ancestors that hide or scroll let through, absent when none does. */
   window?: Box;
@@ -233,7 +234,7 @@ function emptiness(fact: Fact): Problem[] {
       ),
     ];
   }
-  if ((fact.interactive || fact.image) && fact.name === '') {
+  if ((fact.interactive || (fact.image && !fact.decorative)) && fact.name === '') {
     return [
       problem(
         'missing-name',
