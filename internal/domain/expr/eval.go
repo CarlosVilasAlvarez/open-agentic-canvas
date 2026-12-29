@@ -116,11 +116,18 @@ var sum = arithmetic(func(a, b float64) float64 { return a + b })
 func plus(a, b any) any {
 	_, textA := a.(string)
 	_, textB := b.(string)
-	if textA || textB {
-		return Format(a) + Format(b)
+	if !textA && !textB {
+		return sum(a, b)
 	}
-	return sum(a, b)
+	joined := Format(a) + Format(b)
+	if len(joined) > longestJoined {
+		return nil
+	}
+	return joined
 }
+
+// longestJoined keeps a short expression from filling the memory: a + a + a...
+const longestJoined = 1 << 20
 
 func ordered(holds func(int) bool) func(a, b any) any {
 	return func(a, b any) any {

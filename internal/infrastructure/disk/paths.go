@@ -3,6 +3,7 @@ package disk
 import (
 	"errors"
 	"io/fs"
+	"os"
 	"path"
 	"strings"
 	"syscall"
@@ -47,14 +48,24 @@ func absent(err error) bool {
 	return errors.Is(err, fs.ErrNotExist) || errors.Is(err, syscall.ENOTDIR)
 }
 
-// check validates a path and refuses it when a link among its folders leads outside.
+// Linked says whether a path, or a folder on the way to it, is a link. A project can come from anyone:
+// a link in it could make a harmless name stand for a secret, even without leaving the project.
+func Linked(root *os.Root, name string) bool {
+	for at := path.Clean(name); at != "."; at = path.Dir(at) {
+		if info, err := root.Lstat(at); err == nil && info.Mode()&fs.ModeSymlink != 0 {
+			return true
+		}
+	}
+	return false
+}
+
+// check validates a path and refuses it when one of its folders is a link.
 func (f *Folder) check(name string) error {
 	if err := validate(name); err != nil {
 		return err
 	}
-	_, err := f.root.Stat(path.Dir(name))
-	if err == nil || absent(err) || errors.Is(err, fs.ErrPermission) {
-		return nil
+	if Linked(f.root, path.Dir(name)) {
+		return invalidPath(name, "is behind a link", "use a path whose folders are real folders of design/")
 	}
-	return invalidPath(name, "leaves the design folder through a link", "use a path whose folders are inside design/")
+	return nil
 }

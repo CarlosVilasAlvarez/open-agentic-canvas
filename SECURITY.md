@@ -10,9 +10,9 @@ Use **Report a vulnerability** in the Security tab of the repository on GitHub. 
 
 If any of these is not true, it is a vulnerability:
 
-- The server listens only on `127.0.0.1` and rejects requests that come from other websites.
+- The server listens only on `127.0.0.1` and rejects the requests of other websites to read the canvas, leave notes or run operations.
 - Operations need a token that only the owner of the project can read.
-- `oac` writes inside `design/`, and inside the project when you ask for an export or a handoff there. Symbolic links can't take it elsewhere.
+- `oac` writes inside `design/`, and inside the project when you ask for an export, a handoff or a screenshot there. It doesn't follow symbolic links, neither to read nor to write.
 - Code in a design runs in a sandbox. It can't call operations, read files or leave notes.
 - If you share the port with `tailscale serve`, people in your tailnet can see the canvas and its history, including deleted designs. They can leave notes if Tailscale identifies them, and they can't run operations. Requests that arrive through Funnel can only look.
 
@@ -20,11 +20,15 @@ If any of these is not true, it is a vulnerability:
 
 Any program or user on your computer can open the canvas and leave a note, because notes don't need the token. Your agent receives them as quoted text and its guide tells it that they are only about the design, but a language model can still be persuaded by what it reads.
 
-A design is code, like the rest of a repository. Read one that comes from someone else before you give it to your agent.
+A design is code, like the rest of a repository, so read one that comes from someone else before you give it to your agent. In particular:
+
+- A design can load images, styles, fonts and media from any https address. Opening one can therefore tell its author's server that you did, and from which address.
+- `design/.oac` belongs to your computer and `oac init` keeps it out of git. If a project you cloned brings one, delete it: it could contain notes that you never wrote.
+- A website that guesses the name of an SVG in `design/assets` can show it and read its pixels, because boards need to use those files from their sandbox.
 
 ## Who can do what
 
-The server listens on the loopback address. It rejects requests with a foreign `Host` header and, on `/api` and `/view`, those with a foreign `Origin`. Host names in `*.ts.net` are accepted because `tailscale serve` passes them on, but `/api` is closed to them.
+The server listens on the loopback address. It rejects requests with a foreign `Host` header and, on `/api` and `/view`, those with a foreign `Origin` or that a browser marks as sent by another site. Other websites can't show its pages in a frame. Host names in `*.ts.net` are accepted because `tailscale serve` passes them on, but `/api` is closed to them and to any request that a proxy has forwarded.
 
 | Request                                                           | See the canvas and its history | Leave and remove notes | Operations (`/api`) |
 | ----------------------------------------------------------------- | ------------------------------ | ---------------------- | ------------------- |

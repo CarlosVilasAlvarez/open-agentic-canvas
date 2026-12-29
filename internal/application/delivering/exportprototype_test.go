@@ -188,6 +188,10 @@ type web struct {
 	asked map[string]int
 }
 
+func (w web) FetchFor(ctx context.Context, _, address string) ([]byte, string, error) {
+	return w.Fetch(ctx, address)
+}
+
 func (w web) Fetch(_ context.Context, address string) ([]byte, string, error) {
 	w.asked[address]++
 	text, ok := w.files[address]

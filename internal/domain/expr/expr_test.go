@@ -215,3 +215,14 @@ func TestParse_refusesWhatIsTooDeepOrTooLongToEvaluate(t *testing.T) {
 		}
 	}
 }
+
+func TestEval_givesNothingForAnEndlessText(t *testing.T) {
+	long := strings.Repeat("A", 100_000)
+	e, err := expr.Parse("a" + strings.Repeat("+a", 100))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := expr.Format(e.Eval(func(string) any { return long })); len(got) > 1<<20 {
+		t.Errorf("%d bytes", len(got))
+	}
+}

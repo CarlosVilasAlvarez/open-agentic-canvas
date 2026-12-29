@@ -25,7 +25,7 @@ type Folder struct {
 	root *os.Root
 	// owned confines what the tool keeps for itself to the private folder.
 	owned *os.Root
-	// Report is told what was set right without being asked; nil when nobody listens.
+	// Report receives what was repaired without being asked. It may be nil.
 	Report func(error)
 
 	mutex sync.Mutex

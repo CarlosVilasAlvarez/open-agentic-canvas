@@ -70,11 +70,15 @@ var rules = []rule{
 	{http.StatusForbidden, fault.New(fault.Invalid, codeViewOnly,
 		"the canvas is view only from another computer", "Run oac on the computer that has the project"),
 		func(_ door, r *http.Request) bool {
-			return inTailnet(r.Host) && !viewing(r) && (!forNotes(r.URL.Path) || !introduced(r))
+			return remote(r) && !viewing(r) && (!forNotes(r.URL.Path) || !introduced(r))
 		}},
 	{http.StatusForbidden, fault.New(fault.Invalid, codeOrigin,
-		"other origins cannot use this server", "Call it without an Origin header, or from its own pages"),
+		"other origins cannot use this server", "Ask from its own pages, such as the canvas. A program that is not a browser sends no Origin, except to leave a note, which needs that of this server"),
 		func(d door, r *http.Request) bool {
+			// A browser sends no Origin when it only reads, but it does say that another site asks.
+			if from := r.Header.Get("Sec-Fetch-Site"); private(r.URL.Path) && (from == "cross-site" || from == "same-site") {
+				return true
+			}
 			origin, sent := r.Header["Origin"]
 			// A browser always says from where it writes.
 			writes := forNotes(r.URL.Path) && !viewing(r)
@@ -119,6 +123,12 @@ func inTailnet(host string) bool {
 	return strings.HasSuffix(name, tailnet)
 }
 
+// remote says whether a request comes from another computer. Who asks chooses the Host, so what the
+// proxy of Tailscale adds counts as much.
+func remote(r *http.Request) bool {
+	return inTailnet(r.Host) || r.Header.Get("X-Forwarded-For") != "" || r.Header.Get("Tailscale-Funnel-Request") != ""
+}
+
 // viewing says whether a request only looks at the canvas.
 func viewing(r *http.Request) bool {
 	reads := r.Method == http.MethodGet || r.Method == http.MethodHead
@@ -141,8 +151,8 @@ func operates(path string) bool { return path == "/api" || strings.HasPrefix(pat
 
 // openToBoards lets a board, whose origin is opaque, use a file that browsers only load with
 // permission: a font, or an SVG as a mask. Any page can have an opaque origin, so nothing else is
-// shared: the browser says what a file is loaded as, no script can change it, and what is loaded
-// as a font cannot be read back.
+// shared. The browser says what a file is loaded as, and no script can change it. What is loaded as
+// a font cannot be read back; the picture of an SVG whose name is known can, as SECURITY.md says.
 func openToBoards(w http.ResponseWriter, r *http.Request, name string) {
 	w.Header().Add("Vary", "Origin, Sec-Fetch-Dest")
 	loaded := r.Header.Get("Sec-Fetch-Dest")

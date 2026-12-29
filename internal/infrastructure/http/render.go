@@ -16,13 +16,17 @@ import (
 
 const codeState = "render.state"
 
+// ownFrames keeps other sites from showing a page of this server inside theirs: they could talk to a
+// board as the canvas does, or put a button of the canvas under somebody's pointer.
+const ownFrames = "frame-ancestors 'self'"
+
 // boardPolicy shuts a design into an opaque origin that can run its own code and show pictures
 // and fonts, with no requests from scripts and no forms. It is not a seal: a design may load
 // pictures and fonts from any https address, and so tell that address something. What keeps the
 // operations from it is the token.
 const boardPolicy = "sandbox allow-scripts allow-forms; form-action 'none'; default-src 'none'; script-src 'self' 'unsafe-inline'; " +
 	"style-src 'self' 'unsafe-inline' https:; img-src 'self' data: blob: https:; font-src 'self' data: https:; " +
-	"media-src 'self' data: blob: https:; connect-src 'none'; base-uri 'none'"
+	"media-src 'self' data: blob: https:; connect-src 'none'; base-uri 'none'; " + ownFrames
 
 func (s *Server) render(w http.ResponseWriter, r *http.Request) {
 	s.show(w, r, s.deps.Design.Snapshot())

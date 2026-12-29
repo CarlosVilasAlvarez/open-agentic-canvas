@@ -3,6 +3,7 @@ package testdoubles
 import (
 	"context"
 	"fmt"
+	"io/fs"
 	"maps"
 	"sync"
 )
@@ -34,6 +35,15 @@ func (s *PictureStore) SaveShot(_ context.Context, name string, data []byte) (st
 	path := "design/.oac/shots/" + name
 	s.save(path, data)
 	return path, nil
+}
+
+// ReadProject reads a file saved before.
+func (s *PictureStore) ReadProject(_ context.Context, path string) ([]byte, error) {
+	data, ok := s.Files()[path]
+	if !ok {
+		return nil, fs.ErrNotExist
+	}
+	return data, nil
 }
 
 // SaveProject saves a file of the project.

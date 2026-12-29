@@ -98,3 +98,13 @@ func TestParse_readsTheSharedRepeats(t *testing.T) {
 		}
 	}
 }
+
+func TestExpand_refusesTextThatFillsTheMemory(t *testing.T) {
+	kit := board.Kit{Components: components(t, map[string]string{
+		"a": `<script type="application/json" data-props>{"a":""}</script><i title="` + strings.Repeat("{{a}}", 5000) + `">x</i>`,
+	})}
+	_, err := parse(t, `<c-a a="`+strings.Repeat("A", 100_000)+`"></c-a>`).Expand(kit)
+	if codeOf(err) != "component.too_large" {
+		t.Error(err)
+	}
+}

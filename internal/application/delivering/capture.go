@@ -10,6 +10,7 @@ import (
 	"net/http"
 	"net/url"
 	"path"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -30,6 +31,12 @@ func quoteJS(text string) string {
 
 // maxAsset bounds one picture or font that comes in with a page.
 const maxAsset = 8 << 20
+
+// mostAssets bounds how many files a page brings.
+const mostAssets = 1000
+
+// assetToken stands for a file in a captured page.
+var assetToken = regexp.MustCompile(`^oac-asset-\d+\.$`)
 
 // Captured is what the capture bundle reads from a page.
 type Captured struct {
@@ -130,7 +137,12 @@ type Assets struct {
 func (a *Assets) resolve(ctx context.Context, page *Captured) (html, css string) {
 	var pairs []string
 	taken := map[string]bool{}
-	for _, asset := range page.Assets {
+	for i, asset := range page.Assets {
+		// The page ran with the code that lists them, and could have changed it.
+		if i == mostAssets || !assetToken.MatchString(asset.Token) {
+			a.notes = append(a.notes, "the other files of the page were not copied")
+			break
+		}
 		data, kind, err := a.read(ctx, asset.URL)
 		at := markup.EscapeAttr(asset.URL)
 		if err != nil || len(data) > maxAsset {
@@ -162,7 +174,7 @@ func (a *Assets) read(ctx context.Context, address string) ([]byte, string, erro
 		if a.service.deps.Fetcher == nil {
 			return nil, "", fault.New(fault.Unavailable, codeImport, "nothing can download", "")
 		}
-		return a.service.deps.Fetcher.Fetch(ctx, address)
+		return a.service.deps.Fetcher.FetchFor(ctx, a.from.url, address)
 	case a.from.file != "" && !strings.Contains(address, ":"):
 		plain, _, _ := strings.Cut(address, "?")
 		plain, _, _ = strings.Cut(plain, "#")

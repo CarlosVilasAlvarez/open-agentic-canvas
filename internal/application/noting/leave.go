@@ -24,7 +24,7 @@ const (
 const (
 	longestText = 2000
 	mostNotes   = 500
-	// longestAddress is far beyond the address of an element: more is made up.
+	// longestAddress is well above any real address of an element.
 	longestAddress = 300
 )
 
@@ -154,7 +154,8 @@ func inside(at float64) float64 { return math.Round(min(max(at, 0), farthest)) }
 // plain cuts a text to its limit and takes out what could move the cursor of a terminal.
 func plain(text string) string {
 	text = strings.Map(func(r rune) rune {
-		if r == '\n' || unicode.IsPrint(r) {
+		// The joiners hold together an emoji of several, and the letters of Persian and Hindi.
+		if r == '\n' || r == '\u200c' || r == '\u200d' || unicode.IsPrint(r) {
 			return r
 		}
 		if unicode.IsSpace(r) {
@@ -198,8 +199,8 @@ func addressIn(now *workspace.Snapshot, name, address string) string {
 	return ""
 }
 
-// elementAt finds the smallest element that is shown at the place of a note. Without a browser the
-// place alone has to do.
+// elementAt finds the smallest element that is shown at the place of a note. Without a browser
+// the note keeps only its position.
 func (s *Service) elementAt(ctx context.Context, note Note) string {
 	if s.deps.Boxes == nil {
 		return ""

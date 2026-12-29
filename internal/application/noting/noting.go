@@ -4,11 +4,14 @@ package noting
 
 import (
 	"context"
+	"strings"
 	"sync"
 	"time"
+	"unicode"
 
 	"github.com/nemetoncollective/open-agentic-canvas/internal/application/ports"
 	"github.com/nemetoncollective/open-agentic-canvas/internal/application/workspace"
+	"github.com/nemetoncollective/open-agentic-canvas/internal/domain/canvas"
 )
 
 // The kinds of note.
@@ -33,7 +36,7 @@ type Note struct {
 	X    float64 `json:"x"`
 	Y    float64 `json:"y"`
 	Text string  `json:"text,omitempty"`
-	// Section is the one a choice is made in, and Rev the revision to return to.
+	// Section is where a choice was made, and Rev the revision to return to.
 	Section string `json:"section,omitempty"`
 	Rev     int    `json:"rev,omitempty"`
 	// Seen says that the agent has read it, Done that it has dealt with it, Reply what it says.
@@ -70,7 +73,7 @@ type Deps struct {
 	Changed func()
 }
 
-// Service is the feature.
+// Service keeps the notes and wakes the agents that wait for one.
 type Service struct {
 	deps  Deps
 	mutex sync.Mutex
@@ -88,11 +91,34 @@ func Open(ctx context.Context, deps Deps) (*Service, error) {
 	if err != nil {
 		return nil, err
 	}
+	notes = trusted(notes)
 	if deps.Changed == nil {
 		deps.Changed = func() {}
 	}
 	closed := make(chan struct{})
 	return &Service{deps: deps, notes: notes, arrived: make(chan struct{}), closed: closed, close: sync.OnceFunc(func() { close(closed) })}, nil
+}
+
+// trusted leaves the notes that this service could have written. The file comes with the project, which
+// can come from anyone, and outside the quotes an agent takes what it reads for the words of the tool.
+func trusted(notes []Note) []Note {
+	var kept []Note
+	last := 0
+	for _, note := range notes {
+		_, known := kinds[note.Kind]
+		named := canvas.ValidName(note.Frame) && (note.Section == "" || canvas.ValidName(note.Section))
+		if !known || !named || !addressLike(note.Element) || note.ID <= last || len(kept) == mostNotes {
+			continue
+		}
+		note.Text, note.Reply, last = plain(note.Text), plain(note.Reply), note.ID
+		kept = append(kept, note)
+	}
+	return kept
+}
+
+// addressLike says whether a text can be the address of an element: one word.
+func addressLike(text string) bool {
+	return len(text) <= longestAddress && !strings.ContainsFunc(text, func(r rune) bool { return unicode.IsSpace(r) || !unicode.IsPrint(r) })
 }
 
 // Close ends every wait for the person, so that a server that is leaving can answer and go.

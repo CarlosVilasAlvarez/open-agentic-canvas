@@ -21,8 +21,9 @@ type Shots interface {
 	SaveShot(ctx context.Context, name string, data []byte) (path string, err error)
 }
 
-// Files writes files that the caller names inside the project.
+// Files reads and writes files that the caller names inside the project.
 type Files interface {
+	ReadProject(ctx context.Context, path string) ([]byte, error)
 	SaveProject(ctx context.Context, path string, data []byte) error
 }
 

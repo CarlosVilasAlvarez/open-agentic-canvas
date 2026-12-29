@@ -96,13 +96,16 @@ func (s *Service) read(ctx context.Context, all bool) ([]Note, error) {
 	if _, unread := s.Pending(); unread == 0 {
 		return wanted(s.All()), nil
 	}
+	// Those marked are those returned: the person may leave another right after.
+	var marked []Note
 	err := s.change(ctx, func(notes []Note) ([]Note, error) {
 		for i := range notes {
 			notes[i].Seen = true
 		}
+		marked = append(marked, notes...)
 		return notes, nil
 	})
-	return wanted(s.All()), err
+	return wanted(marked), err
 }
 
 // Text lists what the person asks for, each with its number, and how to answer.
@@ -162,7 +165,7 @@ func replied(reply string) string {
 	if reply == "" {
 		return ""
 	}
-	return ": " + reply + ")"
+	return ": " + strconv.Quote(reply) + ")"
 }
 
 // where is the element, or the frame and the place in it.

@@ -46,6 +46,10 @@ func (p *project) SaveShot(ctx context.Context, name string, data []byte) (strin
 	return "shots/" + name, p.SaveProject(ctx, "shots/"+name, data)
 }
 
+func (p *project) FetchFor(ctx context.Context, _, address string) ([]byte, string, error) {
+	return p.Fetch(ctx, address)
+}
+
 func (p *project) Fetch(_ context.Context, address string) ([]byte, string, error) {
 	text, ok := p.web[address]
 	if !ok {

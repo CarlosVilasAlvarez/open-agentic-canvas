@@ -7,6 +7,8 @@ import (
 	"bufio"
 	"bytes"
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -619,5 +621,38 @@ func TestInit_saysWhenThereIsNoBrowser(t *testing.T) {
 	t.Setenv("OAC_CHROMIUM", filepath.Join(p.root, "nothing"))
 	if out := p.ok("--project", filepath.Join(p.root, "another"), "init"); !strings.Contains(out, "created") || !strings.Contains(out, "no Chromium or Chrome was found") || !strings.Contains(out, "OAC_CHROMIUM") {
 		t.Error(out)
+	}
+}
+
+func TestServer_givesNothingThroughALinkOfTheProject(t *testing.T) {
+	p := newProject(t)
+	secret := filepath.Join(p.root, ".env")
+	if err := os.WriteFile(secret, []byte("KEY=precious"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	const font = "css/css2?family=Leak"
+	sum := sha256.Sum256([]byte(font))
+	kept := hex.EncodeToString(sum[:16])
+	for name, to := range map[string]string{
+		"assets/own": "../.oac", "assets/env.svg": "../../.env", ".oac/fonts/" + kept: "../../../.env", ".oac/notes.json.new": "../../.env",
+	} {
+		path := filepath.Join(p.root, "design", name)
+		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Symlink(to, path); err != nil {
+			t.Fatal(err)
+		}
+	}
+	p.ok("write", "cart", "<main>Cart</main>")
+	url := p.url()
+	for _, path := range []string{"/assets/own/server.json", "/render/assets/own/server.json", "/assets/env.svg", "/_fonts/" + font} {
+		if got := do(t, "GET", url+path, "", nil); strings.Contains(got.body, "token") || strings.Contains(got.body, "precious") {
+			t.Errorf("%s: %d %s", path, got.status, got.body)
+		}
+	}
+	left := do(t, "POST", url+"/view/notes", `{"kind":"comment","frame":"cart","text":"x"}`, map[string]string{"Origin": url, "Content-Type": "application/json"})
+	if data, err := os.ReadFile(secret); err != nil || string(data) != "KEY=precious" || left.status != 201 {
+		t.Errorf("the note answered %d; the secret is now %q %v", left.status, data, err)
 	}
 }

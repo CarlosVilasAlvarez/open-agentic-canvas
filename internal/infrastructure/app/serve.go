@@ -75,7 +75,7 @@ type running struct {
 	browser *chromium.Browser
 	// renderer measures growing frames in the background.
 	renderer *rendering.Service
-	project  *os.Root
+	roots    roots
 	folder   *disk.Folder
 	log      *slog.Logger
 	// token is what the operations of this run ask for.
@@ -115,8 +115,29 @@ func serve(ctx context.Context, spec serveSpec) (err error) {
 	err = errors.Join(err, r.browser.Close(), r.shutdown(), cli.RemoveInfo(spec.root, info.PID))
 	<-r.followed
 	<-r.measured
-	return errors.Join(err, r.project.Close())
+	return errors.Join(err, r.roots.Close())
 }
+
+// roots are the folders that the server reads and writes, each closed to links that lead out of it.
+type roots struct {
+	project *os.Root
+	// private is design/.oac.
+	private *os.Root
+}
+
+func openRoots(project string) (roots, error) {
+	root, err := os.OpenRoot(project)
+	if err != nil {
+		return roots{}, fmt.Errorf("open the project: %w", err)
+	}
+	private, err := disk.Private(filepath.Join(project, config.DesignDir))
+	if err != nil {
+		return roots{}, errors.Join(err, root.Close())
+	}
+	return roots{root, private}, nil
+}
+
+func (r roots) Close() error { return errors.Join(r.project.Close(), r.private.Close()) }
 
 // claim keeps a project from having two servers writing it: the lock holds without the record,
 // and the record says where the other one is.
@@ -245,23 +266,26 @@ func assemble(ctx context.Context, spec serveSpec, port int) (*running, error) {
 	if err != nil {
 		return nil, err
 	}
-	project, err := os.OpenRoot(spec.root)
+	opened, err := openRoots(spec.root)
 	if err != nil {
-		return nil, fmt.Errorf("open the project: %w", err)
+		return nil, err
 	}
 	browser := chromium.New(chromium.Options{Binary: spec.options.Config.Chromium, IdleTimeout: browserIdle})
 	address := "http://127.0.0.1:" + strconv.Itoa(port)
 	base := func() string { return address }
-	files := projectFiles{project}
+	files, own := projectFiles{opened.project}, ownFiles{opened.private}
+	if err := own.tidy(); err != nil {
+		report(err)
+	}
 	renderer := rendering.New(rendering.Deps{
 		Workspace: design, Browser: browser, BaseURL: base, Scripts: scripts["inspect.js"],
-		Shots: files, Files: files, Thumbnails: files,
+		Shots: own, Files: files, Thumbnails: own,
 		Report: func(err error) { log.Warn("in the background", "error", err) },
 	})
 	hub := httpapi.NewHub()
-	notes, err := noting.Open(ctx, noting.Deps{Store: files, Design: design, Boxes: renderer, Clock: clock{}, Changed: hub.Noted})
+	notes, err := noting.Open(ctx, noting.Deps{Store: own, Design: design, Boxes: renderer, Clock: clock{}, Changed: hub.Noted})
 	if err != nil {
-		return nil, errors.Join(err, project.Close())
+		return nil, errors.Join(err, opened.Close())
 	}
 	f := features{
 		noting: notes,
@@ -278,8 +302,8 @@ func assemble(ctx context.Context, spec serveSpec, port int) (*running, error) {
 		}),
 	}
 	f.delivery = delivering.New(delivering.Deps{
-		Workspace: design, Browser: browser, BaseURL: base, Project: files, Shots: files,
-		Measure: measurer{renderer}, Fetcher: newDownloader(),
+		Workspace: design, Browser: browser, BaseURL: base, Project: files, Shots: own,
+		Measure: measurer{renderer}, Fetcher: downloader{},
 		CaptureScript: scripts["capture.js"], RuntimeScript: scripts["board.js"],
 		Prototypes: f.playing, Player: delivering.PlayerFiles{
 			Page: scripts["player.html"], Style: scripts["player.css"],
@@ -290,7 +314,7 @@ func assemble(ctx context.Context, spec serveSpec, port int) (*running, error) {
 	handler := httpapi.New(httpapi.Deps{
 		Operations: registry(f, design, hub).Guard(design.Change), Token: token, Design: design, Playable: playable{f.playing},
 		Thumbnails: renderer, Past: renderer, Notes: notes,
-		Fonts: webfonts.New(newDownloader(), files), Bundles: webassets.Files(), Hub: hub, Port: port, Version: spec.version,
+		Fonts: webfonts.New(downloader{}, own), Bundles: webassets.Files(), Hub: hub, Port: port, Version: spec.version,
 		Project: config.ID(spec.root), PID: os.Getpid(), Log: log,
 	})
 	server := &http.Server{Handler: handler, ReadHeaderTimeout: headerLimit}
@@ -298,7 +322,7 @@ func assemble(ctx context.Context, spec serveSpec, port int) (*running, error) {
 	// An agent waiting for the person would hold the shutdown until it gives up.
 	server.RegisterOnShutdown(notes.Close)
 	return &running{
-		server: server, handler: handler, design: design, browser: browser, renderer: renderer, project: project,
+		server: server, handler: handler, design: design, browser: browser, renderer: renderer, roots: opened,
 		folder: folder, log: log, token: token,
 	}, nil
 }

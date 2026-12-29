@@ -59,6 +59,7 @@ func open(w http.ResponseWriter) { w.Header().Set("Access-Control-Allow-Origin",
 
 func (s *Server) page(name string) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Content-Security-Policy", ownFrames)
 		s.embedded(w, r, name, revalidate)
 	}
 }

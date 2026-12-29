@@ -62,6 +62,10 @@ func (p project) SaveShot(ctx context.Context, name string, data []byte) (string
 
 type fetcher struct{}
 
+func (f fetcher) FetchFor(ctx context.Context, _, url string) ([]byte, string, error) {
+	return f.Fetch(ctx, url)
+}
+
 func (fetcher) Fetch(ctx context.Context, url string) ([]byte, string, error) {
 	request, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	if err != nil {

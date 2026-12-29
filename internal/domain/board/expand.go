@@ -47,9 +47,6 @@ func (x *expander) nodes(nodes []*markup.Node, in *scope) ([]*markup.Node, error
 			return nil, err
 		}
 		built = append(built, made...)
-		if err := x.charge(made); err != nil {
-			return nil, err
-		}
 	}
 	return built, nil
 }
@@ -57,7 +54,8 @@ func (x *expander) nodes(nodes []*markup.Node, in *scope) ([]*markup.Node, error
 func (x *expander) node(node *markup.Node, in *scope) ([]*markup.Node, error) {
 	switch {
 	case node.Kind == markup.Text:
-		return []*markup.Node{{Kind: markup.Text, Text: in.fill(node.Text)}}, nil
+		built := &markup.Node{Kind: markup.Text, Text: in.fill(node.Text)}
+		return []*markup.Node{built}, x.charge(built)
 	case node.Kind == markup.Comment:
 		return nil, nil
 	case node.Tag == "slot":
@@ -145,6 +143,10 @@ func addCondition(built []*markup.Node, condition string) {
 func (x *expander) element(node *markup.Node, in *scope) ([]*markup.Node, error) {
 	built := &markup.Node{Kind: markup.Element, Tag: node.Tag, Attrs: in.attrs(node)}
 	built.SetAttr(AddressAttr, in.address(in.src.names[node]))
+	// An instance counts too: a prop repeated into another doubles at every level, long before it is shown.
+	if err := x.charge(built); err != nil {
+		return nil, err
+	}
 	if _, ok := IsComponent(node); ok {
 		return x.instance(node, built, in)
 	}
@@ -153,19 +155,17 @@ func (x *expander) element(node *markup.Node, in *scope) ([]*markup.Node, error)
 	return []*markup.Node{built}, err
 }
 
-// charge counts what is made inside components, each node without its children.
-func (x *expander) charge(made []*markup.Node) error {
+// charge counts a node made inside a component, without its children.
+func (x *expander) charge(node *markup.Node) error {
 	if len(x.open) == 0 {
 		return nil
 	}
-	for _, node := range made {
-		if node.Kind == markup.Element {
-			x.elements++
-		}
-		x.bytes += len(node.Text)
-		for _, attr := range node.Attrs {
-			x.bytes += len(attr.Name) + len(attr.Value)
-		}
+	if node.Kind == markup.Element {
+		x.elements++
+	}
+	x.bytes += len(node.Text)
+	for _, attr := range node.Attrs {
+		x.bytes += len(attr.Name) + len(attr.Value)
 	}
 	if x.elements <= maxExpandedElements && x.bytes <= maxExpandedBytes {
 		return nil
@@ -175,10 +175,10 @@ func (x *expander) charge(made []*markup.Node) error {
 		WithFix("Use fewer instances or <slot> elements inside these components")
 }
 
-// chargeInside counts what a slot shows again below the nodes it hands over.
+// chargeInside counts what a slot shows again: the nodes it hands over and all below them.
 func (x *expander) chargeInside(nodes []*markup.Node) error {
 	for _, node := range nodes {
-		if err := x.charge(node.Children); err != nil {
+		if err := x.charge(node); err != nil {
 			return err
 		}
 		if err := x.chargeInside(node.Children); err != nil {
@@ -224,10 +224,6 @@ func (x *expander) instance(node, filled *markup.Node, in *scope) ([]*markup.Nod
 	}
 	if slices.Contains(x.open, name) {
 		return nil, in.src.fault(node, codeCircular, "component %q contains itself: %s", name, strings.Join(append(x.open, name), " > "))
-	}
-	// A prop repeated into another doubles at every level, long before it is shown.
-	if err := x.charge([]*markup.Node{filled}); err != nil {
-		return nil, err
 	}
 	values, err := component.propValues(filled)
 	if err != nil {

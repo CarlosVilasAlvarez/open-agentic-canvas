@@ -37,6 +37,8 @@ type PlayerFiles struct{ Page, Style, Script, Icon string }
 // Fetcher downloads an http or https address, within a size limit.
 type Fetcher interface {
 	Fetch(ctx context.Context, url string) (data []byte, mime string, err error)
+	// FetchFor downloads what a page links, also from this computer when the page is there too.
+	FetchFor(ctx context.Context, page, url string) (data []byte, mime string, err error)
 }
 
 // Measure measures a frame as it is shown.

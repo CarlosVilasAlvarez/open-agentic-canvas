@@ -30,7 +30,7 @@ func wait(first, now time.Time) time.Duration {
 type watching struct {
 	folder *Folder
 	notify *fsnotify.Watcher
-	// known are the files last seen, to say what a folder that is gone had.
+	// known has the files last seen, to report those of a folder that was deleted.
 	known map[string]stamp
 	// pending are the files and folders with events not yet reported.
 	pending map[string]bool

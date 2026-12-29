@@ -130,7 +130,7 @@ func TestNotes_goFromThePersonToAWaitingAgentAndBack(t *testing.T) {
 			t.Errorf("the person sees %+v", note)
 		}
 	}
-	if out := p.ok("notes", "--all"); strings.Count(out, "(done: Both done)") != 2 {
+	if out := p.ok("notes", "--all"); strings.Count(out, "(done: \"Both done\")") != 2 {
 		t.Errorf("all: %s", out)
 	}
 	if out := p.ok("notes", "--wait", "1"); !strings.Contains(out, "left none meanwhile") {

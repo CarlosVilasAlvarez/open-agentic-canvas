@@ -481,3 +481,21 @@ func TestScreenshot_refusesWhatItCannotShow(t *testing.T) {
 	_, err = f.service.Screenshot(context.Background(), rendering.ScreenshotInput{Target: "cart", At: []float64{1e12}})
 	code(t, err, "screenshot.input")
 }
+
+func TestScreenshot_replacesAFileOfTheProjectOnlyWhenTold(t *testing.T) {
+	f := open(t, design)
+	ctx := context.Background()
+	if err := f.store.SaveProject(ctx, "logo.png", []byte("mine")); err != nil {
+		t.Fatal(err)
+	}
+	in := rendering.ScreenshotInput{Target: "cart", Out: "logo.png"}
+	_, err := f.service.Screenshot(ctx, in)
+	var refused *fault.Error
+	if !errors.As(err, &refused) || refused.Code != "screenshot.exists" || string(f.store.Files()["logo.png"]) != "mine" {
+		t.Errorf("%v %q", err, f.store.Files()["logo.png"])
+	}
+	in.Overwrite = true
+	if _, err := f.service.Screenshot(ctx, in); err != nil || string(f.store.Files()["logo.png"]) == "mine" {
+		t.Errorf("not replaced: %v", err)
+	}
+}

@@ -13,10 +13,11 @@ import (
 )
 
 const (
-	codeShot   = "screenshot.input"
-	maxScale   = 4
-	minScale   = 0.1
-	maxMoments = 20
+	codeShot       = "screenshot.input"
+	codeShotExists = "screenshot.exists"
+	maxScale       = 4
+	minScale       = 0.1
+	maxMoments     = 20
 	// lastMoment bounds how long a page is run for one picture.
 	lastMoment  = 600_000
 	pictureMIME = "image/png"
@@ -24,14 +25,15 @@ const (
 
 // ScreenshotInput says what to take a picture of.
 type ScreenshotInput struct {
-	Target string         `json:"target" required:"true" doc:"Frame, board or element (cart, cart-error/pay)"`
-	Scale  float64        `json:"scale,omitempty" doc:"Picture pixels per CSS pixel, 0.1 to 4 (default 1)"`
-	Size   string         `json:"size,omitempty" doc:"Show at this size instead: phone, desktop, 390xauto..."`
-	Theme  string         `json:"theme,omitempty" doc:"A theme of tokens.json"`
-	State  map[string]any `json:"state,omitempty" doc:"Values of the board's state to show, such as {\"status\":\"error\"}"`
-	Rev    int            `json:"rev,omitempty" doc:"Show it as it was after this revision, which history lists: the picture of before a change"`
-	At     []float64      `json:"at,omitempty" doc:"Moments in ms after loading, at most 600000, one picture each, to see animations. Without it the page is shown settled"`
-	Out    string         `json:"out,omitempty" doc:"Also write the PNG to this path inside the project"`
+	Target    string         `json:"target" required:"true" doc:"Frame, board or element (cart, cart-error/pay)"`
+	Scale     float64        `json:"scale,omitempty" doc:"Picture pixels per CSS pixel, 0.1 to 4 (default 1)"`
+	Size      string         `json:"size,omitempty" doc:"Show at this size instead: phone, desktop, 390xauto..."`
+	Theme     string         `json:"theme,omitempty" doc:"A theme of tokens.json"`
+	State     map[string]any `json:"state,omitempty" doc:"Values of the board's state to show, such as {\"status\":\"error\"}"`
+	Rev       int            `json:"rev,omitempty" doc:"Show it as it was after this revision, which history lists: the picture of before a change"`
+	At        []float64      `json:"at,omitempty" doc:"Moments in ms after loading, at most 600000, one picture each, to see animations. Without it the page is shown settled"`
+	Out       string         `json:"out,omitempty" doc:"Also write the PNG to this path inside the project"`
+	Overwrite bool           `json:"overwrite,omitempty" doc:"replace the file of out that is already there; without it the picture is refused"`
 }
 
 // Shot is one saved picture.
@@ -100,6 +102,9 @@ func (s *Service) Screenshot(ctx context.Context, in ScreenshotInput) (Screensho
 	if err := checkShot(in); err != nil {
 		return ScreenshotOutput{}, err
 	}
+	if err := s.free(ctx, in); err != nil {
+		return ScreenshotOutput{}, err
+	}
 	v, err := s.viewAt(ctx, in.Rev, in.Target, overrides{in.Size, in.Theme, in.State})
 	if err != nil {
 		return ScreenshotOutput{}, err
@@ -109,6 +114,40 @@ func (s *Service) Screenshot(ctx context.Context, in ScreenshotInput) (Screensho
 		return ScreenshotOutput{}, err
 	}
 	return s.keep(ctx, in, pictures)
+}
+
+// free refuses to write over a file unless told to: what is outside the design has no history.
+func (s *Service) free(ctx context.Context, in ScreenshotInput) error {
+	if in.Out == "" || in.Overwrite {
+		return nil
+	}
+	names := []string{in.outAt(nil)}
+	if len(in.At) > 0 {
+		names = nil
+		for _, at := range in.At {
+			names = append(names, in.outAt(&at))
+		}
+	}
+	for _, name := range names {
+		if _, err := s.deps.Files.ReadProject(ctx, name); err == nil {
+			return fault.Newf(fault.Conflict, codeShotExists, "%s already exists", name).
+				WithFix(`Send another out, or "overwrite": true (--overwrite) to replace what is there`)
+		}
+	}
+	return nil
+}
+
+// moment is what the name of a picture says of when it was taken.
+func moment(at *float64) string {
+	if at == nil {
+		return ""
+	}
+	return fmt.Sprintf("-%gms", *at)
+}
+
+// outAt is the file asked for, with the moment of a picture.
+func (in ScreenshotInput) outAt(at *float64) string {
+	return strings.TrimSuffix(in.Out, ".png") + moment(at) + ".png"
 }
 
 // taken is one picture before it is saved.
@@ -210,17 +249,13 @@ func (s *Service) keep(ctx context.Context, in ScreenshotInput, pictures []taken
 		base += fmt.Sprintf("-rev%d", in.Rev)
 	}
 	for _, picture := range pictures {
-		suffix := ""
-		if picture.at != nil {
-			suffix = fmt.Sprintf("-%gms", *picture.at)
-		}
-		name := base + suffix + ".png"
+		name := base + moment(picture.at) + ".png"
 		saved, err := s.deps.Shots.SaveShot(ctx, name, picture.data)
 		if err != nil {
 			return ScreenshotOutput{}, fmt.Errorf("save the picture %s: %w", name, err)
 		}
 		if in.Out != "" {
-			saved = strings.TrimSuffix(in.Out, ".png") + suffix + ".png"
+			saved = in.outAt(picture.at)
 			if err := s.deps.Files.SaveProject(ctx, saved, picture.data); err != nil {
 				return ScreenshotOutput{}, fmt.Errorf("write %s: %w", saved, err)
 			}

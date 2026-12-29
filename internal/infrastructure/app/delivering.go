@@ -3,9 +3,15 @@ package app
 import (
 	"context"
 	"errors"
+	"fmt"
 	"io"
+	"net"
 	"net/http"
+	"net/netip"
+	"net/url"
+	"slices"
 	"strings"
+	"syscall"
 	"time"
 
 	"github.com/nemetoncollective/open-agentic-canvas/internal/application/delivering"
@@ -54,12 +60,16 @@ const (
 )
 
 // downloader gets the files that an imported page or an exported one links on the web.
-type downloader struct{ client *http.Client }
-
-func newDownloader() downloader { return downloader{&http.Client{Timeout: fetchTime}} }
+type downloader struct{}
 
 // Fetch downloads one file over http or https.
 func (d downloader) Fetch(ctx context.Context, address string) (data []byte, kind string, err error) {
+	return d.FetchFor(ctx, "", address)
+}
+
+// FetchFor downloads a file that a page links. A page of the web must not bring what only this
+// computer or its network can see, by a link or by a redirect: that is left to pages on the same host.
+func (d downloader) FetchFor(ctx context.Context, page, address string) (data []byte, kind string, err error) {
 	if !strings.HasPrefix(address, "http://") && !strings.HasPrefix(address, "https://") {
 		return nil, "", fault.Newf(fault.Invalid, codeFetch, "%s is not an http address", address)
 	}
@@ -68,7 +78,7 @@ func (d downloader) Fetch(ctx context.Context, address string) (data []byte, kin
 		return nil, "", fault.Newf(fault.Invalid, codeFetch, "%s is not an address: %v", address, err)
 	}
 	request.Header.Set("User-Agent", fetchAgent)
-	response, err := d.client.Do(request)
+	response, err := clientFor(page, request).Do(request)
 	if err != nil {
 		return nil, "", fault.Newf(fault.Unavailable, codeFetch, "cannot download %s: %v", address, err)
 	}
@@ -81,4 +91,43 @@ func (d downloader) Fetch(ctx context.Context, address string) (data []byte, kin
 		err = fault.Newf(fault.Invalid, codeFetch, "%s is too large", address)
 	}
 	return data, response.Header.Get("Content-Type"), err
+}
+
+// clientFor returns a client for one download: a connection that one page may open is not left for
+// another to use.
+func clientFor(page string, request *http.Request) *http.Client {
+	var known []string
+	if from, err := url.Parse(page); err == nil && from.Host != "" {
+		known = append(known, from.Hostname())
+	}
+	if proxy, err := http.ProxyFromEnvironment(request); err == nil && proxy != nil {
+		known = append(known, proxy.Hostname())
+	}
+	dial := func(ctx context.Context, network, address string) (net.Conn, error) {
+		dialer := net.Dialer{Timeout: fetchTime}
+		if host, _, err := net.SplitHostPort(address); err != nil || !slices.Contains(known, host) {
+			dialer.Control = onlyPublic
+		}
+		return dialer.DialContext(ctx, network, address)
+	}
+	return &http.Client{Timeout: fetchTime, Transport: &http.Transport{
+		Proxy: http.ProxyFromEnvironment, DialContext: dial, ForceAttemptHTTP2: true, DisableKeepAlives: true,
+		TLSHandshakeTimeout: fetchTime,
+	}}
+}
+
+// sharedNetwork are the addresses that providers, and Tailscale, give inside their own network.
+var sharedNetwork = netip.MustParsePrefix("100.64.0.0/10")
+
+// onlyPublic refuses a connection to this computer or its network, once the name is an address.
+func onlyPublic(_, address string, _ syscall.RawConn) error {
+	to, err := netip.ParseAddrPort(address)
+	if err != nil {
+		return fmt.Errorf("read the address %s: %w", address, err)
+	}
+	ip := to.Addr().Unmap()
+	if !ip.IsGlobalUnicast() || ip.IsPrivate() || sharedNetwork.Contains(ip) {
+		return fault.New(fault.Invalid, "fetch.local", "the address is in the local network", "Import a page of that same computer to bring its files")
+	}
+	return nil
 }

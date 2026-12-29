@@ -21,6 +21,10 @@ const Path = "/_fonts/"
 // services are the hosts of the font files by the first part of the local path.
 var services = map[string]string{"css": "https://fonts.googleapis.com/", "files": "https://fonts.gstatic.com/"}
 
+// known matches the paths of the service that a board can need. Any other is refused, because a page of
+// another site could use them to fill the disk.
+var known = regexp.MustCompile(`^(css/(css2?|icon)\?|files/(s|l|icon)/)`)
+
 // sheet is a link to a style sheet of the service, in CSS or HTML.
 var sheet = regexp.MustCompile(`(["'(])https://fonts\.googleapis\.com/([^"')\s<>]*)`)
 
@@ -75,8 +79,7 @@ func New(fetcher Fetcher, files Files) *Store {
 func (s *Store) Get(ctx context.Context, name string) (data []byte, kind string, err error) {
 	name = strings.ReplaceAll(name, "%3B", ";")
 	service, rest, _ := strings.Cut(name, "/")
-	host, known := services[service]
-	if !known || rest == "" {
+	if !known.MatchString(name) {
 		return nil, "", fault.Newf(fault.NotFound, "font.missing", "there is no font %s", name)
 	}
 	kind = "text/css; charset=utf-8"
@@ -85,21 +88,21 @@ func (s *Store) Get(ctx context.Context, name string) (data []byte, kind string,
 	}
 	sum := sha256.Sum256([]byte(name))
 	kept := hex.EncodeToString(sum[:16])
-	data, err = s.shared(ctx, kept, host+rest)
+	data, err = s.shared(ctx, kept, services[service]+rest)
 	return data, kind, err
 }
 
-// shared reads or downloads a file once, however many ask for it at the same time. The copy is looked
-// for in here: looked for before, it could be saved and forgotten as a download in between.
+// shared reads or downloads a file once, however many ask for it at the same time. It looks on disk
+// too: a caller that looked first could miss a download that ends right after.
 func (s *Store) shared(ctx context.Context, name, address string) ([]byte, error) {
 	s.mutex.Lock()
-	d, started := s.arrives[name]
-	if !started {
+	d, inFlight := s.arrives[name]
+	if !inFlight {
 		d = &download{done: make(chan struct{})}
 		s.arrives[name] = d
 	}
 	s.mutex.Unlock()
-	if started {
+	if inFlight {
 		select {
 		case <-d.done:
 			return d.data, d.err

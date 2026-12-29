@@ -207,7 +207,10 @@ func TestPaths_cannotLeaveTheFolder(t *testing.T) {
 	d.must(os.WriteFile(filepath.Join(outside, "secret"), []byte("secret"), 0o644))
 	d.must(os.Symlink(outside, d.path("out")))
 	d.must(os.Symlink(filepath.Join(outside, "secret"), d.path("secret")))
-	for _, name := range []string{"../x", "/etc/passwd", ".oac/.gitignore", "out/secret", "out/new/deep"} {
+	d.put("real/x", "x")
+	d.must(os.Symlink("real", d.path("inner")))
+	d.must(os.Symlink(".oac", d.path("private")))
+	for _, name := range []string{"../x", "/etc/passwd", ".oac/.gitignore", "out/secret", "out/new/deep", "inner/x", "private/.gitignore"} {
 		_, _, err := d.folder.Read(t.Context(), name)
 		requireCode(t, err, "file.path")
 		requireCode(t, d.folder.Write(t.Context(), []workspace.Change{change("ok", ""), change(name, "x")}), "file.path")
@@ -215,6 +218,7 @@ func TestPaths_cannotLeaveTheFolder(t *testing.T) {
 	if _, ok, err := d.folder.Read(t.Context(), "secret"); ok || err != nil {
 		t.Errorf("a link to outside was read: %v %v", ok, err)
 	}
+	d.must(os.RemoveAll(d.path("real")))
 	if files := d.load(); len(files) != 0 {
 		t.Errorf("loaded %v", files)
 	}

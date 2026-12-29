@@ -79,6 +79,10 @@ func (s *scope) fill(text string) string {
 	}
 	var b strings.Builder
 	for _, segment := range segments {
+		// Enough for the limit of what components may expand to, which refuses it.
+		if b.Len() > maxExpandedBytes {
+			break
+		}
 		switch {
 		case segment.Expr == nil:
 			b.WriteString(segment.Text)

@@ -86,3 +86,16 @@ func TestGet_refusesOtherHostsAndPassesFailuresOn(t *testing.T) {
 		}
 	}
 }
+
+func TestGet_onlyAsksForFonts(t *testing.T) {
+	remote := &web{}
+	store := webfonts.New(remote, &files{})
+	for _, name := range []string{"css/x", "css/css2", "files/other/a", "css/", "other/s/a"} {
+		if _, _, err := store.Get(t.Context(), name); err == nil {
+			t.Errorf("%s was given", name)
+		}
+	}
+	if remote.asked.Load() != 0 {
+		t.Error("something was downloaded")
+	}
+}
