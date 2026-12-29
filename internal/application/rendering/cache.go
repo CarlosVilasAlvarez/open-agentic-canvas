@@ -96,9 +96,13 @@ func (c *cache[V]) do(ctx context.Context, key string, compute func(context.Cont
 func (c *cache[V]) run(ctx context.Context, key string, f *flight[V], compute func(context.Context) (V, error)) {
 	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), renderLimit)
 	defer cancel()
-	f.value, f.err = compute(ctx)
-	if f.err == nil {
-		c.put(key, f.value)
+	// Another one may have finished between the look in do and this start.
+	var known bool
+	if f.value, known = c.get(key); !known {
+		f.value, f.err = compute(ctx)
+		if f.err == nil {
+			c.put(key, f.value)
+		}
 	}
 	c.mutex.Lock()
 	delete(c.flight, key)

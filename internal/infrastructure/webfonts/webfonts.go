@@ -85,14 +85,12 @@ func (s *Store) Get(ctx context.Context, name string) (data []byte, kind string,
 	}
 	sum := sha256.Sum256([]byte(name))
 	kept := hex.EncodeToString(sum[:16])
-	if data, ok, err := s.files.LoadFont(ctx, kept); ok || err != nil {
-		return data, kind, err
-	}
 	data, err = s.shared(ctx, kept, host+rest)
 	return data, kind, err
 }
 
-// shared downloads a file once, however many ask for it at the same time.
+// shared reads or downloads a file once, however many ask for it at the same time. The copy is looked
+// for in here: looked for before, it could be saved and forgotten as a download in between.
 func (s *Store) shared(ctx context.Context, name, address string) ([]byte, error) {
 	s.mutex.Lock()
 	d, started := s.arrives[name]
@@ -118,7 +116,11 @@ func (s *Store) shared(ctx context.Context, name, address string) ([]byte, error
 	return d.data, d.err
 }
 
+// download returns the copy that is kept, or makes it.
 func (s *Store) download(ctx context.Context, name, address string) ([]byte, error) {
+	if data, ok, err := s.files.LoadFont(ctx, name); ok || err != nil {
+		return data, err
+	}
 	data, _, err := s.fetcher.Fetch(ctx, address)
 	if err != nil {
 		return nil, err
