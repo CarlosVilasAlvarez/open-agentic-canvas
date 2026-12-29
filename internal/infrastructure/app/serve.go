@@ -212,7 +212,11 @@ func listen(asked int, root string) (net.Listener, error) {
 	}
 	first := config.PreferredPort(root) - config.FirstPort
 	for i := range config.Ports {
-		if listener, err := at(config.FirstPort + (first+i)%config.Ports); err == nil {
+		port := config.FirstPort + (first+i)%config.Ports
+		if config.IsBlocked(port) {
+			continue
+		}
+		if listener, err := at(port); err == nil {
 			return listener, nil
 		}
 	}

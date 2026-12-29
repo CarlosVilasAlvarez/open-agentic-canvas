@@ -2,6 +2,7 @@ package config_test
 
 import (
 	"errors"
+	"strconv"
 	"testing"
 
 	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/domain/fault"
@@ -28,7 +29,7 @@ func TestFromEnv_readsAndValidates(t *testing.T) {
 	if c, err := config.FromEnv(env(nil)); err != nil || c != (config.Config{}) {
 		t.Errorf("%v %+v", err, c)
 	}
-	for _, port := range []string{"x", "0", "70000"} {
+	for _, port := range []string{"x", "0", "70000", "5060", "6000"} {
 		if _, err := config.FromEnv(env(map[string]string{"OAC_PORT": port})); code(err) != "config.invalid" {
 			t.Errorf("%s: %v", port, err)
 		}
@@ -61,5 +62,14 @@ func TestIDAndPreferredPort_dependOnlyOnThePath(t *testing.T) {
 	port := config.PreferredPort("/a")
 	if port != config.PreferredPort("/a") || port < config.FirstPort || port >= config.FirstPort+config.Ports {
 		t.Errorf("port %d", port)
+	}
+}
+
+func TestPreferredPort_isOneThatBrowsersOpen(t *testing.T) {
+	for i := range 20 * config.Ports {
+		root := "/" + strconv.Itoa(i)
+		if port := config.PreferredPort(root); port == 5060 || port == 5061 {
+			t.Fatalf("%s: %d", root, port)
+		}
 	}
 }

@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/binary"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"time"
 
@@ -21,6 +22,14 @@ const (
 	FirstPort = 4700
 	Ports     = 1000
 )
+
+// Browsers open no page at these ports: https://fetch.spec.whatwg.org/#port-blocking.
+var blockedPorts = []int{
+	1, 7, 9, 11, 13, 15, 17, 19, 20, 21, 22, 23, 25, 37, 42, 43, 53, 69, 77, 79, 87, 95, 101, 102, 103, 104, 109, 110,
+	111, 113, 115, 117, 119, 123, 135, 137, 139, 143, 161, 179, 389, 427, 465, 512, 513, 514, 515, 526, 530, 531, 532,
+	540, 548, 554, 556, 563, 587, 601, 636, 989, 990, 993, 995, 1719, 1720, 1723, 2049, 3659, 4045, 4190, 5060, 5061,
+	6000, 6566, 6665, 6666, 6667, 6668, 6669, 6679, 6697, 10080,
+}
 
 // Idle time of a server started on demand.
 const AutoIdle = 30 * time.Minute
@@ -57,8 +66,14 @@ func ParsePort(name, text string) (int, error) {
 		return 0, fault.Newf(fault.Invalid, codeConfig, "%s: %q is not a port", name, text).
 			WithFix("Use a number from 1 to %d", highest)
 	}
+	if IsBlocked(n) {
+		return 0, fault.Newf(fault.Invalid, codeConfig, "%s: browsers refuse to open pages at port %d", name, n).
+			WithFix("Use another, such as %d", FirstPort)
+	}
 	return n, nil
 }
+
+func IsBlocked(port int) bool { return slices.Contains(blockedPorts, port) }
 
 func Root(named, dir string, isDir func(string) bool) (string, error) {
 	if named != "" {
@@ -98,5 +113,9 @@ func ID(root string) string {
 
 func PreferredPort(root string) int {
 	sum := sha256.Sum256([]byte(root))
-	return FirstPort + int(binary.BigEndian.Uint32(sum[:4])%Ports)
+	port := FirstPort + int(binary.BigEndian.Uint32(sum[:4])%Ports)
+	for IsBlocked(port) {
+		port++
+	}
+	return port
 }
