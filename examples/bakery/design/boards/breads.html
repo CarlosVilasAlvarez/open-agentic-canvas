@@ -21,6 +21,10 @@
   .basket p { font: var(--text-strong); font-variant-numeric: tabular-nums }
   @keyframes arrive { from { opacity: 0; transform: translateY(12px) } }
   @media (prefers-reduced-motion: reduce) { .bread { animation: none } }
+  @media (max-width: 359px) {
+    .bread { grid-template-columns: 1fr auto }
+    .bread svg { display: none }
+  }
   @media (min-width: 700px) {
     .page { padding-top: var(--space-12) }
     .breads { grid-template-columns: repeat(3, 1fr) }
