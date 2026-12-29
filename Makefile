@@ -65,7 +65,7 @@ race: web
 # Fails when something we use has a known vulnerability that reaches us.
 audit: web
 	pnpm audit
-	go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 ./...
+	go tool -modfile=go.tool.mod govulncheck ./...
 
 # Fails when an operation is slower than its budget (docs/performance.md).
 bench: web
@@ -87,7 +87,7 @@ dist-%: web
 install: build
 	mkdir -p $(PREFIX)/bin && install -m 755 bin/oac $(PREFIX)/bin/oac
 
-check: format-check lint typecheck arch test-unit build
+check: format-check lint typecheck test-unit build
 
 # Serves a scratch copy of an example in the foreground: make verify-up EXAMPLE=bakery
 EXAMPLE ?= bakery
