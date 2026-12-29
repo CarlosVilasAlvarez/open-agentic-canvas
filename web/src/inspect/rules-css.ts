@@ -33,7 +33,14 @@ function* rulesIn(
 }
 
 function allRules(enters: (rule: CSSRule) => boolean = () => true): Found[] {
-  return [...document.styleSheets].flatMap((sheet) => [...rulesIn(sheet.cssRules, enters, '')]);
+  return [...document.styleSheets].flatMap((sheet) => {
+    try {
+      return [...rulesIn(sheet.cssRules, enters, '')];
+    } catch {
+      // The browser hides the rules of a linked sheet, such as that of a web font.
+      return [];
+    }
+  });
 }
 
 export function styleRules(): Rule[] {

@@ -664,3 +664,12 @@ func TestServer_givesNothingThroughALinkOfTheProject(t *testing.T) {
 		t.Errorf("the note answered %d; the secret is now %q %v", left.status, data, err)
 	}
 }
+
+func TestCheck_acceptsALinkedStyleSheet(t *testing.T) {
+	p := newProject(t)
+	p.write("assets/linked.css", "h1{letter-spacing:0}")
+	p.ok("write", "cart", `<link rel="stylesheet" href="assets/linked.css"><main><h1>Cart</h1></main>`, "--size", "phone")
+	if out := p.ok("check"); !strings.Contains(out, "no problems") {
+		t.Error(out)
+	}
+}
