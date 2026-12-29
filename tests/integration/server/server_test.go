@@ -540,6 +540,8 @@ func TestServe_leavesWhenTheDesignFolderIsDeleted(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), limit)
 	defer cancel()
 	ended, _ := p.foreground(ctx)
+	// Until it answers, the server may be writing the first revision into the folder.
+	p.ok("status")
 	if err := os.RemoveAll(filepath.Join(p.root, "design")); err != nil {
 		t.Fatal(err)
 	}
