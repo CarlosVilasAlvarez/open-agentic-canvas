@@ -39,7 +39,7 @@ A prototype exported as one file uses the same documents and the same player. Th
 | `GET /render/{frame}`                            | the built document, `ETag` = hash. `?size=&theme=&state=<JSON>` override; a board id works too                                               |
 | `GET /render/at/{rev}/{frame}`                   | the same as it was after a revision, with its assets under `/render/at/{rev}/assets/`                                                        |
 | `GET /assets/{path}`                             | design assets; a sandboxed board may use fonts and SVG masks, nothing else is shared across origins                                          |
-| `GET /_fonts/{css or files}/{path}`              | web fonts, downloaded once and kept in `design/.oac/fonts`                                                                                   |
+| `GET /_fonts/{key}/{css or files}/{path}`        | web fonts, downloaded once and kept in `design/.oac/fonts`; the key, new in each run, is in the boards that link them                        |
 | `GET /view/canvas`                               | what the viewer draws (below)                                                                                                                |
 | `GET /view/flow/{id}`                            | a flow, frame or board, resolved for the player (below)                                                                                      |
 | `GET /view/thumb/{frame}?w=<px>&v=<hash>`        | WebP picture of the frame; `&rev=` as it was                                                                                                 |

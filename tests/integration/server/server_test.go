@@ -638,7 +638,7 @@ func TestServer_givesNothingThroughALinkOfTheProject(t *testing.T) {
 	if err := os.WriteFile(secret, []byte("KEY=precious"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	const font = "css/css2?family=Leak"
+	const font = "https://fonts.googleapis.com/css2?family=Leak"
 	sum := sha256.Sum256([]byte(font))
 	kept := hex.EncodeToString(sum[:16])
 	for name, to := range map[string]string{
@@ -652,9 +652,14 @@ func TestServer_givesNothingThroughALinkOfTheProject(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	p.ok("write", "cart", "<main>Cart</main>")
+	p.ok("write", "cart", `<style>@import url("`+font+`");</style><main>Cart</main>`)
 	url := p.url()
-	for _, path := range []string{"/assets/own/server.json", "/render/assets/own/server.json", "/assets/env.svg", "/_fonts/" + font} {
+	_, sheet, _ := strings.Cut(do(t, "GET", url+"/render/cart", "", nil).body, `@import url("`)
+	sheet, _, _ = strings.Cut(sheet, `"`)
+	if !strings.HasPrefix(sheet, "/_fonts/") {
+		t.Fatalf("the board asks for %q", sheet)
+	}
+	for _, path := range []string{"/assets/own/server.json", "/render/assets/own/server.json", "/assets/env.svg", sheet} {
 		if got := do(t, "GET", url+path, "", nil); strings.Contains(got.body, "token") || strings.Contains(got.body, "precious") {
 			t.Errorf("%s: %d %s", path, got.status, got.body)
 		}
@@ -662,6 +667,25 @@ func TestServer_givesNothingThroughALinkOfTheProject(t *testing.T) {
 	left := do(t, "POST", url+"/view/notes", `{"kind":"comment","frame":"cart","text":"x"}`, map[string]string{"Origin": url, "Content-Type": "application/json"})
 	if data, err := os.ReadFile(secret); err != nil || string(data) != "KEY=precious" || left.status != 201 {
 		t.Errorf("the note answered %d; the secret is now %q %v", left.status, data, err)
+	}
+}
+
+func TestImport_bringsThePicturesOfAPageOfThisComputer(t *testing.T) {
+	site := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/a.svg" {
+			w.Header().Set("Content-Type", "image/svg+xml")
+			_, _ = io.WriteString(w, `<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9"/>`)
+			return
+		}
+		w.Header().Set("Content-Type", "text/html")
+		_, _ = io.WriteString(w, `<main><h1>Local</h1><img src="/a.svg" alt="a"></main>`)
+	}))
+	t.Cleanup(site.Close)
+	for _, address := range []string{site.URL, strings.Replace(site.URL, "127.0.0.1", "localhost", 1)} {
+		p := newProject(t)
+		if out := p.ok("import", address, "--as", "local"); !strings.Contains(out, "1 asset") {
+			t.Errorf("%s: %s", address, out)
+		}
 	}
 }
 

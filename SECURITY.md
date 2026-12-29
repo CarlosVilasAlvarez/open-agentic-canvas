@@ -28,7 +28,7 @@ A design is code, like the rest of a repository, so read one that comes from som
 
 ## Who can do what
 
-The server listens on the loopback address. It rejects requests with a foreign `Host` header and, on `/api` and `/view`, those with a foreign `Origin` or that a browser marks as sent by another site. Other websites can't show its pages in a frame. Host names in `*.ts.net` are accepted because `tailscale serve` passes them on, but `/api` is closed to them and to any request that a proxy has forwarded.
+The server listens on the loopback address. It rejects requests with a foreign `Host` header and, on `/api` and `/view`, those with a foreign `Origin` or that a browser marks as sent by another site. Other websites can't show its pages in a frame. Host names in `*.ts.net` are accepted because `tailscale serve` passes them on, but only from a browser over https: a network that lies about names can point one of them at your computer, but not with https. `/api` is closed to them and to any request that a proxy has forwarded.
 
 | Request                                                           | See the canvas and its history | Leave and remove notes | Operations (`/api`) |
 | ----------------------------------------------------------------- | ------------------------------ | ---------------------- | ------------------- |
@@ -38,5 +38,9 @@ The server listens on the loopback address. It rejects requests with a foreign `
 | Through Tailscale without an identity, or from Funnel             | yes                            | no                     | no                  |
 
 The token is readable only by the owner of the project, which keeps other users, web pages and the boards themselves away from the operations. Notes don't need it: they need a JSON body and an `Origin` that belongs to the server, which browsers always send. A board can't leave notes, because its sandbox gives it an opaque origin and its policy has `connect-src 'none'`. The text of a note reaches the agent in quotes, on one line and without control characters.
+
+The server downloads web fonts for the boards. Their address has a key that only the boards know, so another site can't make it download anything, and they never take more than 200 MB.
+
+`oac import` copies the files that a page links. It reaches your computer or its network only when the page itself came from there, and then only the computer that sent it.
 
 `design/.oac` is opened in a way that no symbolic link can lead out of it, and a `design` folder that is a link to somewhere outside the project is refused. The lock `design/.oac/serve.lock` ensures there is one server per project.

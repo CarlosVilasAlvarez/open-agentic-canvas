@@ -51,6 +51,7 @@ func (p *page) Screenshot(context.Context, ports.Shot) ([]byte, error) {
 }
 func (p *page) PDF(context.Context) ([]byte, error) { return nil, nil }
 func (p *page) Problems() []string                  { return []string{p.board + " complained"} }
+func (p *page) ServedBy() string                    { return "" }
 func (p *page) Close()                              { p.browser.open-- }
 
 const tapPay = `cart __oac.perform({"tap":"pay"})`

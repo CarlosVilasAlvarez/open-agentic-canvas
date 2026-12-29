@@ -26,6 +26,8 @@ type Page interface {
 	PDF(ctx context.Context) ([]byte, error)
 	// Problems lists uncaught exceptions, console errors and failed requests since Open.
 	Problems() []string
+	// ServedBy is the IP address of the computer that sent the page, empty when none did.
+	ServedBy() string
 	Close()
 }
 

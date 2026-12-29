@@ -305,7 +305,7 @@ func TestNotes_takeWordsOnlyFromTheCanvasOfItsOwners(t *testing.T) {
 	const note = `{"kind":"comment","frame":"cart","element":"cart/pay","text":"hello"}`
 	const remote = "box.tail1234.ts.net"
 	tailnet := func(more ...string) map[string]string {
-		headers := map[string]string{"Host": remote, "Content-Type": "application/json", "Origin": "https://" + remote}
+		headers := map[string]string{"Host": remote, "Content-Type": "application/json", "Origin": "https://" + remote, "Sec-Fetch-Site": "same-origin"}
 		for i := 0; i < len(more); i += 2 {
 			headers[more[i]] = more[i+1]
 		}
@@ -330,7 +330,7 @@ func TestNotes_takeWordsOnlyFromTheCanvasOfItsOwners(t *testing.T) {
 		{"the internet through the tailnet", "POST", "/view/notes", note, tailnet("Tailscale-User-Login", "a@b.c", "Tailscale-Funnel-Request", "?1"), 403, "http.view_only"},
 		{"an unnamed one of the tailnet", "POST", "/view/notes", note, tailnet(), 403, "http.view_only"},
 		{"somebody of the tailnet", "POST", "/view/notes", note, tailnet("Tailscale-User-Login", "a@b.c"), 201, `"text":"hello"`},
-		{"who looks from the tailnet", "GET", "/view/notes", "", map[string]string{"Host": remote}, 200, `"text":"hello"`},
+		{"who looks from the tailnet", "GET", "/view/notes", "", map[string]string{"Host": remote, "Sec-Fetch-Site": "same-origin"}, 200, `"text":"hello"`},
 		{"operations from the tailnet", "POST", "/api/notes", "{}", p.authorised(tailnet("Tailscale-User-Login", "a@b.c")), 403, "http.view_only"},
 		{"remove without origin", "DELETE", "/view/notes/1", "", nil, 403, "http.origin"},
 		{"remove by the tailnet", "DELETE", "/view/notes/1", "", tailnet("Tailscale-User-Login", "a@b.c"), 204, ""},

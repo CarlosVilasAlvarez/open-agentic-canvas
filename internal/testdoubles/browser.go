@@ -13,6 +13,7 @@ type Browser struct {
 	// nil answers nothing to all.
 	Answer func(spec ports.PageSpec, expression string) (any, error)
 	Errors []string
+	Server string
 	// Returned by Open.
 	Failure error
 
@@ -98,6 +99,8 @@ func (p *page) Screenshot(_ context.Context, shot ports.Shot) ([]byte, error) {
 func (p *page) PDF(context.Context) ([]byte, error) { return []byte("pdf"), nil }
 
 func (p *page) Problems() []string { return p.browser.Errors }
+
+func (p *page) ServedBy() string { return p.browser.Server }
 
 func (p *page) Close() {
 	p.browser.mutex.Lock()

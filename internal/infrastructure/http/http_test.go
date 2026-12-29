@@ -13,6 +13,7 @@ import (
 	"strings"
 	"testing"
 	"testing/fstest"
+	"time"
 
 	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/application/noting"
 	"github.com/carlosvilasalvarez/open-agentic-canvas/internal/application/ports"
@@ -128,7 +129,12 @@ func (player) Playable(id string) (any, error) {
 
 type fonts struct{}
 
+func (fonts) Localize(html string) string { return html }
+
 func (fonts) Get(_ context.Context, name string) (data []byte, contentType string, err error) {
+	if name != "key/files/s/a.woff2" {
+		return nil, "", fault.New(fault.NotFound, "font.missing", "no", "")
+	}
 	return []byte("font " + name), "font/woff2", nil
 }
 
@@ -225,11 +231,12 @@ func TestServer_answersEachRequest(t *testing.T) {
 		{"wrong token", call{target: "/api/say", headers: map[string]string{"Authorization": "Bearer nope"}}, 401, "server.json"},
 		{"reference needs it too", call{target: "/api", headers: map[string]string{"Authorization": ""}}, 401, "http.token"},
 		{"viewing needs none", call{target: "/view/canvas", headers: map[string]string{"Authorization": ""}}, 200, "{"},
-		{"tailnet looks", call{target: "/", headers: map[string]string{"Host": "pc.tail1.ts.net:4700"}}, 200, "<v>"},
-		{"tailnet own origin", call{target: "/view/canvas", headers: map[string]string{"Host": "pc.tail1.ts.net", "Origin": "https://pc.tail1.ts.net"}}, 200, "{"},
-		{"tailnet foreign origin", call{target: "/view/canvas", headers: map[string]string{"Host": "pc.tail1.ts.net", "Origin": "https://evil.test"}}, 403, "http.origin"},
-		{"tailnet reads no operation", call{target: "/api/say?name=q", headers: map[string]string{"Host": "pc.tail1.ts.net"}}, 403, "http.view_only"},
-		{"tailnet runs no operation", call{method: post, target: "/api/change", body: "{}", headers: map[string]string{"Host": "pc.tail1.ts.net"}}, 403, "http.view_only"},
+		{"tailnet looks", call{target: "/", headers: map[string]string{"Host": "pc.tail1.ts.net:4700", "Sec-Fetch-Site": "same-origin"}}, 200, "<v>"},
+		{"tailnet own origin", call{target: "/view/canvas", headers: map[string]string{"Host": "pc.tail1.ts.net", "Sec-Fetch-Site": "same-origin", "Origin": "https://pc.tail1.ts.net"}}, 200, "{"},
+		{"tailnet foreign origin", call{target: "/view/canvas", headers: map[string]string{"Host": "pc.tail1.ts.net", "Sec-Fetch-Site": "same-origin", "Origin": "https://evil.test"}}, 403, "http.origin"},
+		{"tailnet reads no operation", call{target: "/api/say?name=q", headers: map[string]string{"Host": "pc.tail1.ts.net", "Sec-Fetch-Site": "same-origin"}}, 403, "http.view_only"},
+		{"tailnet runs no operation", call{method: post, target: "/api/change", body: "{}", headers: map[string]string{"Host": "pc.tail1.ts.net", "Sec-Fetch-Site": "same-origin"}}, 403, "http.view_only"},
+		{"tailnet name that a hostile network points here", call{target: "/view/canvas", headers: map[string]string{"Host": "pc.tail1.ts.net", "X-Forwarded-For": "100.1.1.1"}}, 403, "over https"},
 		{"like a tailnet", call{target: "/", headers: map[string]string{"Host": "pc.ts.net.evil.test"}}, 403, "http.host"},
 		{"another site reads", call{target: "/view/canvas", headers: map[string]string{"Sec-Fetch-Site": "cross-site"}}, 403, "http.origin"},
 		{"another port reads", call{target: "/view/canvas", headers: map[string]string{"Sec-Fetch-Site": "same-site"}}, 403, "http.origin"},
@@ -241,7 +248,7 @@ func TestServer_answersEachRequest(t *testing.T) {
 		{"player", call{target: "/play/anything"}, 200, "<p>"},
 		{"favicon", call{target: "/favicon.ico"}, 204, ""},
 		{"missing bundle", call{target: "/_oac/nope.js"}, 404, "file.missing"},
-		{"web font", call{target: "/_fonts/files/s/a.woff2"}, 200, "font files/s/a.woff2"},
+		{"web font", call{target: "/_fonts/key/files/s/a.woff2"}, 200, "font key/files/s/a.woff2"},
 		{"asset", call{target: "/assets/a.svg"}, 200, "<svg/>"},
 		{"asset from a board", call{target: "/render/assets/a.svg"}, 200, "<svg/>"},
 		{"missing asset", call{target: "/assets/b.svg"}, 404, "file.missing"},
@@ -439,7 +446,7 @@ func TestServer_takesTheNotesOfThoseWhoMayLook(t *testing.T) {
 	post, remove := http.MethodPost, http.MethodDelete
 	here := map[string]string{"Origin": "http://127.0.0.1:4700", "Authorization": ""}
 	remote := func(more map[string]string) map[string]string {
-		headers := map[string]string{"Host": "pc.tail1.ts.net", "Origin": "https://pc.tail1.ts.net", "Authorization": "", "Tailscale-User-Login": "ana@example.com"}
+		headers := map[string]string{"Host": "pc.tail1.ts.net", "Origin": "https://pc.tail1.ts.net", "Authorization": "", "Sec-Fetch-Site": "same-origin", "Tailscale-User-Login": "ana@example.com"}
 		maps.Copy(headers, more)
 		return headers
 	}
@@ -494,5 +501,26 @@ func TestServer_takesNoNoteLargerThanOneCanBe(t *testing.T) {
 	w := f.do(call{method: http.MethodPost, target: "/view/notes", body: large, headers: map[string]string{"Origin": "http://127.0.0.1:4700"}})
 	if w.Code != http.StatusBadRequest || len(f.notes.left) != 0 {
 		t.Errorf("%d %.200s", w.Code, w.Body)
+	}
+}
+
+func TestServer_countsNoUseByThoseItRefuses(t *testing.T) {
+	f := setup(t, nil)
+	before := f.server.Idle()
+	time.Sleep(2 * time.Millisecond)
+	if w := f.do(call{target: "/view/canvas", headers: map[string]string{"Sec-Fetch-Site": "cross-site"}}); w.Code != 403 {
+		t.Fatal(w.Code)
+	}
+	if after := f.server.Idle(); after <= before {
+		t.Errorf("idle went from %s to %s", before, after)
+	}
+}
+
+func TestServer_showsFontsOnlyToItsOwnPages(t *testing.T) {
+	f := setup(t, nil)
+	for path, want := range map[string]string{"key/files/s/a.woff2": "*", "guess/files/s/a.woff2": "", "files/s/a.woff2": ""} {
+		if got := f.do(call{target: "/_fonts/" + path}).Header().Get("Access-Control-Allow-Origin"); got != want {
+			t.Errorf("%s: %q", path, got)
+		}
 	}
 }

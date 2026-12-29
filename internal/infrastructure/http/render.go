@@ -65,19 +65,19 @@ func (s *Server) show(w http.ResponseWriter, r *http.Request, snapshot *workspac
 	}
 	w.Header().Set("Content-Security-Policy", boardPolicy)
 	w.Header().Set("Cache-Control", revalidate)
-	page := []byte(webfonts.Localize(doc.HTML))
+	page := []byte(s.deps.Fonts.Localize(doc.HTML))
 	// Not doc.Hash: a browser must not keep a page that another version of oac serves differently.
 	s.file(w, r, types[".html"], contentHash(page), page)
 }
 
 func (s *Server) font(w http.ResponseWriter, r *http.Request) {
-	open(w)
 	name := strings.TrimPrefix(r.URL.RequestURI(), webfonts.Path)
 	data, kind, err := s.deps.Fonts.Get(r.Context(), name)
 	if err != nil {
 		s.fail(w, err)
 		return
 	}
+	open(w)
 	w.Header().Set("Cache-Control", immutable)
 	s.file(w, r, kind, contentHash(data), data)
 }

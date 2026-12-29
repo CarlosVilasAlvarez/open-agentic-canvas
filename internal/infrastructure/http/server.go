@@ -41,15 +41,22 @@ type Server struct {
 func New(deps Deps) *Server {
 	s := &Server{deps: deps, activity: newActivity(time.Now)}
 	deps.Thumbnails.OnHeight(s.measured)
-	s.handler = s.guard(s.routes())
+	s.handler = s.guard(s.counted(s.routes()))
 	return s
 }
 
 func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
-	if r.URL.Path != "/health" {
-		defer s.activity.begin()()
-	}
 	s.handler.ServeHTTP(w, r)
+}
+
+// After the guard: a site that is refused must not keep the server running.
+func (s *Server) counted(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/health" {
+			defer s.activity.begin()()
+		}
+		next.ServeHTTP(w, r)
+	})
 }
 
 func (s *Server) Idle() time.Duration { return s.activity.idle() }

@@ -8,8 +8,6 @@ import (
 	"net"
 	"net/http"
 	"net/netip"
-	"net/url"
-	"slices"
 	"strings"
 	"syscall"
 	"time"
@@ -62,9 +60,9 @@ func (d downloader) Fetch(ctx context.Context, address string) (data []byte, kin
 	return d.FetchFor(ctx, "", address)
 }
 
-// A web page must not reach this computer or its network by a link or a redirect;
-// only pages on the same host may.
-func (d downloader) FetchFor(ctx context.Context, page, address string) (data []byte, kind string, err error) {
+// A web page must not reach this computer or its network by a link, a redirect or a name that
+// changes its address; server, which sent the page, is the exception.
+func (d downloader) FetchFor(ctx context.Context, server, address string) (data []byte, kind string, err error) {
 	if !strings.HasPrefix(address, "http://") && !strings.HasPrefix(address, "https://") {
 		return nil, "", fault.Newf(fault.Invalid, codeFetch, "%s is not an http address", address)
 	}
@@ -73,7 +71,7 @@ func (d downloader) FetchFor(ctx context.Context, page, address string) (data []
 		return nil, "", fault.Newf(fault.Invalid, codeFetch, "%s is not an address: %v", address, err)
 	}
 	request.Header.Set("User-Agent", fetchAgent)
-	response, err := clientFor(page, request).Do(request)
+	response, err := clientFor(server, request).Do(request)
 	if err != nil {
 		return nil, "", fault.Newf(fault.Unavailable, codeFetch, "cannot download %s: %v", address, err)
 	}
@@ -89,18 +87,17 @@ func (d downloader) FetchFor(ctx context.Context, page, address string) (data []
 }
 
 // One client per download: a connection opened for one page must not be reused by another.
-func clientFor(page string, request *http.Request) *http.Client {
-	var known []string
-	if from, err := url.Parse(page); err == nil && from.Host != "" {
-		known = append(known, from.Hostname())
-	}
+func clientFor(server string, request *http.Request) *http.Client {
+	// Unset, it is no address and equals none.
+	from, _ := netip.ParseAddr(server)
+	var proxyHost string
 	if proxy, err := http.ProxyFromEnvironment(request); err == nil && proxy != nil {
-		known = append(known, proxy.Hostname())
+		proxyHost = proxy.Hostname()
 	}
 	dial := func(ctx context.Context, network, address string) (net.Conn, error) {
 		dialer := net.Dialer{Timeout: fetchTime}
-		if host, _, err := net.SplitHostPort(address); err != nil || !slices.Contains(known, host) {
-			dialer.Control = onlyPublic
+		if host, _, err := net.SplitHostPort(address); err != nil || proxyHost == "" || host != proxyHost {
+			dialer.Control = publicOr(from.Unmap())
 		}
 		return dialer.DialContext(ctx, network, address)
 	}
@@ -114,14 +111,18 @@ func clientFor(page string, request *http.Request) *http.Client {
 var sharedNetwork = netip.MustParsePrefix("100.64.0.0/10")
 
 // A Dialer.Control hook sees the resolved address, so a DNS name cannot get around it.
-func onlyPublic(_, address string, _ syscall.RawConn) error {
-	to, err := netip.ParseAddrPort(address)
-	if err != nil {
-		return fmt.Errorf("read the address %s: %w", address, err)
-	}
-	ip := to.Addr().Unmap()
-	if !ip.IsGlobalUnicast() || ip.IsPrivate() || sharedNetwork.Contains(ip) {
+func publicOr(server netip.Addr) func(network, address string, _ syscall.RawConn) error {
+	return func(_, address string, _ syscall.RawConn) error {
+		to, err := netip.ParseAddrPort(address)
+		if err != nil {
+			return fmt.Errorf("read the address %s: %w", address, err)
+		}
+		ip := to.Addr().Unmap()
+		public := ip.IsGlobalUnicast() && !ip.IsPrivate() && !sharedNetwork.Contains(ip)
+		// The browser and this program may take a different one of the loopback addresses of localhost.
+		if public || ip == server || ip.IsLoopback() && server.IsLoopback() {
+			return nil
+		}
 		return fault.New(fault.Invalid, "fetch.local", "the address is in the local network", "Import a page of that same computer to bring its files")
 	}
-	return nil
 }

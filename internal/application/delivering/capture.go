@@ -44,6 +44,8 @@ type Captured struct {
 		URL   string `json:"url"`
 	} `json:"assets"`
 	Title string `json:"title"`
+	// ServedBy is not for the page to say.
+	ServedBy string `json:"-"`
 }
 
 type Origin struct {
@@ -116,6 +118,7 @@ func (s *Service) capture(ctx context.Context, from Origin, width int) (*Capture
 	if err := page.Evaluate(ctx, "window.oacCapture.page()", out); err != nil {
 		return nil, fmt.Errorf("copy %s: %w", from.name(), err)
 	}
+	out.ServedBy = page.ServedBy()
 	return out, nil
 }
 
@@ -136,7 +139,7 @@ func (a *Assets) resolve(ctx context.Context, page *Captured) (html, css string)
 			a.notes = append(a.notes, "the other files of the page were not copied")
 			break
 		}
-		data, kind, err := a.read(ctx, asset.URL)
+		data, kind, err := a.read(ctx, page.ServedBy, asset.URL)
 		at := markup.EscapeAttr(asset.URL)
 		if err != nil || len(data) > maxAsset {
 			a.notes = append(a.notes, "not copied: "+clip(asset.URL, 80))
@@ -151,7 +154,7 @@ func (a *Assets) resolve(ctx context.Context, page *Captured) (html, css string)
 	return replace.Replace(page.HTML), replace.Replace(page.CSS)
 }
 
-func (a *Assets) read(ctx context.Context, address string) ([]byte, string, error) {
+func (a *Assets) read(ctx context.Context, server, address string) ([]byte, string, error) {
 	switch {
 	case strings.HasPrefix(address, "data:"):
 		return decodeData(address)
@@ -159,7 +162,7 @@ func (a *Assets) read(ctx context.Context, address string) ([]byte, string, erro
 		if a.service.deps.Fetcher == nil {
 			return nil, "", fault.New(fault.Unavailable, codeImport, "nothing can download", "")
 		}
-		return a.service.deps.Fetcher.FetchFor(ctx, a.from.url, address)
+		return a.service.deps.Fetcher.FetchFor(ctx, server, address)
 	case a.from.file != "" && !strings.Contains(address, ":"):
 		plain, _, _ := strings.Cut(address, "?")
 		plain, _, _ = strings.Cut(plain, "#")

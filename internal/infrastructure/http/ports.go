@@ -42,6 +42,8 @@ type Thumbnails interface {
 }
 
 type Fonts interface {
+	// Localize points the links to web fonts of a page at this server.
+	Localize(html string) string
 	Get(ctx context.Context, name string) (data []byte, contentType string, err error)
 }
 

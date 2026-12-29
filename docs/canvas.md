@@ -83,7 +83,7 @@ Leave it running, and share that port from another terminal:
 tailscale serve --bg --https=5599 http://127.0.0.1:5599
 ```
 
-Then open `https://<computer>.<tailnet>.ts.net:5599/`. The people signed in to your tailnet can look, play and leave notes, but not run operations. Don't use `tailscale funnel`, which would publish the canvas on the internet. [Security](../SECURITY.md#who-can-do-what) has the details.
+Then open `https://<computer>.<tailnet>.ts.net:5599/`. Use a browser and the https address: the server answers nothing else under that name. The people signed in to your tailnet can look, play and leave notes, but not run operations. Don't use `tailscale funnel`, which would publish the canvas on the internet. [Security](../SECURITY.md#who-can-do-what) has the details.
 
 `tailscale serve` keeps sharing the port until you turn it off:
 

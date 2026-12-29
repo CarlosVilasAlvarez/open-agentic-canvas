@@ -23,15 +23,14 @@ type ServerInfo struct {
 
 func (i ServerInfo) URL() string { return fmt.Sprintf("http://127.0.0.1:%d", i.Port) }
 
-// For reading only: writes go through owned, which follows no link out of the folder.
-func private(root, name string) string {
-	return filepath.Join(root, config.DesignDir, config.PrivateDir, name)
+func readOwn(root, name string) ([]byte, error) {
+	return disk.ReadPrivate(filepath.Join(root, config.DesignDir), name)
 }
 
 func owned(root string) (*os.Root, error) { return disk.Private(filepath.Join(root, config.DesignDir)) }
 
 func readInfo(root string) (ServerInfo, bool) {
-	data, err := os.ReadFile(private(root, "server.json"))
+	data, err := readOwn(root, "server.json")
 	if err != nil {
 		return ServerInfo{}, false
 	}

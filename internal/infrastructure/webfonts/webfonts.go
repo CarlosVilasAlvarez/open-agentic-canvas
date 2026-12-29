@@ -3,10 +3,12 @@
 package webfonts
 
 import (
+	"bytes"
 	"context"
+	"crypto/rand"
 	"crypto/sha256"
 	"encoding/hex"
-	"path"
+	"net/http"
 	"regexp"
 	"strings"
 	"sync"
@@ -16,9 +18,11 @@ import (
 
 const Path = "/_fonts/"
 
+// In a style sheet, relative to its own address and so behind the same key.
+const besideSheet = "../files/"
+
 var services = map[string]string{"css": "https://fonts.googleapis.com/", "files": "https://fonts.gstatic.com/"}
 
-// Anything else is refused: another site could use it to fill the disk.
 var known = regexp.MustCompile(`^(css/(css2?|icon)\?|files/(s|l|icon)/)`)
 
 var sheet = regexp.MustCompile(`(["'(])https://fonts\.googleapis\.com/([^"')\s<>]*)`)
@@ -26,13 +30,13 @@ var sheet = regexp.MustCompile(`(["'(])https://fonts\.googleapis\.com/([^"')\s<>
 // Proxies drop query parts with a bare semicolon, as in lists of weights. The one of &amp; stays.
 var bare = strings.NewReplacer("&amp;", "&amp;", ";", "%3B")
 
-func Localize(html string) string {
+func (s *Store) Localize(html string) string {
 	if !strings.Contains(html, services["css"]) {
 		return html
 	}
 	return sheet.ReplaceAllStringFunc(html, func(link string) string {
 		parts := sheet.FindStringSubmatch(link)
-		return parts[1] + Path + "css/" + bare.Replace(parts[2])
+		return parts[1] + Path + s.key + "/css/" + bare.Replace(parts[2])
 	})
 }
 
@@ -48,6 +52,9 @@ type Files interface {
 type Store struct {
 	fetcher Fetcher
 	files   Files
+	// Another site asks for a style sheet with the same headers as a board, so only a secret in the
+	// address tells them apart.
+	key string
 
 	mutex   sync.Mutex
 	arrives map[string]*download
@@ -60,24 +67,34 @@ type download struct {
 }
 
 func New(fetcher Fetcher, files Files) *Store {
-	return &Store{fetcher: fetcher, files: files, arrives: map[string]*download{}}
+	return &Store{fetcher: fetcher, files: files, key: rand.Text(), arrives: map[string]*download{}}
 }
 
 // name is what follows Path, query included.
 func (s *Store) Get(ctx context.Context, name string) (data []byte, kind string, err error) {
-	name = strings.ReplaceAll(name, "%3B", ";")
+	key, name, _ := strings.Cut(strings.ReplaceAll(name, "%3B", ";"), "/")
 	service, rest, _ := strings.Cut(name, "/")
-	if !known.MatchString(name) {
+	if key != s.key || !known.MatchString(name) {
 		return nil, "", fault.Newf(fault.NotFound, "font.missing", "there is no font %s", name)
 	}
-	kind = "text/css; charset=utf-8"
-	if service == "files" {
-		kind = "font/" + strings.TrimPrefix(path.Ext(rest), ".")
+	address := services[service] + rest
+	sum := sha256.Sum256([]byte(address))
+	data, err = s.shared(ctx, hex.EncodeToString(sum[:16]), address)
+	if err != nil {
+		return nil, "", err
 	}
-	sum := sha256.Sum256([]byte(name))
-	kept := hex.EncodeToString(sum[:16])
-	data, err = s.shared(ctx, kept, services[service]+rest)
-	return data, kind, err
+	if service == "files" {
+		return data, fontType(data), nil
+	}
+	return bytes.ReplaceAll(data, []byte(services["files"]), []byte(besideSheet)), "text/css; charset=utf-8", nil
+}
+
+// Not every address of a font ends in its extension.
+func fontType(data []byte) string {
+	if kind := http.DetectContentType(data); strings.HasPrefix(kind, "font/") {
+		return kind
+	}
+	return "application/octet-stream"
 }
 
 // The disk is read here too: a caller that looked first could miss a download that ends right after.
@@ -114,6 +131,5 @@ func (s *Store) download(ctx context.Context, name, address string) ([]byte, err
 	if err != nil {
 		return nil, err
 	}
-	data = []byte(strings.ReplaceAll(string(data), services["files"], Path+"files/"))
 	return data, s.files.SaveFont(ctx, name, data)
 }

@@ -312,6 +312,32 @@ func TestOpen_reportsAnUnreachableAddress(t *testing.T) {
 	}
 }
 
+func TestServedBy_isWhoSentThePageThatIsShown(t *testing.T) {
+	b := start(t, chromium.Options{})
+	// It asks for another address, which answers without replacing the page.
+	site := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/none" {
+			w.WriteHeader(http.StatusNoContent)
+			return
+		}
+		w.Header().Set("Content-Type", "text/html")
+		_, _ = io.WriteString(w, `<p>shown</p>`)
+	}))
+	t.Cleanup(site.Close)
+	p := open(t, b, ports.PageSpec{URL: site.URL})
+	if got := p.ServedBy(); got != "127.0.0.1" {
+		t.Errorf("served by %q", got)
+	}
+	blank := open(t, b, ports.PageSpec{URL: "about:blank"})
+	elsewhere := `new Promise(done => { location.href = ` + strconv.Quote(site.URL+"/none") + `; setTimeout(done, 300); })`
+	if err := blank.Evaluate(context30(t), elsewhere, nil); err != nil {
+		t.Fatal(err)
+	}
+	if got := blank.ServedBy(); got != "" {
+		t.Errorf("a page that nobody sent says %q", got)
+	}
+}
+
 func processes(t *testing.T, dir string) []int {
 	t.Helper()
 	entries, err := os.ReadDir("/proc")

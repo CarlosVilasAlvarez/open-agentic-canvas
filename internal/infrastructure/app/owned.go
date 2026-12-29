@@ -55,7 +55,10 @@ func (o ownFiles) trim(dir string, limit int64) error {
 	var failed error
 	for _, file := range files {
 		if limit -= file.Size(); limit < 0 {
-			failed = errors.Join(failed, o.root.Remove(path.Join(dir, file.Name())))
+			// Another download may be making room too.
+			if err := o.root.Remove(path.Join(dir, file.Name())); !errors.Is(err, fs.ErrNotExist) {
+				failed = errors.Join(failed, err)
+			}
 		}
 	}
 	return failed
@@ -79,7 +82,7 @@ func (o ownFiles) LoadFont(_ context.Context, name string) ([]byte, bool, error)
 }
 
 func (o ownFiles) SaveFont(_ context.Context, name string, data []byte) error {
-	return o.save(path.Join(fonts, name), data)
+	return errors.Join(o.save(path.Join(fonts, name), data), o.trim(fonts, mostKept))
 }
 
 // A link counts as missing: the project may have arrived with it.

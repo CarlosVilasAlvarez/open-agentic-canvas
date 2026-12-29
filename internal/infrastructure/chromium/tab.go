@@ -3,6 +3,7 @@ package chromium
 import (
 	"context"
 	"encoding/json"
+	"strings"
 	"sync"
 	"time"
 
@@ -12,15 +13,17 @@ import (
 const housekeeping = 3 * time.Second
 
 type loads struct {
-	mu     sync.Mutex
-	done   map[string]bool
+	mu   sync.Mutex
+	done map[string]bool
+	// IP address that sent each document, by loader ID.
+	from   map[string]string
 	signal chan struct{}
 }
 
 func (l *loads) reset() {
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	l.done = map[string]bool{}
+	l.done, l.from = map[string]bool{}, map[string]string{}
 }
 
 func (l *loads) finish(loaderID string) {
@@ -37,6 +40,29 @@ func (l *loads) finished(loaderID string) bool {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	return l.done[loaderID]
+}
+
+func (l *loads) answered(params json.RawMessage) {
+	var event struct {
+		// The same as the loader ID when the request is for a document.
+		RequestID string `json:"requestId"`
+		Type      string `json:"type"`
+		Response  struct {
+			RemoteIP string `json:"remoteIPAddress"`
+		} `json:"response"`
+	}
+	if json.Unmarshal(params, &event) != nil || event.Type != "Document" {
+		return
+	}
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	l.from[event.RequestID] = strings.Trim(event.Response.RemoteIP, "[]")
+}
+
+func (l *loads) servedBy(loaderID string) string {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	return l.from[loaderID]
 }
 
 type tab struct {
@@ -125,6 +151,9 @@ func (t *tab) handle(method string, params json.RawMessage) {
 		go t.dismissDialog()
 	case "Inspector.targetCrashed":
 		t.crash(fault.New(fault.Unavailable, "browser.crashed", "the page crashed its renderer", "send the request again"))
+	case "Network.responseReceived":
+		t.loads.answered(params)
+		t.problems.observe(method, params)
 	default:
 		t.problems.observe(method, params)
 	}

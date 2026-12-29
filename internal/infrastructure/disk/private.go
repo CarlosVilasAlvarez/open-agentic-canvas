@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io/fs"
 	"os"
+	"path"
 	"path/filepath"
 	"strings"
 
@@ -30,10 +31,36 @@ func Private(design string) (*os.Root, error) {
 	return owned, err
 }
 
+// ReadPrivate creates nothing, since the project may not have a canvas yet. A link counts as missing.
+func ReadPrivate(design, name string) (data []byte, err error) {
+	root, err := existing(design)
+	if err != nil {
+		return nil, err
+	}
+	opened, err := os.OpenRoot(root)
+	if err != nil {
+		return nil, fmt.Errorf("open the design folder: %w", err)
+	}
+	defer func() { err = errors.Join(err, opened.Close()) }()
+	name = path.Join(config.PrivateDir, name)
+	if Linked(opened, name) {
+		return nil, fmt.Errorf("read %s: %w", name, fs.ErrNotExist)
+	}
+	data, err = opened.ReadFile(name)
+	if err != nil {
+		return nil, fmt.Errorf("read %s: %w", name, err)
+	}
+	return data, nil
+}
+
 func confined(design string) (string, error) {
 	if err := os.MkdirAll(design, 0o777); err != nil {
 		return "", fmt.Errorf("create the design folder: %w", err)
 	}
+	return existing(design)
+}
+
+func existing(design string) (string, error) {
 	resolved, err := resolve(design)
 	if err != nil {
 		return "", err

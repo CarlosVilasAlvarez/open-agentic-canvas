@@ -23,7 +23,7 @@ const (
 
 const maxBody = 32 << 20
 
-// Suffix of Tailscale names, which `tailscale serve` passes on. No site can make one resolve here.
+// Suffix of Tailscale names, which `tailscale serve` passes on.
 const tailnet = ".ts.net"
 
 // A web page can reach a local server, by address or DNS rebinding, and must get nothing. The
@@ -63,6 +63,11 @@ var rules = []rule{
 	{http.StatusForbidden, fault.New(fault.Invalid, codeHost,
 		"this server only answers to its local address", "Use the address that `oac open` prints"),
 		func(d door, r *http.Request) bool { return !inTailnet(r.Host) && !slices.Contains(d.hosts, r.Host) }},
+	// A hostile network can make a name of the tailnet resolve here, but not over https, and only
+	// there do browsers send this header, which no script can set.
+	{http.StatusForbidden, fault.New(fault.Invalid, codeHost,
+		"a tailnet name is only for browsers, over https", "Share the port with `tailscale serve --https` and open its https address in a browser"),
+		func(_ door, r *http.Request) bool { return inTailnet(r.Host) && r.Header.Get("Sec-Fetch-Site") == "" }},
 	{http.StatusForbidden, fault.New(fault.Invalid, codeViewOnly,
 		"the canvas is view only from another computer", "Run oac on the computer that has the project"),
 		func(_ door, r *http.Request) bool {

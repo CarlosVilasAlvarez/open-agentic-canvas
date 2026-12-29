@@ -269,7 +269,7 @@ func awaitStart(ctx context.Context, root string, command *exec.Cmd) (ServerInfo
 
 // The server reports its errors to the log in the same form as any command.
 func lastWords(root string) (message, fix string) {
-	data, err := os.ReadFile(private(root, "server.log"))
+	data, err := readOwn(root, "server.log")
 	text := strings.TrimSpace(string(data))
 	if err != nil || text == "" {
 		return "it said nothing", logHint

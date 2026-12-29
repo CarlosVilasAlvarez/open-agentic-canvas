@@ -48,6 +48,8 @@ type page struct {
 
 	width, height int
 	scale         float64
+	// Stays that of this page when its scripts ask for another address.
+	loaderID string
 }
 
 func (p *page) call(ctx context.Context, method string, params, result any) error {
@@ -109,6 +111,7 @@ func (p *page) navigate(ctx context.Context, address string) error {
 	if started.ErrorText != "" {
 		return &NavigationError{Path: pathOf(address), Reason: started.ErrorText}
 	}
+	p.loaderID = started.LoaderID
 	ctx, expired := p.limit(ctx)
 	ctx, cancel := p.tab.bound(ctx)
 	defer cancel()
@@ -175,6 +178,13 @@ func (p *page) Problems() []string {
 		return nil
 	}
 	return p.tab.problems.all()
+}
+
+func (p *page) ServedBy() string {
+	if p.closed.Load() {
+		return ""
+	}
+	return p.tab.loads.servedBy(p.loaderID)
 }
 
 func (p *page) Close() {
