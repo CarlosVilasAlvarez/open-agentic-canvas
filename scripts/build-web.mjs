@@ -12,6 +12,7 @@ import { build } from 'esbuild';
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const SOURCES = join(ROOT, 'web/src');
 const DIST = join(ROOT, 'internal/infrastructure/webassets/dist');
+const ICON = join(SOURCES, 'shared/icon.svg');
 const NAMES = ['board', 'capture', 'inspect', 'viewer', 'player', 'compare'];
 const TARGET = ['chrome120', 'firefox121', 'safari17'];
 
@@ -42,7 +43,8 @@ const outputs = NAMES.flatMap((name) => {
     output(from('main.ts'), to('js'), bundle),
     output(from(`${name}.css`), to('css'), bundle),
     output(from('index.html'), to('html'), copyFileSync),
-    output(from('icon.svg'), to('svg'), copyFileSync),
+    // Every page has the same icon, the logo.
+    existsSync(from('index.html')) && output(ICON, to('svg'), copyFileSync),
   ];
 });
 

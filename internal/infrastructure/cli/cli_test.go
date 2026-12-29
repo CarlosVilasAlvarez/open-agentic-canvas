@@ -66,6 +66,7 @@ func run(t *testing.T, s *server, args ...string) outcome {
 	app := &cli.App{
 		Registry: registry(), Version: "v1", Dir: t.Name(), Stdin: strings.NewReader("from stdin"), Stdout: &out, Stderr: &errs,
 		Connect: func(c config.Config) cli.Server { got.project = c.Project; return s },
+		Browser: func(config.Config) error { return nil },
 		Serve:   func(_ context.Context, o cli.ServeOptions) error { got.served = o; return nil },
 		MCP:     func(context.Context, cli.Server) error { got.spoke = true; return nil },
 	}

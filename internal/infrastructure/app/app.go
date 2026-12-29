@@ -16,6 +16,7 @@ import (
 	"github.com/nemetoncollective/open-agentic-canvas/internal/application/prototyping"
 	"github.com/nemetoncollective/open-agentic-canvas/internal/application/reading"
 	"github.com/nemetoncollective/open-agentic-canvas/internal/application/rendering"
+	"github.com/nemetoncollective/open-agentic-canvas/internal/infrastructure/chromium"
 	"github.com/nemetoncollective/open-agentic-canvas/internal/infrastructure/cli"
 	"github.com/nemetoncollective/open-agentic-canvas/internal/infrastructure/config"
 	"github.com/nemetoncollective/open-agentic-canvas/internal/infrastructure/guide"
@@ -81,6 +82,10 @@ func Run(ctx context.Context, p Process) int {
 				Root:    func() (string, error) { return projectRoot(c, dir) },
 				Version: p.Version, Executable: executable,
 			}
+		},
+		Browser: func(c config.Config) error {
+			_, err := chromium.Find(c.Chromium)
+			return err
 		},
 		Serve: func(ctx context.Context, options cli.ServeOptions) error {
 			root, err := projectRoot(options.Config, dir)

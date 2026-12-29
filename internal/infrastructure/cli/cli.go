@@ -51,6 +51,8 @@ type App struct {
 	Dir string
 	// Connect returns the server of the configured project.
 	Connect func(config.Config) Server
+	// Browser says why the configured browser cannot be used, or nothing.
+	Browser func(config.Config) error
 	Serve   func(ctx context.Context, options ServeOptions) error
 	MCP     func(ctx context.Context, server Server) error
 }
@@ -176,8 +178,13 @@ func (a *App) init(c command) error {
 	if len(created) == 0 {
 		return a.print("design/ is already there; nothing changed")
 	}
-	return a.print("created " + strings.Join(created, ", ") + "\n" +
-		"`oac open` prints the address of the canvas; your agent starts with `oac guide`")
+	text := "created " + strings.Join(created, ", ") + "\n" +
+		"`oac open` prints the address of the canvas; your agent starts with `oac guide`"
+	// The files are made all the same: the browser can come later.
+	if err := a.Browser(c.config); err != nil {
+		text += "\n\n" + err.Error()
+	}
+	return a.print(text)
 }
 
 func (a *App) serve(ctx context.Context, c command) error {

@@ -1,6 +1,8 @@
 # Working with an agent
 
-This page connects your agent to the canvas and then suggests what to ask it for. Before you start, [install `oac`](../README.md#get-started) and run `oac init` once in your project.
+This page connects your agent to the canvas and then suggests what to ask it for. Before you start, [install a browser and `oac`](../README.md#get-started) and run `oac init` once in your project.
+
+The agent doesn't open the browser itself. `oac` does, on the computer where it runs. If your agent works on a remote machine or in a container, that is where Chromium has to be.
 
 ## Which connection to use
 
@@ -77,5 +79,7 @@ You don't need to know the operations. The agent reads its own guides, which exp
 When you leave notes on the canvas, tell the agent to read them. It only notices new ones by itself while it is working.
 
 ## If it doesn't work
+
+If the agent gets the error `browser.missing`, install Chromium or Chrome, or set `OAC_CHROMIUM` to its full path and restart the server with `oac stop`.
 
 Run `oac status` in the project. If it prints the canvas, the problem is in the configuration of the agent. Otherwise, the error says what to fix.

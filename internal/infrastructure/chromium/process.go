@@ -38,8 +38,8 @@ const (
 	waitDelay  = 2 * time.Second
 )
 
-// lookupBinary resolves the Chromium to run: the given one, or the first known name on PATH.
-func lookupBinary(binary string) (string, error) {
+// Find resolves the Chromium to run: the given one, or the first known name on PATH.
+func Find(binary string) (string, error) {
 	names := append(slices.Clone(binaryNames), installed()...)
 	if binary != "" {
 		names = []string{binary}
@@ -49,8 +49,8 @@ func lookupBinary(binary string) (string, error) {
 			return path, nil
 		}
 	}
-	return "", fault.New(fault.Unavailable, "browser.missing", "no Chromium was found",
-		"install chromium or set OAC_CHROMIUM to its executable")
+	return "", fault.New(fault.Unavailable, "browser.missing", "no Chromium or Chrome was found, and oac draws and checks with it",
+		"Install one on the computer where oac runs, or set OAC_CHROMIUM to its executable")
 }
 
 // tail keeps the last bytes written to it.

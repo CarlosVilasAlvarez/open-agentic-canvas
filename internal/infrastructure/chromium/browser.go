@@ -129,7 +129,7 @@ func (b *Browser) running(ctx context.Context) (*engine, error) {
 	case current != nil:
 		b.detach().stop()
 	}
-	binary, err := lookupBinary(b.options.Binary)
+	binary, err := Find(b.options.Binary)
 	if err != nil {
 		return nil, err
 	}

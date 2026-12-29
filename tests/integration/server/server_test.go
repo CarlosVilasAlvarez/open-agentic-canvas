@@ -613,3 +613,11 @@ func TestServer_staysUpWhenAFileOrTheHistoryCannotBeUsed(t *testing.T) {
 	}
 	p.ok("status")
 }
+
+func TestInit_saysWhenThereIsNoBrowser(t *testing.T) {
+	p := newProject(t)
+	t.Setenv("OAC_CHROMIUM", filepath.Join(p.root, "nothing"))
+	if out := p.ok("--project", filepath.Join(p.root, "another"), "init"); !strings.Contains(out, "created") || !strings.Contains(out, "no Chromium or Chrome was found") || !strings.Contains(out, "OAC_CHROMIUM") {
+		t.Error(out)
+	}
+}

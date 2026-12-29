@@ -1,3 +1,8 @@
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/logo-dark.svg">
+  <img src="docs/logo.svg" alt="" width="96">
+</picture>
+
 # open-agentic-canvas
 
 `oac` is a design canvas that your coding agent draws on and you watch in a browser. The agent writes screens, prototypes, documents and posters as HTML files in your repository. You see them side by side, play the prototypes, and leave notes on whatever should change.
@@ -50,9 +55,22 @@ when each is dealt with: notes {"done":[2],"reply":"what you did"}
 
 ## Get started
 
-You need Linux, macOS or WSL, and Chromium or Chrome. On macOS, Edge works too.
+`oac` runs on Linux, macOS and WSL.
 
-**1. Install `oac`.**
+**1. Install Chromium or Chrome**, if you don't have it. The agent needs it to take screenshots, measure pages and test prototypes. `oac` runs it in the background without a window, so a server without a screen works too.
+
+| System | Command                                                                                                                                    |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| macOS  | `brew install --cask google-chrome`, or the [download](https://www.google.com/chrome/). Edge also works                                    |
+| Debian | `sudo apt install chromium`                                                                                                                |
+| Ubuntu | The `.deb` file from the [Chrome download page](https://www.google.com/chrome/). We haven't tested the `chromium` package, which is a snap |
+| Fedora | `sudo dnf install chromium`                                                                                                                |
+| Arch   | `sudo pacman -S chromium`                                                                                                                  |
+| WSL    | As in the Linux distribution you use. The browser of Windows doesn't count                                                                 |
+
+If yours is in an unusual place, set `OAC_CHROMIUM` to its full path.
+
+**2. Install `oac`.**
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/NemetonCollective/open-agentic-canvas/main/install.sh | sh
@@ -60,13 +78,15 @@ curl -fsSL https://raw.githubusercontent.com/NemetonCollective/open-agentic-canv
 
 The [script](install.sh) downloads the latest release, verifies its checksum and puts `oac` in `~/.local/bin`. It doesn't use `sudo` or edit your shell profile. You can also [build it from source](CONTRIBUTING.md#build-and-check).
 
-**2. Create the canvas.** In the folder of your project:
+**3. Create the canvas.** In the folder of your project:
 
 ```bash
 oac init
 ```
 
-**3. Connect your agent.** For Claude Code:
+It tells you if it can't find the browser.
+
+**4. Connect your agent.** For Claude Code:
 
 ```bash
 claude mcp add canvas -- oac mcp
@@ -74,7 +94,7 @@ claude mcp add canvas -- oac mcp
 
 [Codex, Antigravity and other agents](docs/agents.md) take a similar line.
 
-**4. Open the canvas and ask for something.**
+**5. Open the canvas and ask for something.**
 
 ```bash
 oac open
