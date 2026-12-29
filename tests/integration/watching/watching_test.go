@@ -149,15 +149,13 @@ func (s screen) do(expression string) string {
 func (s screen) becomes(what, expression, want string) {
 	s.t.Helper()
 	var got string
+	var err error // A page that is loading again does not answer.
 	for end := time.Now().Add(8 * time.Second); time.Now().Before(end); time.Sleep(50 * time.Millisecond) {
-		if err := s.page.Evaluate(s.ctx, "String("+expression+")", &got); err != nil {
-			s.t.Fatalf("%s: %v", what, err)
-		}
-		if got == want {
+		if err = s.page.Evaluate(s.ctx, "String("+expression+")", &got); err == nil && got == want {
 			return
 		}
 	}
-	s.t.Errorf("%s: %q, want %q", what, got, want)
+	s.t.Errorf("%s: %q, want %q (%v)", what, got, want, err)
 }
 
 const text = "document.body.innerText.trim().split(/\\s+/).join(' ')"
